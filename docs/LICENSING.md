@@ -34,3 +34,11 @@ Rechecked GitHub metadata and complete default-branch file trees: the two histor
 CI must preserve the project notices in the image, collect notice bytes from the same runtime as the dependency inventory, record source package identifiers, and verify coverage and hashes. Missing notices and ambiguous license declarations remain review items, not permission to publish. The private evidence archive is not the final distribution notice bundle or corresponding source archive. Do not apply PolyForm terms to independently licensed third-party components. No new copyright grant is asserted for uncleared code. No public release or NAS changes.
 
 References: https://polyformproject.org/licenses/noncommercial/1.0.0 ; https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository ; https://ffmpeg.org/legal.html
+
+## alpha.36.1 — dependency review register
+
+Run 46687206278 passed: 29 Python distributions and 292 Debian binary packages all have captured notices, 270 unique notice contents, 26 common-license files and one interpreter notice. All mandatory CI gates passed; 393 unfixed Debian HIGH/CRITICAL findings remain deferred for private builds only. This confirms collection, not substantive legal compliance.
+
+Generate license-review.json and license-review.md from the same verified evidence. Preserve Python License-Expression, legacy declarations and classifiers separately. Extract DEP-5 License field labels only from recognizable machine-readable copyright files; preserve the original notice hashes. Group Debian binaries by exact source package and version and flag possible source obligations without asserting the legal license of the whole package. Flag FFmpeg GPL/nonfree configuration indicators and retain the actual license/build text. Every row is pending manual review. Do not equate missing flags with clearance. Source archives, patches, build scripts, native wheel components and base-image obligations remain open. No publication or NAS changes.
+
+Reference: https://packaging.python.org/en/latest/specifications/core-metadata/ ; https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/ ; https://ffmpeg.org/legal.html
