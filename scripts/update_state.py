@@ -11,8 +11,8 @@ from pathlib import Path
 
 REPO = "ghcr.io/nyxorlabs/bookfetch"
 LEGACY_REPO = "ghcr.io/snak84/yabooks-downloader"
-STATE = ".yabooks-update.json"
-BACKUP = re.compile(r"yabooks\.sqlite3\.pre-\d{8}-\d{6}-\d{6}\.bak")
+STATE = ".bookfetch-update.json"
+BACKUP = re.compile(r"bookfetch\.sqlite3\.pre-\d{8}-\d{6}-\d{6}\.bak")
 IMAGE = re.compile(r"sha256:[0-9a-f]{64}")
 TAG = re.compile("(?:" + re.escape(REPO) + "|" + re.escape(LEGACY_REPO) + ")" + r":[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 
@@ -26,7 +26,7 @@ def sync_dir(root):
 
 
 def atomic_json(path, data):
-    fd, name = tempfile.mkstemp(prefix=".yabooks-journal-", dir=path.parent)
+    fd, name = tempfile.mkstemp(prefix=".bookfetch-journal-", dir=path.parent)
     temp = Path(name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as out:
@@ -49,10 +49,10 @@ def checked_db(path):
 
 
 def make_backup(root):
-    db = root / "yabooks.sqlite3"
+    db = root / "bookfetch.sqlite3"
     if db.is_symlink() or not db.is_file():
         raise ValueError("Existing database must be a regular file")
-    fd, name = tempfile.mkstemp(prefix=".yabooks-backup-", dir=root)
+    fd, name = tempfile.mkstemp(prefix=".bookfetch-backup-", dir=root)
     os.close(fd)
     temp = Path(name)
     try:
@@ -63,7 +63,7 @@ def make_backup(root):
         checked_db(temp)
         with temp.open("rb") as stream:
             os.fsync(stream.fileno())
-        target = root / ("yabooks.sqlite3.pre-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".bak")
+        target = root / ("bookfetch.sqlite3.pre-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".bak")
         os.replace(temp, target)
         sync_dir(root)
         return target.name

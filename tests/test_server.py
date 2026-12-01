@@ -24,7 +24,7 @@ class ServerTests(unittest.TestCase):
         from server import auth, yandex
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             app=create_app(root)
             with TestClient(app) as admin:
                 set_password(db,PASSWORD)
@@ -76,7 +76,7 @@ class ServerTests(unittest.TestCase):
         from contextlib import closing
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             with TestClient(create_app(root)) as client:
                 # A password accepted by previous versions but lacking the new classes.
                 old="oldpasswordonly"
@@ -117,7 +117,7 @@ class ServerTests(unittest.TestCase):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             app=create_app(root)
             with TestClient(app) as client:
                 self.assertIn("Первичная настройка",client.get("/login").text)
@@ -163,7 +163,7 @@ class ServerTests(unittest.TestCase):
         from server import brand
         from server.app import SCHEMA_VERSION
         from server.layout import workspace_start
-        self.assertEqual(COOKIE,"yabooks_session")
+        self.assertEqual(COOKIE,"bookfetch_session")
         self.assertEqual(SCHEMA_VERSION,14)
         from xml.etree import ElementTree as ET
         for data in (brand.ICON,*brand.LOGOS.values()):
@@ -192,7 +192,7 @@ class ServerTests(unittest.TestCase):
                     self.assertIn("image/svg+xml",response.headers["content-type"])
                     self.assertEqual(response.text,brand.LOGOS[theme])
                 self.assertIn('class="loginbrand"',client.get("/login").text)
-                set_password(root/"yabooks.sqlite3",PASSWORD)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 self.assertEqual(client.get("/api/v1/info").json()["name"],brand.NAME)
                 self.assertEqual(client.get("/api/v1/health").json()["version"],VERSION)
@@ -216,13 +216,13 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(client.get("/api/v1/health").json(), {"status": "ok", "version": VERSION, "database": "ready"})
                 self.assertEqual(client.get("/api/v1/info").status_code, 401)
                 self.assertIn("Первичная настройка", client.get("/").text)
-                set_password(path / "yabooks.sqlite3", PASSWORD)
+                set_password(path / "bookfetch.sqlite3", PASSWORD)
                 self.assertEqual(client.post("/api/v1/auth/login", json={"username":"admin","password":"wrong"}).status_code, 401)
                 response = client.post("/api/v1/auth/login", json={"username":"admin","password":PASSWORD})
                 self.assertEqual(response.status_code, 200)
                 self.assertIn("HttpOnly", response.headers["set-cookie"])
                 token = client.cookies.get(COOKIE)
-                with sqlite3.connect(path / "yabooks.sqlite3") as db:
+                with sqlite3.connect(path / "bookfetch.sqlite3") as db:
                     self.assertEqual(db.execute("SELECT digest FROM sessions").fetchone()[0], digest(token))
                     self.assertNotIn(PASSWORD, str(db.execute("SELECT * FROM admin").fetchone()))
                 self.assertTrue(client.get("/api/v1/info").json()["features"]["authentication"])
@@ -238,7 +238,7 @@ class ServerTests(unittest.TestCase):
         from server import auth
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
-            db_path=path/"yabooks.sqlite3"
+            db_path=path/"bookfetch.sqlite3"
             with TestClient(create_app(path)) as client:
                 set_password(db_path,PASSWORD)
                 self.assertEqual(client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD}).status_code,200)
@@ -265,31 +265,31 @@ class ServerTests(unittest.TestCase):
     def test_migration_and_session_restart_reset(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
-            with sqlite3.connect(path / "yabooks.sqlite3") as db:
+            with sqlite3.connect(path / "bookfetch.sqlite3") as db:
                 db.execute("CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
                 db.execute("INSERT INTO metadata VALUES ('instance_id','original')")
                 db.execute("PRAGMA user_version=1")
             with TestClient(create_app(path)) as client:
-                set_password(path / "yabooks.sqlite3", PASSWORD)
+                set_password(path / "bookfetch.sqlite3", PASSWORD)
                 client.post("/api/v1/auth/login", json={"username":"admin","password":PASSWORD})
                 token = client.cookies.get(COOKIE)
             with TestClient(create_app(path)) as client:
                 client.cookies.set(COOKIE, token)
                 self.assertEqual(client.get("/api/v1/auth/me").status_code, 200)
-                with sqlite3.connect(path / "yabooks.sqlite3") as db:
+                with sqlite3.connect(path / "bookfetch.sqlite3") as db:
                     self.assertEqual(db.execute("SELECT value FROM metadata WHERE key='instance_id'").fetchone()[0], "original")
-                set_password(path / "yabooks.sqlite3", PASSWORD+"2")
+                set_password(path / "bookfetch.sqlite3", PASSWORD+"2")
                 self.assertEqual(client.get("/api/v1/auth/me").status_code, 401)
 
     def test_rate_limit_and_secure_cookie(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path, secure_cookie=True), base_url="https://testserver") as client:
-                set_password(path / "yabooks.sqlite3", PASSWORD)
+                set_password(path / "bookfetch.sqlite3", PASSWORD)
                 for _ in range(5):
                     self.assertEqual(client.post("/api/v1/auth/login", json={"username":"admin","password":"bad"}).status_code,401)
                 self.assertEqual(client.post("/api/v1/auth/login", json={"username":"admin","password":PASSWORD}).status_code,429)
-                set_password(path / "yabooks.sqlite3", PASSWORD)
+                set_password(path / "bookfetch.sqlite3", PASSWORD)
                 response=client.post("/api/v1/auth/login", json={"username":"admin","password":PASSWORD})
                 self.assertIn("Secure", response.headers["set-cookie"])
                 self.assertEqual(client.get("/api/v1/auth/me").status_code,200)
@@ -298,14 +298,14 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path)) as client:
-                (path / "yabooks.sqlite3").unlink()
+                (path / "bookfetch.sqlite3").unlink()
                 self.assertEqual(client.get("/api/v1/health").status_code,503)
-                self.assertFalse((path / "yabooks.sqlite3").exists())
+                self.assertFalse((path / "bookfetch.sqlite3").exists())
 
     def test_unsupported_schema_fails_startup(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
-            with sqlite3.connect(path / "yabooks.sqlite3") as db:
+            with sqlite3.connect(path / "bookfetch.sqlite3") as db:
                 db.execute("PRAGMA user_version=99")
             with self.assertRaises(RuntimeError):
                 with TestClient(create_app(path)):
@@ -318,7 +318,7 @@ class ServerTests(unittest.TestCase):
             with TestClient(create_app(path)) as client:
                 self.assertEqual(client.get("/api/v1/downloads").status_code,401)
                 self.assertEqual(client.post("/api/v1/downloads",json=payload).status_code,401)
-                set_password(path / "yabooks.sqlite3", PASSWORD)
+                set_password(path / "bookfetch.sqlite3", PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 token=client.cookies.get(COOKIE)
                 self.assertEqual(client.post("/api/v1/downloads",json=payload,headers={"sec-fetch-site":"cross-site"}).status_code,403)
@@ -348,22 +348,22 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path)) as client:
-                set_password(path / "yabooks.sqlite3", PASSWORD)
+                set_password(path / "bookfetch.sqlite3", PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 payload={"source_url":"https://example.org/a.epub","format":"epub","provider":"direct"}
                 self.assertTrue(client.get("/api/v1/providers").json()["direct"]["enabled"])
                 self.assertEqual(client.post("/api/v1/downloads",json=payload).status_code,201)
                 self.assertEqual(client.post("/api/v1/downloads",json={**payload,"provider":"pending"}).status_code,409)
                 self.assertEqual(client.post("/api/v1/downloads",json={**payload,"source_url":"https://example.org/pending.epub","provider":"pending"}).status_code,201)
-                self.assertIsNotNone(queue.claim(path / "yabooks.sqlite3",("direct",)))
-                self.assertIsNone(queue.claim(path / "yabooks.sqlite3",("direct",)))
+                self.assertIsNotNone(queue.claim(path / "bookfetch.sqlite3",("direct",)))
+                self.assertIsNone(queue.claim(path / "bookfetch.sqlite3",("direct",)))
 
     def test_single_application_instance_and_lock_release(self):
         from server import engine,queue
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             with TestClient(create_app(root)) as first:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 job=queue.create(db,"https://example.org/a.epub","test","epub")
                 queue.claim(db,("pending",))
                 self.assertEqual(queue.get(db,job["id"])["status"],"running")
@@ -375,14 +375,14 @@ class ServerTests(unittest.TestCase):
             with TestClient(create_app(root)) as restarted:
                 self.assertEqual(restarted.get("/api/v1/health").status_code,200)
                 self.assertEqual(queue.get(db,job["id"])["status"],"queued")
-            self.assertTrue((root/".yabooks-instance.lock").is_file())
+            self.assertTrue((root/".bookfetch-instance.lock").is_file())
 
     def test_validation_never_echoes_credentials(self):
         from server import auth
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             with TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 set_password(db,PASSWORD)
                 secret="SENSITIVE-DO-NOT-ECHO-"*20
                 r=client.post("/api/v1/auth/login",json={"username":"admin","password":secret})
@@ -430,7 +430,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             with TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 data={"source_url":"https://books.yandex.ru/reader/sample123?resource=serial&episode=1","format":"epub","provider":"yandex","export_authorized":True}
@@ -448,7 +448,7 @@ class ServerTests(unittest.TestCase):
         from server import engine, queue
         from server.app import initialize
         with tempfile.TemporaryDirectory() as tmp:
-            path=Path(tmp)/"yabooks.sqlite3"
+            path=Path(tmp)/"bookfetch.sqlite3"
             initialize(path)
             def fake(url,target,check):
                 check()
@@ -477,7 +477,7 @@ class ServerTests(unittest.TestCase):
         from server.app import initialize
         from server import queue
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp)/"yabooks.sqlite3"
+            p=Path(tmp)/"bookfetch.sqlite3"
             with sqlite3.connect(p) as db:
                 db.execute("CREATE TABLE jobs(id TEXT PRIMARY KEY,source_url TEXT,title TEXT,format TEXT,status TEXT,created_at INTEGER,updated_at INTEGER)")
                 db.execute("INSERT INTO jobs VALUES ('old','https://example.org/a','Title','epub','paused',1,1)")
@@ -515,7 +515,7 @@ class ServerTests(unittest.TestCase):
                     self.assertEqual(engine.fetch(base+query,target,lambda:None),3)
                     self.assertEqual(conn.return_value.request.call_args.args[:2],("GET","/download"+query))
                 with TestClient(create_app(Path(tmp))) as client:
-                    set_password(Path(tmp)/"yabooks.sqlite3",PASSWORD)
+                    set_password(Path(tmp)/"bookfetch.sqlite3",PASSWORD)
                     client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                     self.assertEqual(client.post("/api/v1/downloads",json={"source_url":base+query,"format":"epub","provider":"pending"}).status_code,422)
 
@@ -631,7 +631,7 @@ class ServerTests(unittest.TestCase):
                 path=Path(tmp)
                 with TestClient(create_app(path)) as client:
                     self.assertEqual(client.get("/api/v1/catalogs").status_code,401)
-                    set_password(path/"yabooks.sqlite3",PASSWORD)
+                    set_password(path/"bookfetch.sqlite3",PASSWORD)
                     client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                     self.assertEqual(client.get("/api/v1/catalogs").json()["items"][0]["id"],"test")
                     with patch("server.opds.browse",return_value=result):
@@ -697,7 +697,7 @@ class ServerTests(unittest.TestCase):
         import base64
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             with TestClient(create_app(root)) as client:
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
@@ -753,7 +753,7 @@ class ServerTests(unittest.TestCase):
             with patch.dict("os.environ",{"YABOOKS_OPDS_CATALOGS":json.dumps([initial])}):
                 with TestClient(create_app(path)) as client:
                     self.assertEqual(client.get("/api/v1/settings/catalogs").status_code,401)
-                    set_password(path/"yabooks.sqlite3",PASSWORD)
+                    set_password(path/"bookfetch.sqlite3",PASSWORD)
                     client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                     token=client.cookies.get(COOKIE)
                     self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"],[initial])
@@ -811,7 +811,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path)) as client:
-                db=path/"yabooks.sqlite3"
+                db=path/"bookfetch.sqlite3"
                 job=queue.create(db,"https://example.org/sample.epub","Original","epub","direct")
                 queue.claim(db)
                 target=path/"results"/(job["id"]+".epub")
@@ -854,7 +854,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             with TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 job=queue.create(db,"https://example.org/authorized.epub","","epub","direct")
                 queue.claim(db)
                 path=root/"results"/(job["id"]+".epub")
@@ -893,7 +893,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path)) as client:
-                db=path/"yabooks.sqlite3"
+                db=path/"bookfetch.sqlite3"
                 first=queue.create(db,"https://example.org/a.epub","Active","epub")
                 second=queue.create(db,"https://example.org/b.epub","Canceled","epub")
                 queue.transition(db,second["id"],"cancel")
@@ -919,7 +919,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path)) as client:
-                db=path/"yabooks.sqlite3"
+                db=path/"bookfetch.sqlite3"
                 self.assertEqual(client.get("/api/v1/profiles").status_code,401)
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
@@ -961,7 +961,7 @@ class ServerTests(unittest.TestCase):
             drop=root/"drop"
             drop.mkdir()
             with patch.object(storage,"ROOT",mounted), patch.object(storage,"EXPORT_ROOT",drop), TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 settings="/api/v1/settings/storage"
@@ -1028,7 +1028,7 @@ class ServerTests(unittest.TestCase):
             drop=root/"drop"
             drop.mkdir()
             with patch.object(storage,"EXPORT_ROOT",drop), TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 endpoint="/api/v1/settings/export/preview"
                 self.assertEqual(client.get(endpoint,params={"kind":"epub","template":"{title}"}).status_code,401)
                 set_password(db,PASSWORD)
@@ -1062,7 +1062,7 @@ class ServerTests(unittest.TestCase):
             drop=root/"drop"
             drop.mkdir()
             with patch.object(storage,"EXPORT_ROOT",drop), TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 url="/api/v1/settings/storage"
@@ -1120,7 +1120,7 @@ class ServerTests(unittest.TestCase):
             drop=root/"drop"
             drop.mkdir()
             with patch.object(storage,"EXPORT_ROOT",drop), TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 settings={"export":"/bookorbit-drop","export_audio":"/bookorbit-drop",
@@ -1169,7 +1169,7 @@ class ServerTests(unittest.TestCase):
             drop=path/"drop"
             drop.mkdir()
             with TestClient(create_app(path)) as client:
-                db=path/"yabooks.sqlite3"
+                db=path/"bookfetch.sqlite3"
                 self.assertEqual(client.get("/api/v1/integration/catalogs").status_code,401)
                 self.assertEqual(client.post("/api/v1/settings/integration/key",json={}).status_code,401)
                 set_password(db,PASSWORD)
@@ -1219,7 +1219,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path)) as client:
-                db=path/"yabooks.sqlite3"
+                db=path/"bookfetch.sqlite3"
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 payload={"source_url":"https://books.yandex.ru/books/sample123","format":"epub","provider":"yandex","export_authorized":True}
@@ -1245,7 +1245,7 @@ class ServerTests(unittest.TestCase):
         from server.app import initialize
         from server import queue
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp)/"yabooks.sqlite3"
+            p=Path(tmp)/"bookfetch.sqlite3"
             with sqlite3.connect(p) as db:
                 db.execute("CREATE TABLE jobs(id TEXT PRIMARY KEY,source_url TEXT,title TEXT,format TEXT,status TEXT,created_at INTEGER,updated_at INTEGER,provider TEXT CHECK(provider IN ('direct','pending')),size_bytes INTEGER,error TEXT,book_title TEXT,authors TEXT,series TEXT,series_index TEXT)")
                 db.execute("INSERT INTO jobs VALUES ('old','https://example.org/a','T','epub','completed',1,2,'direct',42,'','Book','Author','Series','3')")
@@ -1265,7 +1265,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
             with TestClient(create_app(path)) as client:
-                set_password(path/"yabooks.sqlite3",PASSWORD)
+                set_password(path/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 html=client.get("/").text
                 self.assertIn('id="yandexadd"',html)
@@ -1290,7 +1290,7 @@ class ServerTests(unittest.TestCase):
             with patch.object(yandex,"TOKEN",tokenfile),patch.object(yandex,"enabled",return_value=True):
                 with TestClient(create_app(path)) as client:
                     self.assertEqual(client.post(endpoint,json={"token":token}).status_code,401)
-                    set_password(path/"yabooks.sqlite3",PASSWORD)
+                    set_password(path/"bookfetch.sqlite3",PASSWORD)
                     client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                     self.assertEqual(client.post(endpoint,json={"token":token},headers={"sec-fetch-site":"cross-site"}).status_code,403)
                     invalid=client.post(endpoint,json={"token":"invalid secret"})
@@ -1396,7 +1396,7 @@ class ServerTests(unittest.TestCase):
                         yandex.fetch("https://books.yandex.ru/books/sample123",target,lambda:None)
                     self.assertFalse(target.exists())
             with TestClient(create_app(root)):
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 job=queue.create(db,"https://books.yandex.ru/books/sample123","Sample","epub","yandex")
                 with patch.object(yandex,"enabled",return_value=True),patch.object(yandex,"fetch",side_effect=yandex.AdapterError("encrypted_epub_unsupported")):
                     self.assertTrue(engine.Worker(db).run_once())
@@ -1515,7 +1515,7 @@ class ServerTests(unittest.TestCase):
             with self.assertRaisesRegex(engine.ProviderError,"invalid_cbz"):
                 prepare_cbz.prepare(bad,{},url)
             with TestClient(create_app(Path(tmp))) as client:
-                set_password(Path(tmp)/"yabooks.sqlite3",PASSWORD)
+                set_password(Path(tmp)/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 payload={"source_url":url,"format":"cbz","provider":"yandex","export_authorized":True}
                 with patch.object(yandex,"enabled",return_value=True),patch.object(yandex,"configured",return_value=True):
@@ -1735,7 +1735,7 @@ class ServerTests(unittest.TestCase):
         from server.app import initialize
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             initialize(db)
             job=queue.create(db,"https://example.org/a","Book","epub","direct")
             queue.claim(db)
@@ -1786,7 +1786,7 @@ class ServerTests(unittest.TestCase):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             with TestClient(create_app(root)) as client:
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
@@ -1874,7 +1874,7 @@ class ServerTests(unittest.TestCase):
         from server.app import initialize,NewJob,SCHEMA_VERSION
         from pydantic import ValidationError
         with tempfile.TemporaryDirectory() as tmp:
-            db=Path(tmp)/"yabooks.sqlite3"
+            db=Path(tmp)/"bookfetch.sqlite3"
             initialize(db)
             old=queue.create(db,"https://example.org/old","Old","m4a","pending",audio_bitrate=96)
             with sqlite3.connect(db) as conn:
@@ -1935,7 +1935,7 @@ class ServerTests(unittest.TestCase):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             with patch("server.engine.Worker.start"),TestClient(create_app(root)) as client:
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
@@ -1981,7 +1981,7 @@ class ServerTests(unittest.TestCase):
         from server import profiles
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             with TestClient(create_app(root)) as client:
                 self.assertEqual(client.get("/api/v1/settings/audio-profiles").status_code,401)
                 set_password(db,PASSWORD)
@@ -2019,7 +2019,7 @@ class ServerTests(unittest.TestCase):
         from pydantic import ValidationError
         from server.app import initialize
         with tempfile.TemporaryDirectory() as tmp:
-            db=Path(tmp)/"yabooks.sqlite3"
+            db=Path(tmp)/"bookfetch.sqlite3"
             initialize(db)
             fresh=profiles.load_audio(db)
             self.assertEqual(fresh.default_id,"original")
@@ -2091,7 +2091,7 @@ class ServerTests(unittest.TestCase):
             with TestClient(create_app(root)) as client:
                 url="/api/v1/yandex/oauth/"
                 self.assertEqual(client.post(url+"start",json={}).status_code,401)
-                set_password(root/"yabooks.sqlite3",PASSWORD)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 with patch.object(yandex_oauth,"available",return_value=False):
                     self.assertEqual(client.get(url+"status").json(),{"available":False})
@@ -2148,7 +2148,7 @@ class ServerTests(unittest.TestCase):
             with TestClient(create_app(root)) as client:
                 url="/api/v1/yandex/implicit/"
                 self.assertEqual(client.post(url+"start",json={}).status_code,401)
-                set_password(root/"yabooks.sqlite3",PASSWORD)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 self.assertEqual(client.post(url+"finish",json={"result_url":"secret"},headers={"sec-fetch-site":"cross-site"}).status_code,403)
                 response=client.post(url+"finish",json={"result_url":"secret"})
@@ -2205,7 +2205,7 @@ class ServerTests(unittest.TestCase):
                 self.assertIn("history.replaceState",landing.text)
                 url="/api/v1/yandex/callback/"
                 self.assertEqual(client.post(url+"finish",json={}).status_code,401)
-                set_password(Path(tmp)/"yabooks.sqlite3",PASSWORD)
+                set_password(Path(tmp)/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 self.assertEqual(client.post(url+"finish",json={},headers={"sec-fetch-site":"cross-site"}).status_code,403)
 
@@ -2238,7 +2238,7 @@ class ServerTests(unittest.TestCase):
             with TestClient(create_app(root)) as client:
                 endpoint="/api/v1/settings/audio-limits"
                 self.assertEqual(client.get(endpoint).status_code,401)
-                set_password(root/"yabooks.sqlite3",PASSWORD)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 values=client.get(endpoint).json()
                 self.assertEqual(values["source_mib"],16384)
@@ -2248,7 +2248,7 @@ class ServerTests(unittest.TestCase):
                 self.assertGreaterEqual(capacity.json()["available_cpus"],1)
                 updated={**values,"source_mib":32768,"output_mib":8192,"timeout_minutes":1440,"processing_workers":4}
                 self.assertEqual(client.post(endpoint,json=updated).json(),updated)
-                self.assertEqual(audio_limits.load(root/"yabooks.sqlite3").output_bytes,8192*1024**2)
+                self.assertEqual(audio_limits.load(root/"bookfetch.sqlite3").output_bytes,8192*1024**2)
                 self.assertEqual(client.post(endpoint,json={**updated,"source_mib":0}).status_code,422)
                 self.assertEqual(client.post(endpoint,json={**updated,"processing_workers":9}).status_code,422)
                 self.assertEqual(client.post(endpoint,json=updated,headers={"sec-fetch-site":"cross-site"}).status_code,403)
@@ -2283,7 +2283,7 @@ class ServerTests(unittest.TestCase):
             mounted=root/"mounted"
             mounted.mkdir()
             with patch.object(storage,"ROOT",mounted),TestClient(create_app(root)) as client:
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 set_password(db,PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 old=queue.create(db,"https://example.org/old","Old","epub")
@@ -2351,7 +2351,7 @@ class ServerTests(unittest.TestCase):
             with patch.object(storage,"ROOT",mounted),TestClient(create_app(root)) as client:
                 url="/api/v1/settings/storage"
                 self.assertEqual(client.get(url+"/browse").status_code,401)
-                set_password(root/"yabooks.sqlite3",PASSWORD)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 roots=client.get(url+"/browse").json()
                 self.assertFalse(roots["writable"])
@@ -2386,7 +2386,7 @@ class ServerTests(unittest.TestCase):
             roots={"/storage":mounted,"/bookorbit-drop":drop,"/library":external}
             with patch.object(storage,"mounted_roots",return_value=roots), TestClient(create_app(root)) as client:
                 url="/api/v1/settings/storage"
-                set_password(root/"yabooks.sqlite3",PASSWORD)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 for role in storage.FIELDS:
                     listing=client.get(url+"/browse",params={"path":"/","role":role}).json()
@@ -2498,7 +2498,7 @@ class ServerTests(unittest.TestCase):
             with TestClient(create_app(root)) as client:
                 url="/api/v1/yandex/search?q=Дозор"
                 self.assertEqual(client.post(url,json={}).status_code,401)
-                set_password(root/"yabooks.sqlite3",PASSWORD)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                 with patch.object(yandex_search,"search",return_value=result):
                     self.assertEqual(client.post(url,json={}).json(),result)
@@ -2696,7 +2696,7 @@ class ServerTests(unittest.TestCase):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             initialize(db)
             source=root/"source.m4a"
             audio.run(["ffmpeg","-nostdin","-v","error","-f","lavfi","-i","sine=frequency=440:duration=1","-c:a","aac",str(source)])
@@ -2762,7 +2762,7 @@ class ServerTests(unittest.TestCase):
         from server.app import initialize
         from server.dashboard import DASHBOARD
         with tempfile.TemporaryDirectory() as tmp:
-            db=Path(tmp)/"yabooks.sqlite3"
+            db=Path(tmp)/"bookfetch.sqlite3"
             initialize(db)
             (Path(tmp)/"results").mkdir()
             j=queue.create(db,"https://books.yandex.ru/audiobooks/sample123","Test","m4a","yandex")
@@ -2808,7 +2808,7 @@ class ServerTests(unittest.TestCase):
         from server.app import initialize
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             initialize(db)
             (root/"results").mkdir()
             j=queue.create(db,"https://books.yandex.ru/audiobooks/sample123","Test","mp3","yandex")
@@ -2835,7 +2835,7 @@ class ServerTests(unittest.TestCase):
         with patch.object(progress.time,"monotonic",return_value=10) as clock:
             with tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp)
-                db=root/"yabooks.sqlite3"
+                db=root/"bookfetch.sqlite3"
                 from server.app import initialize
                 from server import queue,storage
                 initialize(db)
@@ -2941,7 +2941,7 @@ class ServerTests(unittest.TestCase):
             return httpx.Response(200,content=body,headers={"content-type":"application/epub+zip","etag":etag})
         with tempfile.TemporaryDirectory() as tmp,patch.object(yandex,"read_token",return_value="synthetic"):
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             initialize(db)
             (root/"results").mkdir(exist_ok=True)
             url="https://books.yandex.ru/serials/serial123"
@@ -3092,7 +3092,7 @@ class ServerTests(unittest.TestCase):
         url="https://books.yandex.ru/audiobooks/sample123"
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            db=root/"yabooks.sqlite3"
+            db=root/"bookfetch.sqlite3"
             initialize(db)
             (root/"results").mkdir()
             j=queue.create(db,url,"Test","mp3","yandex")
@@ -3172,3 +3172,22 @@ class BookFetchWorkerBrandTests(unittest.TestCase):
             self.assertNotIn("YABOOKS_JOB_AUDIO_LIMITS", env)
             with patch.dict("os.environ", env, clear=True):
                 self.assertEqual(audio_limits.current(), settings)
+
+
+class BookFetchFreshInstallTests(unittest.TestCase):
+    def test_legacy_directory_refused_without_modification(self):
+        import tempfile
+        from pathlib import Path
+        from server import config, app, engine
+        for marker in config.LEGACY_DATA_MARKERS:
+            with self.subTest(marker=marker), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                original = root / marker
+                original.write_bytes(b"untouched legacy data")
+                with self.assertRaisesRegex(RuntimeError, "Legacy YaBooks data detected"):
+                    app.initialize(root / config.DATABASE_NAME)
+                with self.assertRaisesRegex(RuntimeError, "Legacy YaBooks data detected"):
+                    engine.acquire_instance_lock(root / config.DATABASE_NAME)
+                self.assertEqual(original.read_bytes(), b"untouched legacy data")
+                self.assertFalse((root / config.DATABASE_NAME).exists())
+                self.assertFalse((root / ".bookfetch-instance.lock").exists())

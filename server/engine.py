@@ -42,7 +42,9 @@ def acquire_instance_lock(db_path):
     """One running application per data directory; do not unlink the lock inode."""
     root=Path(db_path).parent
     root.mkdir(parents=True,exist_ok=True)
-    fd=os.open(root/".yabooks-instance.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
+    from server import config as app_config
+    app_config.reject_legacy_data(Path(db_path).parent)
+    fd=os.open(root/".bookfetch-instance.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise RuntimeError("Unsafe application lock file")

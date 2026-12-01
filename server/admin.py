@@ -10,7 +10,7 @@ from server.auth import set_password, PASSWORD_DESCRIPTION, issue_setup_code
 
 
 def main():
-    path = Path(app_config.getenv("BOOKFETCH_DATA_DIR", "/data")) / "yabooks.sqlite3"
+    path = Path(app_config.getenv("BOOKFETCH_DATA_DIR", "/data")) / app_config.DATABASE_NAME
     if sys.argv[1:] == ["setup-code"]:
         if not sys.stdout.isatty():
             raise SystemExit("Use an interactive terminal to obtain the setup code.")

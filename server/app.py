@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.0-alpha.35.2"
+VERSION = "2.0.0-alpha.35.3"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ def connect(path: Path):
 
 
 def initialize(path: Path) -> None:
+    app_config.reject_legacy_data(path.parent)
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(connect(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -67,7 +68,7 @@ def readiness(path: Path) -> bool:
         return False
 
 
-COOKIE = "yabooks_session"
+COOKIE = "bookfetch_session"
 
 
 class Credentials(BaseModel):
@@ -298,11 +299,11 @@ body:has(.workspace)>small{font-size:12px}
 .login-password{display:flex;gap:8px;align-items:center}.login-password input{flex:1;min-width:0;font-size:16px}.login-password button{margin:0;min-height:44px;flex:none}
 """ + UI_CSS + """</style>
 <script>""" + UI_JS + """</script>
-</head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>2.0.0-alpha.35.2 · BRAND</small><section>""" + body + "</section></body></html>")
+</head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>2.0.0-alpha.35.3 · BRAND</small><section>""" + body + "</section></body></html>")
 
 
 def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) -> FastAPI:
-    db_path = (data_dir if data_dir is not None else Path(app_config.getenv("BOOKFETCH_DATA_DIR", "/data"))) / "yabooks.sqlite3"
+    db_path = (data_dir if data_dir is not None else Path(app_config.getenv("BOOKFETCH_DATA_DIR", "/data"))) / app_config.DATABASE_NAME
     secure = secure_cookie if secure_cookie is not None else app_config.getenv("BOOKFETCH_SECURE_COOKIE", "0") == "1"
     oauth_flow=yandex_oauth.DeviceFlow()
     implicit_flow=yandex_oauth.ImplicitFlow()

@@ -8,7 +8,7 @@ main() {
         command -v "$cmd" >/dev/null || { echo "Required: $cmd" >&2; return 1; }
     done
     local lock config data image container old_data repo current old old_id new_id backup state pending was_running
-    lock=$(git rev-parse --git-path yabooks-update.lock)
+    lock=$(git rev-parse --git-path bookfetch-update.lock)
     exec 9>"$lock"
     flock -n 9 || { echo "Another BookFetch update is running." >&2; return 1; }
 
@@ -35,7 +35,7 @@ print("\n".join(values))
     container=${cfg[2]}
     repo=ghcr.io/nyxorlabs/bookfetch
     [[ "$image" == "$repo:"* ]] || { echo "Unexpected image repository: $image" >&2; return 1; }
-    [[ "$data" == /* && -f "$data/yabooks.sqlite3" ]] || { echo "Existing database not found: $data" >&2; return 1; }
+    [[ "$data" == /* && -f "$data/bookfetch.sqlite3" ]] || { echo "Existing database not found: $data" >&2; return 1; }
     old_data=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$container")
     [[ "$old_data" == "$data" ]] || { echo "The existing and configured /data paths differ. Refusing to update." >&2; return 1; }
     old=$(docker inspect --format '{{.Config.Image}}' "$container")
@@ -67,7 +67,7 @@ print("\n".join(values))
     previous_id=${recovery[2]}
     echo "Backup: $backup"
     echo "Recovery image: $previous_image ($previous_id)"
-    echo "Recovery journal: $data/.yabooks-update.json"
+    echo "Recovery journal: $data/.bookfetch-update.json"
     echo "== Start new version =="
     if ! docker compose up -d --no-build --wait --wait-timeout 180 bookfetch; then
         echo "Startup failed. Original backup and old images kept. No automatic rollback after possible schema migration." >&2
@@ -87,7 +87,7 @@ print("Healthy version:",d["version"])
 ' "${image##*:}"
     python3 scripts/update_state.py complete "$data" "$new_id" >/dev/null
     echo "== Clean previous BookFetch backups and unused version tags =="
-    find "$data" -maxdepth 1 -type f -name 'yabooks.sqlite3.pre-*.bak' ! -name "${backup##*/}" -print -delete
+    find "$data" -maxdepth 1 -type f -name 'bookfetch.sqlite3.pre-*.bak' ! -name "${backup##*/}" -print -delete
     local images candidate users
     images=$(docker image ls "$repo" --format '{{.Repository}}:{{.Tag}}')
     while IFS= read -r candidate; do

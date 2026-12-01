@@ -17,7 +17,7 @@ class UpdateStateTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.db = sqlite3.connect(self.root / "yabooks.sqlite3")
+        self.db = sqlite3.connect(self.root / "bookfetch.sqlite3")
         self.addCleanup(self.db.close)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("CREATE TABLE sample (value TEXT)")
@@ -69,7 +69,7 @@ class UpdateStateTests(unittest.TestCase):
             state.prepare(self.root, FIX, FID, NEW, NID)
         journal = self.root / state.STATE
         journal.unlink()
-        journal.symlink_to(self.root / "yabooks.sqlite3")
+        journal.symlink_to(self.root / "bookfetch.sqlite3")
         with self.assertRaises(ValueError):
             state.load(self.root)
 

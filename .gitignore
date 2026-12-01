@@ -15,3 +15,6 @@ secrets/
 token.txt
 .yabooks-update.json
 .yabooks-instance.lock
+
+.bookfetch-update.json
+.bookfetch-instance.lock
