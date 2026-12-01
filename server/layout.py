@@ -344,6 +344,62 @@ body:not(:has(.workspace)) button{background:var(--app-raised);color:var(--app-t
 }
 @media(max-width:360px){.workspace .brand .brandword{font-size:18px}.workspace .brand .brandword small{font-size:10px}.workspace .brand>img{width:30px;height:30px}.workspace nav :is(button,a) .navtext{font-size:.65rem}}
 
+
+/* UI-002: compact source form and queue, with independent job cards. */
+.workspace .sourcepanel>.sourcehead{align-items:center;gap:8px;margin-bottom:12px}
+.workspace .sourcehead h3{margin:0}
+.workspace .sourceaccount{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+.workspace .sourceaccount button{margin:0}
+.workspace .sourceaccount .connectionstatus{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 9px;margin:0;font-size:.83rem;font-weight:600;background:var(--app-raised);color:var(--app-muted)}
+.workspace .connectionstatus::before{content:'';width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+.workspace .connectionstatus[data-state="configured"]{color:var(--app-success)}
+.workspace .connectionstatus[data-state="unavailable"]{color:var(--app-warning)}
+.workspace .sourceblock{min-width:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--app-field)}
+.workspace .sourceblock+.sourceblock{margin-top:12px}
+.workspace .sourceheading{font-weight:650;font-size:1rem;margin:0 0 8px}
+.workspace .sourceblock .searchhelp{margin:8px 0 0}
+.workspace .sourceblock .searchhelp p{margin:6px 0 0}
+.workspace .sourceblock .step{margin:12px 0 7px;padding-top:10px}
+.workspace .sourceblock .submitrow{margin-top:12px}
+.workspace .sourceblock .submitrow label{min-width:0}
+.workspace #jobpanel{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+.workspace #jobpanel>.jobtools h3{margin:0}
+.workspace #jobpanel>.jobtools{margin:0 0 8px;gap:8px}
+.workspace #jobsummary{gap:6px;margin:0 0 10px}
+.workspace #jobsummary .stat{box-sizing:border-box;min-height:54px;padding:7px 9px;gap:2px;align-content:center;border:1px solid var(--line)}
+.workspace #jobsummary .stat[aria-pressed="true"]{border:1px solid var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.workspace #jobsummary .stat strong{font-size:1.15rem;line-height:1.1}
+.workspace #jobsummary .stat span{font-size:.79rem;line-height:1.25}
+.workspace #jobpanel>.filterrow{gap:8px;margin:0 0 10px}
+.workspace #jobpanel #historytools{flex:1 0 100%;margin:0}
+.workspace #jobpanel #historytools>summary{min-height:32px;display:list-item;padding:5px 0;box-sizing:border-box}
+.workspace #jobpanel #bulkmsg:empty{display:none}
+.workspace #jobs .jobcard{margin:0 0 9px}
+.workspace #jobs .jobbody p{margin:4px 0}
+.workspace #jobs .jobactions{margin-top:8px}
+.workspace #jobs .audioresult{margin:8px 0}
+.workspace #jobs .jobmore{margin-top:8px}
+.workspace #jobs .liveprogress{overflow-wrap:anywhere}
+.workspace #jobs .audioresultchange{white-space:normal;text-align:right}
+@media(max-width:740px){
+ .workspace .toolbar{margin:0 0 8px;padding:0;min-height:0}
+ .workspace .sourcepanel>.sourcehead{margin-bottom:9px;gap:6px}
+ .workspace .sourceaccount{gap:6px}
+ .workspace .sourceaccount .connectionstatus{font-size:.76rem;padding:4px 7px}
+ .workspace .sourceaccount button{min-height:44px;padding:6px 9px}
+ .workspace .sourceblock{padding:9px}
+ .workspace .sourceblock+.sourceblock{margin-top:9px}
+ .workspace .sourceblock .inputrow{gap:6px}
+ .workspace .sourceblock .inputrow button{min-height:44px}
+ .workspace #jobsummary .stat{min-height:54px;padding:6px 8px}
+ .workspace #jobsummary .stat strong{font-size:1.14rem}
+ .workspace #jobsummary .stat span{font-size:.75rem}
+ .workspace #jobs .jobcard{padding:10px;gap:9px}
+ .workspace #jobpanel>.pager{margin-bottom:12px}
+ .workspace .maincolumn{scroll-margin-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+ .workspace main{padding-bottom:12px}
+}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 """
 

@@ -2704,6 +2704,38 @@ class ServerTests(unittest.TestCase):
         self.assertIn("resolve(accepted)",UI_JS)
         self.assertIn("textContent=String(message)",UI_JS)
 
+    def test_ui002_compact_source_and_queue(self):
+        from server.dashboard import DASHBOARD
+        from server.layout import UI_CSS
+        from html.parser import HTMLParser
+        class Ids(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.ids={}
+            def handle_starttag(self,tag,attrs):
+                attrs=dict(attrs)
+                if "id" in attrs:
+                    self.ids.setdefault(attrs["id"],[]).append((tag,attrs))
+        parser=Ids()
+        parser.feed(DASHBOARD.split("<script>",1)[0])
+        for name,tag in (("yandex-search-form","form"),("yandexadd","form"),
+                         ("yandexstate","p"),("yandexpermission","input"),
+                         ("yandexinspect","button"),("jobsummary","div"),
+                         ("filter","select"),("prev","button"),("next","button")):
+            self.assertEqual(len(parser.ids[name]),1)
+            self.assertEqual(parser.ids[name][0][0],tag)
+        self.assertIn("required",parser.ids["yandexpermission"][0][1])
+        self.assertEqual(parser.ids["yandexstate"][0][1]["role"],"status")
+        self.assertEqual(parser.ids["yandexadd"][0][1]["class"],"sourceblock")
+        self.assertIn('class="advanced searchhelp"',DASHBOARD)
+        self.assertIn("dataset.state=ready?'configured':'unavailable'",DASHBOARD)
+        self.assertIn("Доступ к книге проверяется при получении информации.",DASHBOARD)
+        self.assertIn(".workspace #jobpanel{background:transparent;border:0;box-shadow:none;padding:0",UI_CSS)
+        self.assertIn(".workspace #jobsummary .stat{min-height:54px;padding:6px 8px}",UI_CSS)
+        self.assertIn("Math.abs(pct)<0.05",DASHBOARD)
+        self.assertIn("scroll-margin-bottom:calc(88px + env(safe-area-inset-bottom,0px))",UI_CSS)
+
+
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD
         result=DASHBOARD.split("function audioResult(",1)[1].split("function audioActions(",1)[0]

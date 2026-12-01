@@ -83,3 +83,5 @@ Alpha.39.2: use the provider-selected registered redirect for the explicitly con
 Alpha.39.3: match the observed provider-selected manual callback path and query for the explicitly configured historical client, keeping strict origin and state validation. Regression tests use only synthetic credentials. See [AUTH-003](docs/AUTH-003.md).
 
 Alpha.40 (UI-001): shared desktop header with account menu and theme selector, responsive bottom navigation on mobile, revised download/search card surfaces, status counters and settings navigation, and unified OAuth dialog styling. Existing APIs, data schema, authorization and download logic are unchanged. See [UI-001](docs/UI-001.md).
+
+Alpha.40.1 (UI-002): compact source status, separate search/link blocks, collapsed search explanation, lower queue counters and independent job cards on mobile, clearer sub-0.1% size change labels. Existing actions, permission confirmation, themes, navigation and data are unchanged. See [UI-002](docs/UI-002.md).
