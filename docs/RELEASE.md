@@ -41,3 +41,7 @@ A private, authorized test on an owner's own server does not require making the 
 Before any public release, complete the conditions above and prepare the final source/notice and corresponding-source arrangements as applicable. A separate reviewed change must enable publishing and select the intended visibility. The existing GHCR step is hard-disabled. No tags, releases or public packages are created by this document.
 
 See [LICENSING](LICENSING.md), [NOTICE](../NOTICE.md), [AUTHORS](../AUTHORS.md), [THIRD_PARTY_LICENSES](../THIRD_PARTY_LICENSES.md), and [SEC-002](SEC-002.md).
+
+## alpha.37 — owner-controlled publication
+
+The owner has elected to handle legal review independently and proceed toward publication. The historical hard-disabled step is replaced by a separate opt-in publishing job; see [PUBLISH](PUBLISH.md). All automated evidence collection and internal security gates remain. Manual dispatch requires explicit authorization of distribution and acceptance of remaining risks for the candidate. Neither the workflow nor the report changes package/repository visibility or declares any legal gate cleared. The package's existing visibility determines who can pull it. A public package cannot be made private again. No automatic publishing on ordinary pushes or pull requests.

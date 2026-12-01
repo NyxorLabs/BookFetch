@@ -1,7 +1,11 @@
 FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
-LABEL org.opencontainers.image.title="Nyxor BookFetch" org.opencontainers.image.description="Find. Download. Deliver."
+ARG BOOKFETCH_REVISION=unknown
+LABEL org.opencontainers.image.title="Nyxor BookFetch" org.opencontainers.image.description="Find. Download. Deliver." \
+      org.opencontainers.image.source="https://github.com/NyxorLabs/BookFetch" \
+      org.opencontainers.image.version="2.0.0-alpha.37" \
+      org.opencontainers.image.revision=$BOOKFETCH_REVISION
 COPY requirements-server.txt requirements-server.lock .
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* \
     && python -m pip install --no-cache-dir -r requirements-server.txt -c requirements-server.lock \
