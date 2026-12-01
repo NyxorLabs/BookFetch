@@ -73,9 +73,9 @@ jobs:
           sed -e "s|/mnt/NVME/BookFetch/|$root/|g" -e 's|"8788:8788"|"127.0.0.1:18788:8788"|' deploy/truenas.yaml > "$root/compose.yaml"
           project=yabooks-truenas-ci
           trap 'docker compose -p "$project" -f "$root/compose.yaml" down; sudo rm -rf -- "$root"' EXIT
-          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.5
+          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.6
           docker compose -p "$project" -f "$root/compose.yaml" up -d --no-build --pull never --wait --wait-timeout 180
-          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.34.5"'
+          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.34.6"'
           docker compose -p "$project" -f "$root/compose.yaml" exec -T bookfetch python -c 'import os; from pathlib import Path; assert (os.getuid(),os.getgid())==(568,3000); assert all(os.access(p,os.W_OK|os.X_OK) for p in ("/data","/storage","/bookorbit-drop")); assert Path("/data/yabooks.sqlite3").is_file()'
       - name: Test dependency inventory validation
         run: python -m unittest discover -s tests -p test_dependency_inventory.py -v
@@ -94,6 +94,22 @@ jobs:
           "$RUNNER_TEMP/bookfetch-audit/bin/pip" install pip-audit==2.10.1
           "$RUNNER_TEMP/bookfetch-audit/bin/pip-audit" --strict --no-deps --disable-pip --format json -r dependency-review/python-requirements.txt -o dependency-review/python-audit.json
           python scripts/dependency_inventory.py verify dependency-review/runtime.json dependency-review/python-audit.json
+      - name: Test image audit validation
+        run: python -m unittest discover -s tests -p test_image_audit.py -v
+      - name: Install verified Trivy scanner
+        run: |
+          set -Eeuo pipefail
+          archive="$RUNNER_TEMP/trivy.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$archive"
+          printf '%s  %s\n' c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 "$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/bookfetch-trivy"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/bookfetch-trivy" trivy
+          "$RUNNER_TEMP/bookfetch-trivy/trivy" --version | tee dependency-review/trivy-version.txt
+      - name: Scan actual Docker image
+        run: |
+          set -Eeuo pipefail
+          "$RUNNER_TEMP/bookfetch-trivy/trivy" image --image-src docker --scanners vuln --format json --output dependency-review/image-audit.json --timeout 15m --exit-code 0 yabooks-ci
+          python scripts/image_audit.py dependency-review/image-audit.json dependency-review/image-id.txt
       - name: Retain dependency review evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -105,13 +121,13 @@ jobs:
       - name: Export tested image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.5
-          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.5 | gzip -1 > bookfetch-alpha34-5-amd64.tar.gz
+          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.6
+          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.6 | gzip -1 > bookfetch-alpha34-6-amd64.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: bookfetch-alpha34-5-amd64
-          path: bookfetch-alpha34-5-amd64.tar.gz
+          name: bookfetch-alpha34-6-amd64
+          path: bookfetch-alpha34-6-amd64.tar.gz
           retention-days: 14
       - name: Publish tested image (disabled pending rights review)
         if: ${{ false }}
@@ -119,5 +135,5 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.5
+          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.6
           docker logout ghcr.io
