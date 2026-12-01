@@ -11,3 +11,5 @@
 - [ ] Change repository visibility only by owner decision.
 
 Noncommercial is source-available rather than OSI open source. License text includes exceptions for specified organizations. Do not treat this private staging snapshot as authorization to distribute any uncleared material.
+
+SEC-001 adds automated dependency inventory and Python advisory screening; the checklist items remain open until the evidence is reviewed and remaining OS/binary obligations are covered.

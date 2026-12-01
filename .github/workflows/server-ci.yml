@@ -73,20 +73,45 @@ jobs:
           sed -e "s|/mnt/NVME/BookFetch/|$root/|g" -e 's|"8788:8788"|"127.0.0.1:18788:8788"|' deploy/truenas.yaml > "$root/compose.yaml"
           project=yabooks-truenas-ci
           trap 'docker compose -p "$project" -f "$root/compose.yaml" down; sudo rm -rf -- "$root"' EXIT
-          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.3
+          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.4
           docker compose -p "$project" -f "$root/compose.yaml" up -d --no-build --pull never --wait --wait-timeout 180
-          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.34.3"'
+          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.34.4"'
           docker compose -p "$project" -f "$root/compose.yaml" exec -T bookfetch python -c 'import os; from pathlib import Path; assert (os.getuid(),os.getgid())==(568,3000); assert all(os.access(p,os.W_OK|os.X_OK) for p in ("/data","/storage","/bookorbit-drop")); assert Path("/data/yabooks.sqlite3").is_file()'
+      - name: Test dependency inventory validation
+        run: python -m unittest discover -s tests -p test_dependency_inventory.py -v
+      - name: Inventory actual Docker runtime
+        run: |
+          set -Eeuo pipefail
+          mkdir -p dependency-review
+          docker run --rm --network none --entrypoint python -i yabooks-ci - collect < scripts/dependency_inventory.py > dependency-review/runtime.json
+          docker run --rm --network none --entrypoint python yabooks-ci -m pip check
+          docker image inspect yabooks-ci --format '{{.Id}}' > dependency-review/image-id.txt
+          python scripts/dependency_inventory.py requirements dependency-review/runtime.json > dependency-review/python-requirements.txt
+      - name: Audit exact runtime Python versions
+        run: |
+          set -Eeuo pipefail
+          python -m venv "$RUNNER_TEMP/bookfetch-audit"
+          "$RUNNER_TEMP/bookfetch-audit/bin/pip" install pip-audit==2.10.1
+          "$RUNNER_TEMP/bookfetch-audit/bin/pip-audit" --strict --no-deps --disable-pip --format json -r dependency-review/python-requirements.txt -o dependency-review/python-audit.json
+          python scripts/dependency_inventory.py verify dependency-review/runtime.json dependency-review/python-audit.json
+      - name: Retain dependency review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bookfetch-dependency-review
+          path: dependency-review/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Export tested image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.3
-          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.3 | gzip -1 > bookfetch-alpha34-3-amd64.tar.gz
+          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.4
+          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.4 | gzip -1 > bookfetch-alpha34-4-amd64.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: bookfetch-alpha34-3-amd64
-          path: bookfetch-alpha34-3-amd64.tar.gz
+          name: bookfetch-alpha34-4-amd64
+          path: bookfetch-alpha34-4-amd64.tar.gz
           retention-days: 14
       - name: Publish tested image (disabled pending rights review)
         if: ${{ false }}
@@ -94,5 +119,5 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.3
+          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.4
           docker logout ghcr.io

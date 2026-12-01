@@ -33,3 +33,7 @@ BookFetch — сервер для разрешённых загрузок кни
 The intended license for material whose rights have been cleared is [PolyForm Noncommercial License 1.0.0](LICENSE). This is a source-available, noncommercial project, not an OSI open-source release. See [NOTICE](NOTICE.md) for the licensing scope, [authors and acknowledgements](AUTHORS.md), [third-party notices](THIRD_PARTY_LICENSES.md), and [release clearance checklist](docs/LICENSING.md). Third-party MIT rights are unchanged. Public distribution and GHCR publishing remain disabled pending rights review.
 
 Целевая лицензия для собственного кода с подтверждёнными правами — PolyForm Noncommercial 1.0.0. Сторонние лицензии сохраняются. Публичный выпуск пока не разрешён.
+
+## Development status
+
+SEC-001 (alpha.34.4): exact runtime dependency inventory and Python known-vulnerability check in CI. See [SEC-001](docs/SEC-001.md). The imported SOURCE-MANIFEST.json describes the original import snapshot, not subsequent development commits. The private GHCR publishing gate remains disabled.
