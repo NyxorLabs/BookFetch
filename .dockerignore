@@ -1,5 +1,9 @@
 **
 !Dockerfile
+!LICENSE
+!NOTICE.md
+!AUTHORS.md
+!THIRD_PARTY_LICENSES.md
 !requirements-server.txt
 !requirements-server.lock
 !server/

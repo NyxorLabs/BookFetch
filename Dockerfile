@@ -11,6 +11,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get inst
     && python -c "import importlib.util; assert importlib.util.find_spec('pip') is None; assert importlib.util.find_spec('ensurepip') is None" \
     && mkdir -p /data /storage && chown 568:568 /data /storage
 COPY server/ /app/server/
+COPY LICENSE NOTICE.md AUTHORS.md THIRD_PARTY_LICENSES.md /app/licenses/
 USER 568:568
 EXPOSE 8788
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8788/api/v1/health',timeout=3).close()"]

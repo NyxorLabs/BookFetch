@@ -13,3 +13,7 @@ See AUTHORS.md and NOTICE.md for upstream provenance and the independent-release
 ## Runtime evidence (SEC-001)
 
 The private CI artifact bookfetch-dependency-review now records the actual image's package versions and available license metadata, Debian copyright paths and FFmpeg license/build output. Review missing or ambiguous notices and binary distribution obligations before release. See [SEC-001](docs/SEC-001.md). This is not a complete license inventory.
+
+## LICENSING-001 (alpha.36)
+
+The runtime image contains the project license, notice, authors and third-party inventory under /app/licenses, plus the MIT notice in /app/server. CI retains license-evidence.json from that same image: exact notice bytes (base64 and SHA-256), Python package metadata references, Debian binary and source package names/versions, common Debian license texts and Python interpreter notice candidates. Missing notices are reported, not silently treated as cleared. Native components bundled in wheels, base image layers, completeness of notices, license compatibility and corresponding-source availability still require separate review. This evidence is not a permission grant or complete source bundle. FFmpeg and other third-party components keep their own terms.
