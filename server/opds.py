@@ -160,7 +160,7 @@ def fetch_feed_once(url,auth=None):
     conn = engine.PinnedHTTPS(u.hostname,timeout=CATALOG_CONNECT_TIMEOUT)
     stage = "connect"
     try:
-        conn.request("GET",(u.path or "/")+("?" + u.query if u.query else ""),headers={"Accept":"application/atom+xml, application/opds+json, application/json, application/opensearchdescription+xml","Accept-Encoding":"identity","User-Agent":"YaBooks-OPDS/1",**(auth or {})})
+        conn.request("GET",(u.path or "/")+("?" + u.query if u.query else ""),headers={"Accept":"application/atom+xml, application/opds+json, application/json, application/opensearchdescription+xml","Accept-Encoding":"identity","User-Agent":"BookFetch-OPDS/1",**(auth or {})})
         stage = 'response'
         if conn.sock is not None:
             conn.sock.settimeout(CATALOG_READ_TIMEOUT)

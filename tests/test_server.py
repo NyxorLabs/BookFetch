@@ -3156,3 +3156,19 @@ class BookFetchConfigTests(unittest.TestCase):
                 self.assertEqual(config.getenv('BOOKFETCH_TEST'), '')
         with patch.dict('os.environ', {}, clear=True):
             self.assertEqual(config.getenv('BOOKFETCH_TEST', 'default'), 'default')
+
+
+class BookFetchWorkerBrandTests(unittest.TestCase):
+    def test_worker_environment_names_and_isolation(self):
+        from server import audio_limits, resume_cache, progress
+        from unittest.mock import patch
+        self.assertEqual(audio_limits.ENV, "BOOKFETCH_JOB_AUDIO_LIMITS")
+        self.assertEqual(resume_cache.ENV, "BOOKFETCH_RESUME_DIR")
+        self.assertEqual(resume_cache.RENDER_ENV, "BOOKFETCH_RENDER_CACHE_DIR")
+        self.assertEqual(progress.RESULT_ENV, "BOOKFETCH_AUDIO_RESULT_REPORT")
+        with patch.dict("os.environ", {"YABOOKS_JOB_AUDIO_LIMITS": "stale"}, clear=True):
+            settings = audio_limits.AudioLimits(processing_workers=2)
+            env = audio_limits.child_env(settings)
+            self.assertNotIn("YABOOKS_JOB_AUDIO_LIMITS", env)
+            with patch.dict("os.environ", env, clear=True):
+                self.assertEqual(audio_limits.current(), settings)

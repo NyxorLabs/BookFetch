@@ -127,7 +127,7 @@ def export(path, job_id, dest, layout="flat", *, legacy_name=False, template="",
             before=os.fstat(src.fileno())
             if not stat.S_ISREG(before.st_mode) or not 0<before.st_size==job["size_bytes"]:
                 raise HTTPException(409,"Result missing or changed")
-            with tempfile.NamedTemporaryFile(dir=parent,prefix=".yabooks-",suffix=".part",delete=False) as out:
+            with tempfile.NamedTemporaryFile(dir=parent,prefix=".bookfetch-",suffix=".part",delete=False) as out:
                 temp=Path(out.name)
                 count=0
                 while chunk:=src.read(1024*1024):

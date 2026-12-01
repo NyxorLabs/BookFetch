@@ -6,7 +6,7 @@ from contextlib import closing
 from pydantic import BaseModel, Field
 
 MIB=1024**2
-ENV="YABOOKS_JOB_AUDIO_LIMITS"
+ENV="BOOKFETCH_JOB_AUDIO_LIMITS"
 
 
 class AudioLimits(BaseModel):
@@ -44,7 +44,9 @@ def current():
 
 
 def child_env(settings):
-    return {**os.environ,ENV:settings.model_dump_json()}
+    env={**os.environ,ENV:settings.model_dump_json()}
+    env.pop("YABOOKS_JOB_AUDIO_LIMITS",None)
+    return env
 
 
 def has_space(path,settings,extra=0):

@@ -207,7 +207,7 @@ def inspect_serial_episodes(uid, total, token, transport=None):
     positions=set()
     with httpx.Client(timeout=httpx.Timeout(15,connect=5),follow_redirects=False,
                       trust_env=False,transport=transport,
-                      headers={"auth-token":token,"User-Agent":"YaBooks-Server/2","Accept":"application/json"}) as client:
+                      headers={"auth-token":token,"User-Agent":"BookFetch-Server/2","Accept":"application/json"}) as client:
         for page in range(1,5):
             with client.stream("GET",API_ROOT+"books/"+uid+"/episodes",
                                params={"per_page":50,"page":page}) as response:
@@ -261,7 +261,7 @@ def inspect_book(url, transport=None):
     try:
         with httpx.Client(timeout=httpx.Timeout(15,connect=5),follow_redirects=False,
                           trust_env=False,transport=transport,
-                          headers={"auth-token":token,"User-Agent":"YaBooks-Server/2","Accept":"application/json"}) as client:
+                          headers={"auth-token":token,"User-Agent":"BookFetch-Server/2","Accept":"application/json"}) as client:
             with client.stream("GET","https://api.bookmate.yandex.net/api/v5/"+("audiobooks/" if fmt=="audio" else "comicbooks/" if fmt=="cbz" else "books/")+uid) as response:
                 if response.status_code==401:
                     raise AdapterError("yandex_auth_required")
@@ -363,7 +363,7 @@ def inspect_collection(url,transport=None):
     token=read_token()
     try:
         with httpx.Client(timeout=httpx.Timeout(15,connect=5),follow_redirects=False,trust_env=False,transport=transport,
-                          headers={"auth-token":token,"User-Agent":"YaBooks-Server/2","Accept":"application/json"}) as client:
+                          headers={"auth-token":token,"User-Agent":"BookFetch-Server/2","Accept":"application/json"}) as client:
             targets=[("series/"+uid+"/parts","parts","book")] if kind=="series" else [("authors/"+uid+"/"+key,key,typ) for key,typ in (("books","book"),("audiobooks","audiobook"),("comicbooks","comicbook"))]
             for endpoint,key,default in targets:
                 first=base+endpoint+"?per_page=50"+("&role=author" if kind=="authors" else "")
@@ -446,6 +446,9 @@ def fetch(url, target, check, mode=None, quality="max", bitrate=0, vbr="off",lim
     with context as temp:
         out=Path(temp)/("result."+("zip" if mode in ("m4a","mp3") else mode))
         env=audio_limits.child_env(limits)
+        # Never pass stale worker-only legacy keys to a new child.
+        for key in ("YABOOKS_RESUME_DIR", "YABOOKS_RENDER_CACHE_DIR", "YABOOKS_AUDIO_RESULT_REPORT"):
+            env.pop(key,None)
         env[progress.RESULT_ENV]="1"
         env.pop(resume_cache.ENV,None)
         env.pop(resume_cache.RENDER_ENV,None)
@@ -555,7 +558,7 @@ class ResourceClient:
         self.client = httpx.AsyncClient(
             timeout=httpx.Timeout(120, connect=15), follow_redirects=False,
             trust_env=False, transport=transport,
-            headers={"auth-token": token, "User-Agent": "YaBooks-Server/2"})
+            headers={"auth-token": token, "User-Agent": "BookFetch-Server/2"})
 
     async def api_get(self, url):
         if not url.startswith(API_ROOT):
@@ -879,7 +882,7 @@ def fetch_audio_file(link,path,token,limit,on_bytes=None,*,resume_key=None,on_re
         offset=saved["size"] if saved and saved["resource"]==resource else 0
         conn=engine.PinnedHTTPS(p.hostname,timeout=20)
         try:
-            headers={"User-Agent":"YaBooks-Server/2","Accept-Encoding":"identity"}
+            headers={"User-Agent":"BookFetch-Server/2","Accept-Encoding":"identity"}
             if p.hostname==API_HOST and token:
                 headers["auth-token"]=token
             if offset:

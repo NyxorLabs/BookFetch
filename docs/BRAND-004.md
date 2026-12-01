@@ -5,3 +5,7 @@ Stage 1: canonical BOOKFETCH_* public configuration, legacy environment fallback
 ## alpha.35.1 — configuration import collision
 
 Run 46673326635 failed 56 of 110 server tests during initialization because the imported config module was shadowed by a local variable in OPDS catalogs(). Alias the module consistently as app_config in all seven consumers. No schema or persistent filename changes. Repeat complete CI before proceeding.
+
+## alpha.35.2 — worker and transient identifiers
+
+Run 46674449369 passed 110 server tests and all CI gates under the internal Debian risk policy. Rename worker-only audio limits, download resume, render cache and result-report environment keys to BOOKFETCH_*. These are transient parent/child contracts, not public settings; keep readers and writers on the same release, and strip stale legacy keys from child environments. Public configuration fallback remains unchanged. Rename outgoing application user agents and temporary export prefix; retain existing cache paths and record formats, database, session cookie, instance lock and update journal. Read the prior browser theme preference when the new key is absent. Correct the versioned export artifact name. Existing partial files are not bulk deleted. No live NAS upgrade or public publication.

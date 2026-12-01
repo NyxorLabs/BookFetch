@@ -9,8 +9,8 @@ from pathlib import Path
 from uuid import UUID
 from urllib.parse import urlsplit, parse_qsl
 
-ENV="YABOOKS_RESUME_DIR"
-RENDER_ENV="YABOOKS_RENDER_CACHE_DIR"
+ENV="BOOKFETCH_RESUME_DIR"
+RENDER_ENV="BOOKFETCH_RENDER_CACHE_DIR"
 
 
 def eligible(job):
