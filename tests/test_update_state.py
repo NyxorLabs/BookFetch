@@ -63,6 +63,14 @@ class UpdateStateTests(unittest.TestCase):
             state.prepare(self.root, NEW, NID, FIX, FID)
         self.assertTrue((self.root / state.STATE).exists())
 
+    def test_legacy_image_repository_rejected(self):
+        legacy = "ghcr.io/snak84/yabooks-downloader:old"
+        for previous, target in ((legacy, NEW), (OLD, legacy)):
+            with self.subTest(previous=previous, target=target), self.assertRaises(ValueError):
+                state.prepare(self.root, previous, OID, target, NID)
+        self.assertFalse((self.root / state.STATE).exists())
+        self.assertEqual(self.value("bookfetch.sqlite3"), "original")
+
     def test_wrong_image_and_symlink_are_rejected(self):
         state.prepare(self.root, OLD, OID, NEW, NID)
         with self.assertRaises(ValueError):

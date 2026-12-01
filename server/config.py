@@ -1,13 +1,11 @@
-"""Canonical BookFetch configuration with compatibility for legacy deployments."""
+"""Canonical BookFetch configuration and fresh data-directory safety checks."""
 import os
 
 
 def getenv(name, default=None):
     if not name.startswith("BOOKFETCH_"):
         raise ValueError("Expected BOOKFETCH configuration key")
-    if name in os.environ:
-        return os.environ[name]
-    return os.environ.get("YABOOKS_" + name[len("BOOKFETCH_"):], default)
+    return os.environ.get(name, default)
 
 
 # A new BookFetch installation must use its own data directory.

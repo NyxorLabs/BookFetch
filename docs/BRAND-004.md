@@ -13,3 +13,7 @@ Run 46674449369 passed 110 server tests and all CI gates under the internal Debi
 ## alpha.35.3 — fresh installation decision
 
 Owner requested a clean TrueNAS Apps installation instead of legacy migration. Rename database, session cookie, instance lock and CLI recovery names together so new installations remain internally consistent. Refuse legacy data markers at startup and initialization without modifying their contents. No automatic migration, copying or deletion. New tests cover refusal of legacy directories. Public configuration fallback remains for now; no NAS changes or GHCR publication. Update recovery names changed in the same release rather than leaving the updater incompatible with the new database; the next stage reviews recovery and remaining legacy references.
+
+## alpha.35.4 — remove legacy configuration compatibility
+
+Run 46680575107 passed 112 server tests, updater tests, fresh TrueNAS-template smoke test and internal audit policy. Remove old environment fallback in server config and Compose, old browser theme fallback and the old image repository from updater validation. Internal workers read only the canonical keys. Retain the old data-marker refusal and historical attribution; legacy names in negative tests, ignore rules and provenance are intentional. Existing BookFetch schema upgrades, cache validation and provider authorization/security checks are not part of this rebranding cleanup. No migration or NAS changes; GHCR remains disabled.

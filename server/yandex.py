@@ -446,9 +446,6 @@ def fetch(url, target, check, mode=None, quality="max", bitrate=0, vbr="off",lim
     with context as temp:
         out=Path(temp)/("result."+("zip" if mode in ("m4a","mp3") else mode))
         env=audio_limits.child_env(limits)
-        # Never pass stale worker-only legacy keys to a new child.
-        for key in ("YABOOKS_RESUME_DIR", "YABOOKS_RENDER_CACHE_DIR", "YABOOKS_AUDIO_RESULT_REPORT"):
-            env.pop(key,None)
         env[progress.RESULT_ENV]="1"
         env.pop(resume_cache.ENV,None)
         env.pop(resume_cache.RENDER_ENV,None)

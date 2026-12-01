@@ -55,3 +55,5 @@ Alpha.35.1 fixes the configuration module name collision discovered by the isola
 Alpha.35.2 renames worker-only environment identifiers and transient export names, preserves the existing cache format and reads legacy browser theme preferences. Persistent database and update recovery migrations are deferred to later steps.
 
 Alpha.35.3 switches to a fresh persistence namespace: bookfetch.sqlite3, bookfetch_session, .bookfetch-instance.lock, .bookfetch-update.json and bookfetch.sqlite3.pre-*.bak. Legacy data markers cause startup refusal; do not reuse an old data directory or rename its files. Install as a new TrueNAS app using separate storage. No automatic migration.
+
+Alpha.35.4 accepts only BOOKFETCH_* configuration and BookFetch image references. Previous environment names and browser theme fallback are no longer supported. Use .env.example or the TrueNAS YAML for a fresh installation. Legacy data refusal and historical attribution are retained.

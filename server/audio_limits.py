@@ -44,9 +44,7 @@ def current():
 
 
 def child_env(settings):
-    env={**os.environ,ENV:settings.model_dump_json()}
-    env.pop("YABOOKS_JOB_AUDIO_LIMITS",None)
-    return env
+    return {**os.environ,ENV:settings.model_dump_json()}
 
 
 def has_space(path,settings,extra=0):

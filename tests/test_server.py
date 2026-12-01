@@ -619,7 +619,7 @@ class ServerTests(unittest.TestCase):
         with self.assertRaisesRegex(Exception,"invalid_catalog_feed"):
             opds.parse_feed(b'<!DOCTYPE feed [<!ENTITY x "bad">]><feed>&x;</feed>',"https://example.org")
         config=[{"id":"test","name":"Test","url":"https://example.org/opds","search_template":"https://example.org/search?q={searchTerms}"}]
-        with patch.dict("os.environ",{"YABOOKS_OPDS_CATALOGS":json.dumps(config)}):
+        with patch.dict("os.environ",{"BOOKFETCH_OPDS_CATALOGS":json.dumps(config)}):
             cat=opds.catalogs()["test"]
             called=[]
             def fake(url):
@@ -750,7 +750,7 @@ class ServerTests(unittest.TestCase):
         updated={"id":"other","name":"Other","url":"https://example.org/feed","search_template":"https://example.org/search?q={searchTerms}"}
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)
-            with patch.dict("os.environ",{"YABOOKS_OPDS_CATALOGS":json.dumps([initial])}):
+            with patch.dict("os.environ",{"BOOKFETCH_OPDS_CATALOGS":json.dumps([initial])}):
                 with TestClient(create_app(path)) as client:
                     self.assertEqual(client.get("/api/v1/settings/catalogs").status_code,401)
                     set_password(path/"bookfetch.sqlite3",PASSWORD)
@@ -761,13 +761,13 @@ class ServerTests(unittest.TestCase):
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[{**updated,"url":"http://example.org"}]}).status_code,422)
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[updated,updated]}).status_code,422)
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[updated]}).status_code,200)
-            with patch.dict("os.environ",{"YABOOKS_OPDS_CATALOGS":"[]"}):
+            with patch.dict("os.environ",{"BOOKFETCH_OPDS_CATALOGS":"[]"}):
                 with TestClient(create_app(path)) as client:
                     client.cookies.set(COOKIE,token)
                     self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"],[updated])
                     self.assertEqual(client.get("/api/v1/catalogs").json()["items"][0]["id"],"other")
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[]}).status_code,200)
-            with patch.dict("os.environ",{"YABOOKS_OPDS_CATALOGS":json.dumps([initial])}):
+            with patch.dict("os.environ",{"BOOKFETCH_OPDS_CATALOGS":json.dumps([initial])}):
                 with TestClient(create_app(path)) as client:
                     client.cookies.set(COOKIE,token)
                     self.assertEqual(client.get("/api/v1/catalogs").json()["items"],[])
@@ -2066,7 +2066,7 @@ class ServerTests(unittest.TestCase):
             tokenfile=Path(tmp)/"secrets"/"yandex"/"token.txt"
             reply={"device_code":"synthetic-device-secret","user_code":"ABC123","verification_url":"https://oauth.yandex.ru/device","expires_in":300,"interval":5}
             flow=yandex_oauth.DeviceFlow()
-            with patch.dict("os.environ",{"YABOOKS_OAUTH_CLIENT_ID":"test-client","YABOOKS_OAUTH_CLIENT_SECRET":"test-secret","YABOOKS_YANDEX_ENABLED":"1"}),patch.object(yandex,"TOKEN",tokenfile),patch.object(yandex_oauth,"post",side_effect=[reply,{"error":"authorization_pending"},{"access_token":"synthetic-access-secret","token_type":"bearer"}]) as post,patch.object(yandex_oauth.time,"monotonic",return_value=100) as clock:
+            with patch.dict("os.environ",{"BOOKFETCH_OAUTH_CLIENT_ID":"test-client","BOOKFETCH_OAUTH_CLIENT_SECRET":"test-secret","BOOKFETCH_YANDEX_ENABLED":"1"}),patch.object(yandex,"TOKEN",tokenfile),patch.object(yandex_oauth,"post",side_effect=[reply,{"error":"authorization_pending"},{"access_token":"synthetic-access-secret","token_type":"bearer"}]) as post,patch.object(yandex_oauth.time,"monotonic",return_value=100) as clock:
                 view=flow.start("session-a")
                 self.assertEqual(view["user_code"],"ABC123")
                 self.assertNotIn("device_code",view)
@@ -2107,7 +2107,7 @@ class ServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tokenfile=Path(tmp)/"secrets"/"yandex"/"token.txt"
             flow=yandex_oauth.ImplicitFlow()
-            with patch.dict("os.environ",{"YABOOKS_OAUTH_CLIENT_ID":"own-client","YABOOKS_OAUTH_CLIENT_SECRET":"","YABOOKS_YANDEX_ENABLED":"1"}),patch.object(yandex,"TOKEN",tokenfile):
+            with patch.dict("os.environ",{"BOOKFETCH_OAUTH_CLIENT_ID":"own-client","BOOKFETCH_OAUTH_CLIENT_SECRET":"","BOOKFETCH_YANDEX_ENABLED":"1"}),patch.object(yandex,"TOKEN",tokenfile):
                 self.assertTrue(yandex_oauth.implicit_available())
                 result=flow.start("local-admin")
                 params=parse_qs(urlsplit(result["authorization_url"]).query)
@@ -2132,7 +2132,7 @@ class ServerTests(unittest.TestCase):
         from urllib.parse import urlsplit,parse_qs
         from server import yandex,yandex_oauth
         flow=yandex_oauth.ImplicitFlow()
-        with patch.dict("os.environ",{"YABOOKS_OAUTH_CLIENT_ID":"own-client","YABOOKS_YANDEX_ENABLED":"1"}):
+        with patch.dict("os.environ",{"BOOKFETCH_OAUTH_CLIENT_ID":"own-client","BOOKFETCH_YANDEX_ENABLED":"1"}):
             result=flow.start("admin")
             params=parse_qs(urlsplit(result["authorization_url"]).query)
             self.assertEqual(params["redirect_uri"],["https://oauth.yandex.ru/verification_code"])
@@ -2163,7 +2163,7 @@ class ServerTests(unittest.TestCase):
         import hashlib,base64
         with tempfile.TemporaryDirectory() as tmp:
             tokenfile=Path(tmp)/"secrets"/"yandex"/"token.txt"
-            env={"YABOOKS_OAUTH_CLIENT_ID":"own-client","YABOOKS_OAUTH_CLIENT_SECRET":"","YABOOKS_OAUTH_CALLBACK_URL":"http://192.168.13.10:8788/oauth/yandex/callback","YABOOKS_YANDEX_ENABLED":"1"}
+            env={"BOOKFETCH_OAUTH_CLIENT_ID":"own-client","BOOKFETCH_OAUTH_CLIENT_SECRET":"","BOOKFETCH_OAUTH_CALLBACK_URL":"http://192.168.13.10:8788/oauth/yandex/callback","BOOKFETCH_YANDEX_ENABLED":"1"}
             with patch.dict("os.environ",env),patch.object(yandex,"TOKEN",tokenfile),patch.object(yandex_oauth,"post",return_value={"access_token":"synthetic-token","token_type":"bearer"}) as post:
                 flow=yandex_oauth.CallbackFlow()
                 self.assertTrue(yandex_oauth.callback_available())
@@ -2189,12 +2189,12 @@ class ServerTests(unittest.TestCase):
     def test_callback_config_and_landing(self):
         from unittest.mock import patch
         from server import yandex_oauth
-        env={"YABOOKS_OAUTH_CLIENT_ID":"own-client","YABOOKS_OAUTH_CLIENT_SECRET":"","YABOOKS_YANDEX_ENABLED":"1"}
+        env={"BOOKFETCH_OAUTH_CLIENT_ID":"own-client","BOOKFETCH_OAUTH_CLIENT_SECRET":"","BOOKFETCH_YANDEX_ENABLED":"1"}
         with patch.dict("os.environ",env):
             for url in ("http://example.org/oauth/yandex/callback","https://example.org/wrong","https://example.org/oauth/yandex/callback?x=1"):
-                with patch.dict("os.environ",{"YABOOKS_OAUTH_CALLBACK_URL":url}):
+                with patch.dict("os.environ",{"BOOKFETCH_OAUTH_CALLBACK_URL":url}):
                     self.assertFalse(yandex_oauth.callback_available())
-            with patch.dict("os.environ",{"YABOOKS_OAUTH_CALLBACK_URL":"https://example.org/oauth/yandex/callback","YABOOKS_OAUTH_CLIENT_ID":yandex_oauth.LEGACY_CLIENT_ID}):
+            with patch.dict("os.environ",{"BOOKFETCH_OAUTH_CALLBACK_URL":"https://example.org/oauth/yandex/callback","BOOKFETCH_OAUTH_CLIENT_ID":yandex_oauth.LEGACY_CLIENT_ID}):
                 self.assertFalse(yandex_oauth.callback_available())
         with tempfile.TemporaryDirectory() as tmp:
             with TestClient(create_app(Path(tmp))) as client:
@@ -2218,7 +2218,7 @@ class ServerTests(unittest.TestCase):
             with patch.object(yandex,"TOKEN",tokenfile):
                 yandex.save_token("previous-synthetic-token")
                 for value in ("",yandex_oauth.LEGACY_CLIENT_ID):
-                    env={"YABOOKS_OAUTH_CLIENT_ID":value,"YABOOKS_OAUTH_CLIENT_SECRET":"","YABOOKS_YANDEX_ENABLED":"1","YABOOKS_OAUTH_CALLBACK_URL":"https://example.org/oauth/yandex/callback"}
+                    env={"BOOKFETCH_OAUTH_CLIENT_ID":value,"BOOKFETCH_OAUTH_CLIENT_SECRET":"","BOOKFETCH_YANDEX_ENABLED":"1","BOOKFETCH_OAUTH_CALLBACK_URL":"https://example.org/oauth/yandex/callback"}
                     with patch.dict("os.environ",env),patch.object(yandex_oauth,"post") as post:
                         self.assertFalse(yandex_oauth.available())
                         self.assertFalse(yandex_oauth.implicit_available())
@@ -3147,11 +3147,11 @@ class ServerTests(unittest.TestCase):
 
 
 class BookFetchConfigTests(unittest.TestCase):
-    def test_legacy_and_canonical_environment(self):
+    def test_only_canonical_environment(self):
         from server import config
         from unittest.mock import patch
         with patch.dict('os.environ', {'YABOOKS_TEST': 'old'}, clear=True):
-            self.assertEqual(config.getenv('BOOKFETCH_TEST'), 'old')
+            self.assertEqual(config.getenv('BOOKFETCH_TEST', 'default'), 'default')
             with patch.dict('os.environ', {'BOOKFETCH_TEST': ''}):
                 self.assertEqual(config.getenv('BOOKFETCH_TEST'), '')
         with patch.dict('os.environ', {}, clear=True):
@@ -3167,9 +3167,9 @@ class BookFetchWorkerBrandTests(unittest.TestCase):
         self.assertEqual(resume_cache.RENDER_ENV, "BOOKFETCH_RENDER_CACHE_DIR")
         self.assertEqual(progress.RESULT_ENV, "BOOKFETCH_AUDIO_RESULT_REPORT")
         with patch.dict("os.environ", {"YABOOKS_JOB_AUDIO_LIMITS": "stale"}, clear=True):
+            self.assertEqual(audio_limits.current(), audio_limits.AudioLimits())
             settings = audio_limits.AudioLimits(processing_workers=2)
             env = audio_limits.child_env(settings)
-            self.assertNotIn("YABOOKS_JOB_AUDIO_LIMITS", env)
             with patch.dict("os.environ", env, clear=True):
                 self.assertEqual(audio_limits.current(), settings)
 

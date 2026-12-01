@@ -280,7 +280,7 @@ UI_JS = r"""
 (()=> {
  const themeKey='bookfetch.theme',themes=['system','light','dark'];
  let currentTheme='system';
- try{const saved=localStorage.getItem(themeKey)??localStorage.getItem('yabooks.theme');if(themes.includes(saved))currentTheme=saved}catch{}
+ try{const saved=localStorage.getItem(themeKey);if(themes.includes(saved))currentTheme=saved}catch{}
  function applyTheme(value,save=false){
   if(!themes.includes(value))value='system';
   currentTheme=value;document.documentElement.dataset.theme=value;

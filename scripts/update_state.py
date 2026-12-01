@@ -10,11 +10,10 @@ from datetime import datetime
 from pathlib import Path
 
 REPO = "ghcr.io/nyxorlabs/bookfetch"
-LEGACY_REPO = "ghcr.io/snak84/yabooks-downloader"
 STATE = ".bookfetch-update.json"
 BACKUP = re.compile(r"bookfetch\.sqlite3\.pre-\d{8}-\d{6}-\d{6}\.bak")
 IMAGE = re.compile(r"sha256:[0-9a-f]{64}")
-TAG = re.compile("(?:" + re.escape(REPO) + "|" + re.escape(LEGACY_REPO) + ")" + r":[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+TAG = re.compile(re.escape(REPO) + r":[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 
 
 def sync_dir(root):
