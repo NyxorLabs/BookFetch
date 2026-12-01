@@ -1,0 +1,36 @@
+annotations:
+  min_scale_version: 25.10.0
+app_version: "2.0.0-alpha.37"
+capabilities: []
+categories:
+  - media
+date_added: "2026-12-01"
+description: Self-hosted book download organizer and export server for authorized content.
+home: https://github.com/NyxorLabs/BookFetch
+host_mounts: []
+icon: ""
+keywords:
+  - books
+  - audiobook
+  - opds
+lib_version: 2.3.22
+lib_version_hash: ""
+maintainers:
+  - email: dev@truenas.com
+    name: truenas
+    url: https://www.truenas.com/
+name: bookfetch
+run_as_context:
+  - description: BookFetch runs as a configurable non-root user and group.
+    uid: 568
+    gid: 568
+    user_name: Host user is [apps]
+    group_name: Host group is [apps]
+screenshots: []
+sources:
+  - https://github.com/NyxorLabs/BookFetch
+  - https://ghcr.io/nyxorlabs/bookfetch
+title: BookFetch
+train: community
+version: 1.0.0
+risks: []

@@ -1,0 +1,58 @@
+name: TrueNAS catalog candidate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'catalog/**'
+      - 'scripts/check_catalog_render.py'
+      - '.github/workflows/truenas-catalog.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'catalog/**'
+      - 'scripts/check_catalog_render.py'
+      - '.github/workflows/truenas-catalog.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install pyyaml
+      - name: Verify published image without registry credentials
+        run: |
+          set -Eeuo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker pull ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.37@sha256:dd1e96f2c92178159e6568da8f32ccbccd2d191077070642565c131d4d5ffdf1
+      - name: Prepare pinned upstream catalog renderer
+        run: |
+          set -Eeuo pipefail
+          git init "$RUNNER_TEMP/truenas-apps"
+          git -C "$RUNNER_TEMP/truenas-apps" remote add origin https://github.com/truenas/apps.git
+          git -C "$RUNNER_TEMP/truenas-apps" fetch --depth 1 origin 1bb1ae9cd93149e77b4c59627253fdd3b7c850dd
+          git -C "$RUNNER_TEMP/truenas-apps" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = 1bb1ae9cd93149e77b4c59627253fdd3b7c850dd
+          test ! -e "$RUNNER_TEMP/truenas-apps/ix-dev/community/bookfetch"
+          cp -a catalog/ix-dev/community/bookfetch "$RUNNER_TEMP/truenas-apps/ix-dev/community/"
+      - name: Render default and external storage scenarios
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/catalog-review"
+          cd "$RUNNER_TEMP/truenas-apps"
+          for test in basic-values mixed-values host-values; do
+            python .github/scripts/ci.py --app bookfetch --train community --test-file "$test.yaml" --render-only=true --skip-metadata
+            cp ix-dev/community/bookfetch/templates/rendered/docker-compose.yaml "$GITHUB_WORKSPACE/catalog-review/$test.yaml"
+            python "$GITHUB_WORKSPACE/scripts/check_catalog_render.py" "$GITHUB_WORKSPACE/catalog-review/$test.yaml" "ix-dev/community/bookfetch/templates/test_values/$test.yaml"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bookfetch-truenas-render-review
+          path: catalog-review/
+          if-no-files-found: warn
+          retention-days: 14
