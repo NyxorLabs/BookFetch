@@ -65,3 +65,5 @@ Alpha.36: licensing evidence and distribution-notice packaging. The exact upstre
 Alpha.36.1: CI generates a dependency review from verified runtime evidence, preserving Python license declarations, Debian copyright-format license labels, source package/version groupings and FFmpeg build/license evidence. Heuristic review flags are not legal conclusions or approval. Public release remains disabled.
 
 Alpha.36.2: frozen source-tree snapshots and targeted normalized-line comparison, plus CI provenance inventory of every tracked blob. Exact matching is evidence of identity, not of rights or independence. See [LICENSING-003](docs/LICENSING.md). Publication remains disabled.
+
+Alpha.36.3: [release preparation and outstanding conditions](docs/RELEASE.md). CI records an internal release-readiness packet bound to the exact commit, image ID and evidence hashes. The exported private image archive includes its SHA-256 sidecar. Passing CI does not authorize public source or binary redistribution.

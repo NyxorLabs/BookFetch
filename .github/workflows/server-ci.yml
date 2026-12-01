@@ -77,9 +77,9 @@ jobs:
           sed -e "s|/mnt/NVME/BookFetch/|$root/|g" -e 's|"8788:8788"|"127.0.0.1:18788:8788"|' deploy/truenas.yaml > "$root/compose.yaml"
           project=bookfetch-truenas-ci
           trap 'docker compose -p "$project" -f "$root/compose.yaml" down; sudo rm -rf -- "$root"' EXIT
-          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.2
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.3
           docker compose -p "$project" -f "$root/compose.yaml" up -d --no-build --pull never --wait --wait-timeout 180
-          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.36.2"'
+          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.36.3"'
           docker compose -p "$project" -f "$root/compose.yaml" exec -T bookfetch python -c 'import os; from pathlib import Path; assert (os.getuid(),os.getgid())==(568,3000); assert all(os.access(p,os.W_OK|os.X_OK) for p in ("/data","/storage","/bookorbit-drop")); assert Path("/data/bookfetch.sqlite3").is_file()'
       - name: Test dependency inventory validation
         run: python -m unittest discover -s tests -p test_dependency_inventory.py -v
@@ -133,6 +133,12 @@ jobs:
           set -Eeuo pipefail
           "$RUNNER_TEMP/bookfetch-trivy/trivy" image --image-src docker --scanners vuln --format json --output dependency-review/image-audit.json --timeout 15m --exit-code 0 bookfetch-ci
           python scripts/image_audit.py dependency-review/image-audit.json dependency-review/image-id.txt --allow-unfixed-debian
+      - name: Test release readiness evidence
+        run: python -m unittest discover -s tests -p test_release_readiness.py -v
+      - name: Generate internal release readiness report
+        run: |
+          python scripts/release_readiness.py dependency-review
+          cat dependency-review/release-readiness.md
       - name: Retain dependency review evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -144,13 +150,18 @@ jobs:
       - name: Export tested internal candidate image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.2
-          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.2 | gzip -1 > bookfetch-alpha36-2-amd64.tar.gz
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.3
+          set -o pipefail
+          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.3 | gzip -1 > bookfetch-alpha36-3-amd64.tar.gz
+          sha256sum bookfetch-alpha36-3-amd64.tar.gz > bookfetch-alpha36-3-amd64.tar.gz.sha256
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: bookfetch-alpha36-2-amd64
-          path: bookfetch-alpha36-2-amd64.tar.gz
+          name: bookfetch-alpha36-3-amd64
+          path: |
+            bookfetch-alpha36-3-amd64.tar.gz
+            bookfetch-alpha36-3-amd64.tar.gz.sha256
+          if-no-files-found: error
           retention-days: 14
       - name: Publish tested image (disabled pending rights review)
         if: ${{ false }}
@@ -158,5 +169,5 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.2
+          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.36.3
           docker logout ghcr.io
