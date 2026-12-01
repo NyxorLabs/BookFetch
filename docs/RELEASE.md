@@ -45,3 +45,7 @@ See [LICENSING](LICENSING.md), [NOTICE](../NOTICE.md), [AUTHORS](../AUTHORS.md),
 ## alpha.37 — owner-controlled publication
 
 The owner has elected to handle legal review independently and proceed toward publication. The historical hard-disabled step is replaced by a separate opt-in publishing job; see [PUBLISH](PUBLISH.md). All automated evidence collection and internal security gates remain. Manual dispatch requires explicit authorization of distribution and acceptance of remaining risks for the candidate. Neither the workflow nor the report changes package/repository visibility or declares any legal gate cleared. The package's existing visibility determines who can pull it. A public package cannot be made private again. No automatic publishing on ordinary pushes or pull requests.
+
+## RELEASE-002 — automatic version publication
+
+The owner has authorized ongoing publication of new application versions after the existing CI gates. The workflow now runs the same artifact-verified GHCR publishing job on trusted main pushes that change the literal application VERSION, with manual dispatch retained for recovery. Same-version changes and pull requests cannot automatically publish. Existing tags are protected by the existing identity check; no latest tag, visibility change or NAS upgrade is implied. This is an operational publishing decision, not a change to the review report or a claim that outstanding legal and security conditions have been closed.

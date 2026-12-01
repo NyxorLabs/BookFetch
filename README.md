@@ -73,3 +73,5 @@ Alpha.37: owner-controlled versioned GHCR publishing is available via manual Ser
 TRUENAS-001 (development milestone alpha.38): draft [TrueNAS Community catalog package](catalog/ix-dev/community/bookfetch) for the published alpha.37 image, with ixVolume defaults and independent Host Path choices. See [catalog preparation](docs/TRUENAS-001.md). This is not yet a store entry.
 
 Alpha.39 (AUTH-003): manual OAuth opens an authorization tab directly from the user gesture, with copy/open fallback, modal instructions and explicit container configuration diagnostics. A registered operator-owned OAuth client with the required provider permission is mandatory. See [AUTH-003](docs/AUTH-003.md). The catalog package continues to pin the published alpha.37 until a new image is tested and published.
+
+RELEASE-002: automatic GHCR publication is enabled for new application versions on successful main-branch CI; same-version pushes and pull requests do not publish. Existing tags are not intentionally overwritten, and manual dispatch remains available. See [publishing policy](docs/PUBLISH.md). No automatic NAS upgrade.

@@ -4,7 +4,7 @@
 
 The owner decides whether to distribute BookFetch and handles legal matters independently. The existing review reports remain evidence, not clearance. Private-build CI permits reported unfixed Debian HIGH/CRITICAL findings only under the documented internal policy; in alpha.36.3 there were 393 such findings. Review the current candidate before authorizing distribution. Do not equate no blocking findings with absence of vulnerabilities.
 
-The workflow publishes only on an explicit manual dispatch from main with both options selected: publish_candidate and owner_review. This records the owner's authorization and acceptance of remaining risks for that run. Ordinary pushes and pull requests still perform CI and export private artifacts but never publish.
+The initial alpha.37 and alpha.39 workflow required explicit manual dispatch. The owner has now authorized automatic publication of new application versions after successful main-branch CI. The current workflow checks the literal application VERSION at the before and after commits of a main push. If it changed, the separate publish job runs after all existing required checks succeed. Same-version commits and pull requests do not publish. Manual dispatch with both original confirmations remains available for a missed or failed publication. A missing or invalid revision/version fails closed. Reports remain technical evidence, not clearance.
 
 The workflow uses the built-in GITHUB_TOKEN. The test job retains read-only permissions; only the separate publishing job has packages: write. No personal token or new repository secret is required for publishing. The publishing job loads the exact tested archive after verifying its SHA-256, image ID, revision label and review evidence hashes. It publishes only the versioned image, without latest. An existing version tag is not deliberately overwritten; it must resolve to the same image ID. Registry lookup errors other than recognized missing-manifest errors block the job.
 
@@ -31,3 +31,7 @@ References: https://docs.github.com/en/packages/working-with-a-github-packages-r
 ## Alpha.39 candidate
 
 The current Server CI workflow targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39` and produces `bookfetch-alpha39-publication` upon successful manual dispatch with both owner confirmations. The alpha.37 tag and the tested catalog package are unchanged. Do not select the new tag on TrueNAS until publication is verified. Back up persistent data before any update.
+
+## Automatic version publication (RELEASE-002)
+
+The automatic policy starts with future version bumps; the already-running manual alpha.39 publication is independent. The concurrency group has changed so this configuration commit does not cancel that run. New runs in the same ref group do not cancel an active run. A new push may supersede a pending run; use the manual workflow for a missed version. Existing tags are checked and never deliberately overwritten. An existing tag with a different tested image ID fails the publish job. No latest tag or automatic TrueNAS upgrade is created. The catalog pin remains unchanged until explicitly updated. The current internal audit exception policy is unchanged. For a failed publish job rerun the failed job to reuse its tested artifacts when available.
