@@ -10,6 +10,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 from fastapi import HTTPException
+from server import config
 from server import audio_export, export_naming, metadata, queue, storage
 
 
@@ -54,7 +55,7 @@ def own_job(path, job_id):
 
 def export_dir(db_path=None):
     if db_path is None:
-        return Path("/bookorbit-drop") if os.environ.get("YABOOKS_EXPORT_ENABLED","0")=="1" else None
+        return Path("/bookorbit-drop") if config.getenv("BOOKFETCH_EXPORT_ENABLED","0")=="1" else None
     value=storage.load(db_path).export
     if not value:
         return None

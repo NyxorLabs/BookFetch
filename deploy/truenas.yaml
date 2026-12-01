@@ -4,7 +4,7 @@
 # Do not run two instances using the same database or host port.
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.11
+    image: ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35
     restart: unless-stopped
     user: "568:3000"
     ports:
@@ -28,13 +28,13 @@ services:
           create_host_path: false
       # Optional additional host paths: retain their container destinations.
     environment:
-      YABOOKS_YANDEX_ENABLED: "1"
-      YABOOKS_OAUTH_CLIENT_ID: ""
-      YABOOKS_OAUTH_CLIENT_SECRET: ""
-      YABOOKS_OAUTH_CALLBACK_URL: ""
-      YABOOKS_EXPORT_ENABLED: "0"
-      YABOOKS_OPDS_CATALOGS: "[]"
-      YABOOKS_SECURE_COOKIE: "0"
+      BOOKFETCH_YANDEX_ENABLED: "1"
+      BOOKFETCH_OAUTH_CLIENT_ID: ""
+      BOOKFETCH_OAUTH_CLIENT_SECRET: ""
+      BOOKFETCH_OAUTH_CALLBACK_URL: ""
+      BOOKFETCH_EXPORT_ENABLED: "0"
+      BOOKFETCH_OPDS_CATALOGS: "[]"
+      BOOKFETCH_SECURE_COOKIE: "0"
     read_only: true
     tmpfs:
       - /tmp:rw,nosuid,nodev,noexec,size=32m

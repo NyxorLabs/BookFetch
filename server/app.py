@@ -10,6 +10,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
+from server import config
 from server import auth, queue, engine, opds, metadata, covers, profiles, integration, yandex, yandex_oauth, audio_limits, storage, export_naming
 from server.dashboard import DASHBOARD
 from server import yandex_search
@@ -22,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.0-alpha.34.11"
+VERSION = "2.0.0-alpha.35"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -297,12 +298,12 @@ body:has(.workspace)>small{font-size:12px}
 .login-password{display:flex;gap:8px;align-items:center}.login-password input{flex:1;min-width:0;font-size:16px}.login-password button{margin:0;min-height:44px;flex:none}
 """ + UI_CSS + """</style>
 <script>""" + UI_JS + """</script>
-</head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>2.0.0-alpha.34.11 · SEC-002</small><section>""" + body + "</section></body></html>")
+</head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>2.0.0-alpha.35 · SEC-002</small><section>""" + body + "</section></body></html>")
 
 
 def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) -> FastAPI:
-    db_path = (data_dir if data_dir is not None else Path(os.environ.get("YABOOKS_DATA_DIR", "/data"))) / "yabooks.sqlite3"
-    secure = secure_cookie if secure_cookie is not None else os.environ.get("YABOOKS_SECURE_COOKIE", "0") == "1"
+    db_path = (data_dir if data_dir is not None else Path(config.getenv("BOOKFETCH_DATA_DIR", "/data"))) / "yabooks.sqlite3"
+    secure = secure_cookie if secure_cookie is not None else config.getenv("BOOKFETCH_SECURE_COOKIE", "0") == "1"
     oauth_flow=yandex_oauth.DeviceFlow()
     implicit_flow=yandex_oauth.ImplicitFlow()
     callback_flow=yandex_oauth.CallbackFlow()

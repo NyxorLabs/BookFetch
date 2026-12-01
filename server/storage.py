@@ -9,6 +9,7 @@ from contextlib import closing
 from pathlib import Path, PurePosixPath
 from typing import Literal
 from pydantic import BaseModel, Field, model_validator
+from server import config
 from server import export_naming
 
 ROOT=Path("/storage")
@@ -105,7 +106,7 @@ class StorageSettings(BaseModel):
 
 
 def defaults():
-    return StorageSettings(export="/bookorbit-drop" if os.environ.get("YABOOKS_EXPORT_ENABLED","0")=="1" else "")
+    return StorageSettings(export="/bookorbit-drop" if config.getenv("BOOKFETCH_EXPORT_ENABLED","0")=="1" else "")
 
 
 def load_db(db):
