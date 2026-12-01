@@ -2588,7 +2588,7 @@ class ServerTests(unittest.TestCase):
                 with patch.object(yandex_search,"search",return_value=result):
                     self.assertEqual(client.post(url,json={}).json(),result)
 
-    def test_theme_selector_and_sidebar_account(self):
+    def test_theme_selector_and_header_account(self):
         from server.layout import workspace_start, UI_CSS, UI_JS
         from server.dashboard import DASHBOARD
         for active in (None,"users"):
@@ -2598,11 +2598,19 @@ class ServerTests(unittest.TestCase):
             self.assertIn('class="thememenu"',header)
             for theme in ("system","light","dark"):
                 self.assertIn('data-theme-choice="'+theme+'"',header)
-            self.assertNotIn('id="accountname"',header)
-            self.assertNotIn('id="logout"',header)
-            self.assertIn('class="navaccount"',nav)
-            self.assertIn('id="accountname"',nav)
-            self.assertIn('id="logout"',nav)
+            self.assertIn('class="accountmenu"',header)
+            self.assertIn('id="accountname"',header)
+            self.assertIn('id="accountrole"',header)
+            self.assertIn('id="logout"',header)
+            self.assertNotIn('id="logout"',nav)
+            self.assertEqual(html.count('id="logout"'),1)
+            self.assertEqual(nav.count('class="navicon"'),4)
+            self.assertIn('class="navtext"',nav)
+        self.assertIn("grid-auto-columns:minmax(0,1fr)",UI_CSS)
+        self.assertIn("env(safe-area-inset-bottom,0px)",UI_CSS)
+        self.assertIn(".accountmenu[open]",UI_JS)
+        self.assertIn("b.dataset.state=key",DASHBOARD)
+        self.assertIn("card.dataset.state=j.status",DASHBOARD)
         self.assertIn(':root[data-theme="light"]{color-scheme:light}',UI_CSS)
         self.assertIn(':root[data-theme="dark"]{color-scheme:dark}',UI_CSS)
         self.assertIn("localStorage.getItem(themeKey)",UI_JS)
@@ -2688,7 +2696,7 @@ class ServerTests(unittest.TestCase):
             self.assertIn('data-settings-group="'+group+'"',DASHBOARD)
         self.assertIn("goTab('direct')",DASHBOARD)
         for html in (DASHBOARD,USERS_ADMIN):
-            self.assertIn('class="navaccount"',html)
+            self.assertIn('class="accountmenu"',html)
             self.assertIn('id="logout"',html)
             self.assertIn("BookFetchUI.ask(",html)
             self.assertNotRegex(html,r"(?<![A-Za-z])(?:alert|confirm|prompt)\(")

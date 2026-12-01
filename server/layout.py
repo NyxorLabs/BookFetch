@@ -10,22 +10,33 @@ NAV_ITEMS = (
 )
 
 
+NAV_ICONS = {
+    "yandex": '<path d="M12 7v10M7 12h10"/><rect x="3" y="3" width="18" height="18" rx="4"/>',
+    "downloads": '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+    "users": '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+    "settings": '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M10 3h4l.7 2.4 2 .9L19 5l2 3-1.6 2 .2 2.3L22 14l-2 3-2.5-.5-2 1.2L15 21h-5l-.7-2.5-2-.9L5 19l-2-3 1.6-2-.2-2.3L2 10l2-3 2.5.5 2-1.2z"/>',
+}
+
+
+def nav_icon(key):
+    return '<svg class="navicon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+NAV_ICONS[key]+'</svg>'
+
+
 def workspace_start(active=None):
     standalone=active=="users"
     title="Пользователи" if standalone else "Добавить книги"
     description="Управление локальными аккаунтами и сеансами." if standalone else "Выберите произведение и формат."
-    parts=[f'<div class="workspace"><header class="appheader"><a class="brand" href="/" title="{brand.NAME} · {brand.TAGLINE}">{brand.lockup()}</a><details class="thememenu"><summary id="theme-trigger" aria-label="Тема оформления" title="Тема оформления"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg></summary><div class="themepopup" aria-label="Выбор темы"><button type="button" data-theme-choice="system" aria-pressed="true"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Системная</span></button><button type="button" data-theme-choice="light" aria-pressed="false"><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><span>Светлая</span></button><button type="button" data-theme-choice="dark" aria-pressed="false"><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg><span>Тёмная</span></button></div></details></header>',
+    parts=[f'<div class="workspace"><header class="appheader"><a class="brand" href="/" title="{brand.NAME} · {brand.TAGLINE}">{brand.lockup()}</a><div class="headeractions"><details class="thememenu"><summary id="theme-trigger" aria-label="Тема оформления" title="Тема оформления"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg></summary><div class="themepopup" aria-label="Выбор темы"><button type="button" data-theme-choice="system" aria-pressed="true"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Системная</span></button><button type="button" data-theme-choice="light" aria-pressed="false"><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><span>Светлая</span></button><button type="button" data-theme-choice="dark" aria-pressed="false"><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg><span>Тёмная</span></button></div></details><details class="accountmenu"><summary id="account-trigger" aria-label="Меню аккаунта"><span class="accountavatar"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></span><span id="accountname">Аккаунт</span><svg class="accountchevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="accountpopup"><div class="accountmeta"><strong>Локальный аккаунт</strong><small id="accountrole">Проверка…</small></div><button id="logout" type="button"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>Выйти</span></button></div></details></div></header>',
            '<div class="layout"><nav aria-label="Разделы"><small class="navlabel">БИБЛИОТЕКА</small>']
     for key, icon, label in NAV_ITEMS:
         if key=="users":
             parts.append('<small class="navlabel">УПРАВЛЕНИЕ</small>')
             attrs='aria-current="page"' if standalone else 'hidden'
-            parts.append(f'<a id="userslink" href="/users" {attrs}><span aria-hidden="true">{icon}</span> {label}</a>')
+            parts.append(f'<a id="userslink" href="/users" {attrs}>{nav_icon(key)}<span class="navtext">{label}</span></a>')
         elif standalone:
-            parts.append(f'<a href="/#{key}"><span aria-hidden="true">{icon}</span> {label}</a>')
+            parts.append(f'<a href="/#{key}">{nav_icon(key)}<span class="navtext">{label}</span></a>')
         else:
-            parts.append(f'<button type="button" data-tab="{key}"><span aria-hidden="true">{icon}</span> {label}</button>')
-    parts.append('<div class="navaccount"><div class="accountidentity"><span class="accountavatar"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></span><span id="accountname">Аккаунт</span></div><button id="logout" type="button"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>Выйти</span></button></div>')
+            parts.append(f'<button type="button" data-tab="{key}">{nav_icon(key)}<span class="navtext">{label}</span></button>')
     parts.append(f'</nav><div class="maincolumn"><div class="toolbar"><div><h2 id="pagetitle">{escape(title)}</h2><p id="pagedesc" class="muted">{escape(description)}</p></div></div>')
     return "\n".join(parts)+"\n"
 
@@ -259,20 +270,80 @@ body:not(:has(.workspace)) button{background:var(--app-raised);color:var(--app-t
 .workspace .thememenu:not([open]) .themepopup{display:none}
 .workspace .themepopup button{display:flex;align-items:center;text-align:left;gap:10px;width:100%;margin:0;padding:9px 10px;min-height:44px;background:transparent;border:1px solid transparent;color:var(--app-text)}
 .workspace .themepopup button[aria-pressed="true"]{background:var(--app-raised);border-color:var(--app-accent);color:var(--app-accent);font-weight:600}
-.workspace .navaccount{min-width:0;border-top:1px solid var(--line);margin:8px 2px 0;padding:8px 0 0;display:grid;gap:5px}
-.workspace .accountidentity{display:flex;align-items:center;gap:9px;min-width:0;padding:5px 8px;font-weight:600}
-.workspace .accountavatar{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:8px;color:var(--app-onaccent);background:var(--app-accent)}
-.workspace .accountavatar svg,.workspace .navaccount #logout svg{width:19px;height:19px;display:block;flex:none}
-.workspace #accountname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.workspace nav .navaccount #logout{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:42px;padding:8px 10px;text-align:left;color:var(--app-danger);background:transparent}
-.workspace nav .navaccount #logout span{width:auto;font-size:inherit;text-align:left}
-.workspace nav .navaccount #logout:hover{background:var(--app-raised)}
+
+/* UI-001: a single responsive workspace; theme and account share the header. */
+.workspace .headeractions{display:flex;align-items:center;gap:8px;min-width:0;flex:0 0 auto}
+.workspace .appheader{position:sticky;top:0;z-index:20;background:var(--app-bg);min-height:64px;box-sizing:border-box}
+.workspace .accountmenu{position:relative;min-width:0;max-width:230px}
+.workspace .accountmenu>summary{display:flex;align-items:center;gap:9px;min-height:44px;max-width:100%;box-sizing:border-box;list-style:none;padding:5px 10px 5px 5px;border:1px solid var(--app-control-line);border-radius:11px;background:var(--app-panel);cursor:pointer}
+.workspace .accountmenu>summary::-webkit-details-marker{display:none}
+.workspace .accountmenu>summary::marker{content:""}
+.workspace .accountmenu[open]>summary,.workspace .accountmenu>summary:hover{border-color:var(--accent)}
+.workspace .accountavatar{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;background:var(--accent);color:var(--app-onaccent);border-radius:9px}
+.workspace .accountavatar svg,.workspace .accountpopup svg{width:20px;height:20px;display:block;flex:none}
+.workspace .accountchevron{width:16px;height:16px;flex:none;color:var(--app-muted)}
+.workspace #accountname{min-width:0;max-width:138px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.workspace .accountpopup{position:absolute;right:0;top:calc(100% + 8px);width:218px;max-width:calc(100vw - 24px);box-sizing:border-box;border:1px solid var(--app-control-line);border-radius:12px;padding:6px;background:var(--app-panel);box-shadow:0 12px 30px #0004}
+.workspace .accountmenu:not([open]) .accountpopup{display:none}
+.workspace .accountmeta{padding:10px;border-bottom:1px solid var(--line);margin-bottom:4px;display:grid;gap:3px;overflow-wrap:anywhere}
+.workspace .accountpopup #logout{display:flex;align-items:center;gap:9px;width:100%;margin:0;min-height:44px;padding:9px 10px;color:var(--app-danger);background:transparent;border:1px solid transparent;text-align:left}
+.workspace .accountpopup #logout:hover{background:var(--app-raised);border-color:var(--app-line)}
+.workspace nav{top:84px;align-content:start;padding:9px}
+.workspace nav .navicon{width:21px;height:21px;flex:none}
+.workspace nav :is(a,button) .navtext{width:auto;text-align:inherit;font-size:inherit;min-width:0;overflow-wrap:normal;flex:1}
+.workspace nav :is(a,button){border-radius:10px;justify-content:flex-start;gap:11px;min-height:46px}
+.workspace .toolbar{padding:4px 0 12px}
+.workspace .toolbar h2{font-weight:750}
+.workspace .sectiontabs,.workspace .settings-index{box-shadow:0 2px 6px #00000008}
+.workspace .settings-index{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.workspace .settings-index button{width:100%;min-width:0;white-space:normal;line-height:1.25}
+.workspace .yandex-search-card{background:var(--app-panel);border-radius:13px}
+.workspace .yandex-search-card:hover{border-color:var(--app-control-line)}
+.workspace #jobs .jobcard{background:var(--app-panel);border-radius:13px;grid-template-columns:88px minmax(0,1fr);align-items:start}
+.workspace .jobart{border:1px solid var(--line);box-sizing:border-box}
+.workspace .jobbody .status{font-weight:600;border-radius:20px;padding:5px 10px;background:var(--app-raised)}
+.workspace .jobbody .status[data-state="running"]{color:var(--accent)}
+.workspace .jobbody .status[data-state="completed"]{color:var(--app-success)}
+.workspace .jobbody .status[data-state="paused"]{color:var(--app-warning)}
+.workspace .jobbody .status[data-state="failed"],.workspace .jobbody .status[data-state="canceled"]{color:var(--app-danger)}
+.workspace #jobsummary .stat{background:var(--app-field);border:1px solid var(--app-line);border-radius:10px;min-width:0}
+.workspace #jobsummary .stat[aria-pressed="true"]{border:2px solid var(--accent)}
+.workspace .stat[data-state="running"] strong{color:var(--accent)}
+.workspace .stat[data-state="completed"] strong{color:var(--app-success)}
+.workspace .stat[data-state="paused"] strong{color:var(--app-warning)}
+.workspace .stat[data-state="failed"] strong{color:var(--app-danger)}
+.workspace #oauthpanel{max-height:85dvh;overflow:auto;background:var(--app-panel);color:var(--app-text);border:1px solid var(--app-line);border-radius:16px;padding:20px;box-shadow:0 18px 60px #0004}
+.workspace #oauthpanel::backdrop{background:#07101db3}
+.workspace #oauthpanel .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.workspace #oauthpanel .actions a{min-height:44px;display:inline-flex;align-items:center}
+.workspace #oauthpanel #oauthprogress{font-size:.9rem;color:var(--app-muted)}
 @media(max-width:740px){
- .workspace .navaccount{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin:4px 3px 0;padding-top:5px}
- .workspace .accountidentity{padding:5px}
- .workspace nav .navaccount #logout{width:auto;min-height:44px;padding:8px 12px}
+ body:has(.workspace){margin:0 auto;padding:0 12px calc(88px + env(safe-area-inset-bottom,0px))}
+ .workspace .appheader{min-height:60px;margin-bottom:12px;gap:6px}
+ .workspace .brand{gap:7px}
+ .workspace .brand .brandword{font-size:20px}
+ .workspace .brand>img{width:34px;height:34px}
+ .workspace .headeractions{gap:6px}
+ .workspace .accountmenu>summary{padding:5px;min-width:44px;justify-content:center}
+ .workspace #accountname,.workspace .accountchevron{display:none}
+ .workspace .accountmeta{font-size:.9rem}
+ .workspace .layout{display:block}
+ .workspace nav{position:fixed;z-index:19;inset:auto 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:3px;margin:0;padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));border-radius:0;border:0;border-top:1px solid var(--app-line);background:var(--app-panel);box-shadow:0 -4px 18px #00000014}
+ .workspace nav .navlabel{display:none}
+ .workspace nav :is(button,a){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:5px 2px;width:100%;min-width:0;text-align:center;border-radius:9px}
+ .workspace nav :is(button,a) .navtext{font-size:.69rem;line-height:1.15;flex:none;width:auto;white-space:normal}
+ .workspace nav .navicon{width:21px;height:21px}
+ .workspace .settings-index{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace #jobs .jobcard{grid-template-columns:62px minmax(0,1fr);gap:10px}
+ .workspace .jobart{width:62px;height:86px}
+ .workspace .jobbody .status{font-size:.8rem}
+ .workspace #oauthpanel{padding:15px}
+ .workspace #oauthpanel .actions>*{flex:1 1 150px;justify-content:center}
+ .workspace #oauthresultform button{width:100%;margin:6px 0 0}
+ #ya-toasts{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 }
-@media(pointer:coarse){.workspace nav .navaccount #logout{min-height:44px}}
+@media(max-width:360px){.workspace .brand .brandword{font-size:18px}.workspace .brand .brandword small{font-size:10px}.workspace .brand>img{width:30px;height:30px}.workspace nav :is(button,a) .navtext{font-size:.65rem}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 """
 
@@ -334,7 +405,7 @@ UI_JS = r"""
  }
  function status(id,message,kind='info'){const node=document.getElementById(id);if(node)node.textContent=message;notify(message,kind)}
  window.BookFetchUI={ask,notify,status};
- document.addEventListener('click',e=>{const menu=document.querySelector('.thememenu[open]');if(menu&&!menu.contains(e.target))menu.open=false});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=document.querySelector('.thememenu[open]');if(menu&&!pending){menu.open=false;menu.querySelector('summary')?.focus()}}});
+ document.addEventListener('click',e=>{for(const menu of document.querySelectorAll('.thememenu[open],.accountmenu[open]'))if(!menu.contains(e.target))menu.open=false});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pending){const menu=document.querySelector('.thememenu[open],.accountmenu[open]');if(menu){menu.open=false;menu.querySelector('summary')?.focus()}}});
 })();
 """

@@ -41,3 +41,5 @@ Alpha.39.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.1` using RELEASE-
 Alpha.39.2 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.2` via automatic publication after successful CI.
 
 Alpha.39.3 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.3` via automatic publication after successful CI.
+
+Alpha.40 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.40` via automatic publication after successful CI.

@@ -52,7 +52,7 @@ async function load(){const d=await api('/api/v1/users');const list=$('users');l
 $('usercreate').onsubmit=async e=>{e.preventDefault();if(busy||!createdPassword.update())return;const body={username:$('username').value,password:createdPassword.input.value};createdPassword.clear();setBusy(true);try{await api('/api/v1/users',body);$('username').value='';report('Пользователь создан.','success');await load()}catch(e){report(e.message)}finally{setBusy(false)}};
 $('reloadusers').onclick=async()=>{if(busy)return;setBusy(true);try{await load()}catch(e){report(e.message)}finally{setBusy(false)}};
 $('logout').onclick=async()=>{try{await api('/api/v1/auth/logout',{});location.replace('/login')}catch(e){report(e.message)}};
-api('/api/v1/auth/me').then(d=>{$('accountname').textContent=d.username}).catch(e=>report(e.message));load().catch(e=>report(e.message));
+api('/api/v1/auth/me').then(d=>{$('accountname').textContent=d.username;$('account-trigger').title=d.username;$('account-trigger').setAttribute('aria-label','Меню аккаунта: '+d.username);$('accountrole').textContent=d.username+' · Администратор'}).catch(e=>report(e.message));load().catch(e=>report(e.message));
 </script>"""
 
 
