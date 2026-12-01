@@ -1,0 +1,20 @@
+# AUTH-003 — alpha.39 manual authorization
+
+## Live acceptance status
+
+The operator reported all alpha.38.2 tests passed except update with preserved data. Earlier installation attempts failed due to environment variables entered as the container command, then a host port conflict; installation succeeded after correcting the settings. Keep the existing app and its native ixVolumes. This release adds manual OAuth usability; the update acceptance test is still open.
+
+## Configure an authorized OAuth client
+
+The manual flow uses Yandex's documented manual-token redirect (https://yandex.ru/dev/id/doc/ru/tokens/debug-token), not the separate automatic authorization-code/PKCE callback. Register your own OAuth client and ensure it has the provider-approved permissions required by the intended integration. In its registered Redirect URI list add https://oauth.yandex.ru/verification_code. A generic OAuth client does not guarantee access to the books service.
+
+In TrueNAS Custom App > Edit > Environment Variables (not Command), set:
+
+- BOOKFETCH_YANDEX_ENABLED = 1
+- BOOKFETCH_OAUTH_CLIENT_ID = your registered client identifier
+
+Set BOOKFETCH_OAUTH_CLIENT_SECRET only if needed for your own client and other configured authorization modes. Never share credentials or the final URL. Do not use the historical third-party client. The automatic callback still needs its own registered BOOKFETCH_OAUTH_CALLBACK_URL.
+
+After publication and a backed-up update to alpha.39, open Settings > Yandex Books > Sign in by copying the address. The browser reserves a blank tab synchronously, removes its opener, then navigates only to the validated official authorization origin. If blocked or closed, the modal provides a direct link and copy fallback. Sign in, copy the complete final URL, return to the modal and paste it into the masked input. The existing session-bound, expiring, single-use state validation and exact redirect origin/path checks remain in force. The user-submitted final URL is not stored in logs or returned to the browser. The token is stored using the existing restricted token file. Use HTTPS or a trusted LAN.
+
+The status API distinguishes disabled source and missing/invalid OAuth client without exposing credentials. CI tests the synthetic full API flow and actual browser handler logic with a simulated DOM, including blocked popup, invalid URL, stale attempt, network failure and clipboard fallback. No real provider credentials, live provider authorization or real browser interaction are tested by CI. The catalog template still uses alpha.37 until the new image is published and tested. No live NAS modification is made by this commit.

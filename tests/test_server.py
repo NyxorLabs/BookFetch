@@ -2156,6 +2156,42 @@ class ServerTests(unittest.TestCase):
                 self.assertNotIn("secret",response.text)
 
 
+    def test_manual_oauth_status_and_full_api_flow(self):
+        from unittest.mock import patch
+        from urllib.parse import urlsplit, parse_qs, urlencode
+        from server import yandex, yandex_oauth
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            tokenfile=root/"secrets"/"yandex"/"token.txt"
+            env={"BOOKFETCH_YANDEX_ENABLED":"0","BOOKFETCH_OAUTH_CLIENT_ID":"","BOOKFETCH_OAUTH_CLIENT_SECRET":""}
+            with patch.dict("os.environ",env),patch.object(yandex,"TOKEN",tokenfile),TestClient(create_app(root)) as client:
+                url="/api/v1/yandex/implicit/"
+                self.assertEqual(client.get(url+"status").status_code,401)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
+                client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
+                self.assertEqual(client.get(url+"status").json(),{"available":False,"reason":"source_disabled"})
+                with patch.dict("os.environ",{"BOOKFETCH_YANDEX_ENABLED":"1"}):
+                    self.assertEqual(client.get(url+"status").json(),{"available":False,"reason":"client_not_configured"})
+                    with patch.dict("os.environ",{"BOOKFETCH_OAUTH_CLIENT_ID":"own-client"}):
+                        self.assertEqual(client.get(url+"status").json(),{"available":True,"reason":"ready"})
+                        started=client.post(url+"start",json={})
+                        self.assertEqual(started.status_code,200)
+                        params=parse_qs(urlsplit(started.json()["authorization_url"]).query)
+                        state=params["state"][0]
+                        self.assertEqual(params["redirect_uri"],["https://oauth.yandex.ru/verification_code"])
+                        def result(s):
+                            return "https://oauth.yandex.ru/verification_code#"+urlencode({"state":s,"access_token":"synthetic-manual-token","token_type":"bearer"})
+                        self.assertEqual(client.post(url+"finish",json={"result_url":result("wrong")}).status_code,422)
+                        self.assertFalse(tokenfile.exists())
+                        finished=client.post(url+"finish",json={"result_url":result(state)})
+                        self.assertEqual(finished.json(),{"status":"completed"})
+                        self.assertNotIn("synthetic-manual-token",finished.text)
+                        self.assertEqual(yandex.read_token(),"synthetic-manual-token")
+                        self.assertEqual(tokenfile.stat().st_mode & 0o777,0o600)
+                        self.assertEqual(client.post(url+"finish",json={"result_url":result(state)}).status_code,422)
+                        self.assertEqual(yandex.read_token(),"synthetic-manual-token")
+
+
     def test_callback_pkce_session_and_single_use(self):
         from unittest.mock import patch
         from urllib.parse import urlsplit,parse_qs

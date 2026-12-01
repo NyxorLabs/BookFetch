@@ -27,3 +27,7 @@ This is a target until publication is confirmed by the workflow. No latest tag i
 For a private pull use an authorized GitHub account and a classic PAT with read:packages. Store credentials securely on the target, not in Compose, source code, or chat. For a public package anonymous pull is available. The next deployment stage will test fresh TrueNAS Apps installation and registry authentication as needed. Do not change the existing installation's data or credentials.
 
 References: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry ; https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility ; https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images
+
+## Alpha.39 candidate
+
+The current Server CI workflow targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39` and produces `bookfetch-alpha39-publication` upon successful manual dispatch with both owner confirmations. The alpha.37 tag and the tested catalog package are unchanged. Do not select the new tag on TrueNAS until publication is verified. Back up persistent data before any update.

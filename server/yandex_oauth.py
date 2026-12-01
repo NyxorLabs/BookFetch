@@ -153,12 +153,19 @@ def implicit_client():
     return credentials()[0]
 
 
-def implicit_available():
+def implicit_status():
+    """Report only readiness, never credentials or tokens."""
+    if not yandex.enabled():
+        return {"available": False, "reason": "source_disabled"}
     try:
         implicit_client()
-        return yandex.enabled()
     except yandex.AdapterError:
-        return False
+        return {"available": False, "reason": "client_not_configured"}
+    return {"available": True, "reason": "ready"}
+
+
+def implicit_available():
+    return implicit_status()["available"]
 
 
 class ImplicitFlow:
