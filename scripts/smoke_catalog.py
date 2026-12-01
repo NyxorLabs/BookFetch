@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-import stat
 import subprocess
 import sys
 import time
@@ -19,8 +18,10 @@ def run(*args, capture=False, check_exit=True):
 
 
 def metadata(path):
-    s = path.stat()
-    return s.st_uid, s.st_gid, stat.S_IMODE(s.st_mode), s.st_ino
+    # The runner user cannot traverse a dataset restricted to the app UID/GID.
+    raw = run("sudo", "stat", "--format=%u %g %a %i", "--", str(path), capture=True).stdout.split()
+    uid, gid, mode, inode = raw
+    return int(uid), int(gid), int(mode, 8), int(inode)
 
 
 def main():
