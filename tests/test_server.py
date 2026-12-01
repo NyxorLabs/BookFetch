@@ -2253,7 +2253,7 @@ class ServerTests(unittest.TestCase):
             tokenfile=Path(tmp)/"secrets"/"yandex"/"token.txt"
             with patch.object(yandex,"TOKEN",tokenfile):
                 yandex.save_token("previous-synthetic-token")
-                for value in ("",yandex_oauth.LEGACY_CLIENT_ID):
+                for value in ("","invalid client!"):
                     env={"BOOKFETCH_OAUTH_CLIENT_ID":value,"BOOKFETCH_OAUTH_CLIENT_SECRET":"","BOOKFETCH_YANDEX_ENABLED":"1","BOOKFETCH_OAUTH_CALLBACK_URL":"https://example.org/oauth/yandex/callback"}
                     with patch.dict("os.environ",env),patch.object(yandex_oauth,"post") as post:
                         self.assertFalse(yandex_oauth.available())
@@ -2266,6 +2266,43 @@ class ServerTests(unittest.TestCase):
                         post.assert_not_called()
                         self.assertEqual(yandex.read_token(),"previous-synthetic-token")
                         self.assertTrue(yandex.configured())
+
+    def test_explicit_legacy_client_manual_only(self):
+        from unittest.mock import patch
+        from urllib.parse import urlsplit, parse_qs, urlencode
+        from server import yandex,yandex_oauth
+        with tempfile.TemporaryDirectory() as tmp:
+            tokenfile=Path(tmp)/"secrets"/"yandex"/"token.txt"
+            env={"BOOKFETCH_OAUTH_CLIENT_ID":yandex_oauth.LEGACY_CLIENT_ID,
+                 "BOOKFETCH_OAUTH_CLIENT_SECRET":"",
+                 "BOOKFETCH_YANDEX_ENABLED":"1",
+                 "BOOKFETCH_OAUTH_CALLBACK_URL":"https://example.org/oauth/yandex/callback"}
+            with patch.dict("os.environ",env),patch.object(yandex,"TOKEN",tokenfile),patch.object(yandex_oauth,"post") as post:
+                yandex.save_token("previous-synthetic-token")
+                self.assertFalse(yandex_oauth.available())
+                self.assertFalse(yandex_oauth.callback_available())
+                self.assertTrue(yandex_oauth.implicit_available())
+                with self.assertRaisesRegex(yandex.AdapterError,"oauth_not_configured"):
+                    yandex_oauth.DeviceFlow().start("admin")
+                flow=yandex_oauth.ImplicitFlow()
+                started=flow.start("admin")
+                params=parse_qs(urlsplit(started["authorization_url"]).query)
+                self.assertEqual(params["client_id"],[yandex_oauth.LEGACY_CLIENT_ID])
+                self.assertEqual(params["redirect_uri"],["https://oauth.yandex.ru/verification_code"])
+                state=params["state"][0]
+                def result(value):
+                    return "https://oauth.yandex.ru/verification_code#"+urlencode({"state":value,"access_token":"synthetic-manual-token","token_type":"bearer"})
+                with self.assertRaisesRegex(yandex.AdapterError,"oauth_invalid_response"):
+                    flow.finish("admin",result("wrong"))
+                self.assertEqual(yandex.read_token(),"previous-synthetic-token")
+                with self.assertRaisesRegex(yandex.AdapterError,"oauth_no_attempt"):
+                    flow.finish("other",result(state))
+                self.assertEqual(flow.finish("admin",result(state)),{"status":"completed"})
+                self.assertEqual(yandex.read_token(),"synthetic-manual-token")
+                with self.assertRaisesRegex(yandex.AdapterError,"oauth_no_attempt"):
+                    flow.finish("admin",result(state))
+                post.assert_not_called()
+
 
     def test_audio_limits_persist_and_validate(self):
         from server import audio_limits

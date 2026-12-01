@@ -1,4 +1,4 @@
-"""Official device authorization for an operator-owned OAuth client."""
+"""OAuth authorization with explicitly configured client credentials."""
 import hashlib
 import base64
 import ipaddress
@@ -17,10 +17,10 @@ from server import yandex
 BASE="https://oauth.yandex.ru"
 
 
-def credentials():
+def credentials(*, manual=False):
     client=app_config.getenv("BOOKFETCH_OAUTH_CLIENT_ID","").strip()
     secret=app_config.getenv("BOOKFETCH_OAUTH_CLIENT_SECRET","").strip()
-    if client==LEGACY_CLIENT_ID or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}",client) or len(secret)>256 or any(ord(c)<33 or ord(c)>126 for c in secret):
+    if (client==LEGACY_CLIENT_ID and not manual) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}",client) or len(secret)>256 or any(ord(c)<33 or ord(c)>126 for c in secret):
         raise yandex.AdapterError("oauth_not_configured")
     return client,secret
 
@@ -144,13 +144,13 @@ class DeviceFlow:
             return {"status":"completed"}
 
 
-# Identifier of the original third-party application: explicitly rejected.
-# Retained only to prevent accidental use of the former default.
+# Historical identifier: never a default. Only explicitly configured manual
+# authorization can use it; device and automatic callback remain restricted.
 LEGACY_CLIENT_ID="4483e97bab6e486a9822973109a14d05"
 
 
 def implicit_client():
-    return credentials()[0]
+    return credentials(manual=True)[0]
 
 
 def implicit_status():

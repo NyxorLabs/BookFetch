@@ -35,3 +35,5 @@ The current Server CI workflow targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.
 ## Automatic version publication (RELEASE-002)
 
 The automatic policy starts with future version bumps; the already-running manual alpha.39 publication is independent. The concurrency group has changed so this configuration commit does not cancel that run. New runs in the same ref group do not cancel an active run. A new push may supersede a pending run; use the manual workflow for a missed version. Existing tags are checked and never deliberately overwritten. An existing tag with a different tested image ID fails the publish job. No latest tag or automatic TrueNAS upgrade is created. The catalog pin remains unchanged until explicitly updated. The current internal audit exception policy is unchanged. For a failed publish job rerun the failed job to reuse its tested artifacts when available.
+
+Alpha.39.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.1` using RELEASE-002 automatic publication. Wait for successful publish before updating the installed app; the catalog pin is unchanged.
