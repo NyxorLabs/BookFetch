@@ -278,7 +278,7 @@ body:not(:has(.workspace)) button{background:var(--app-raised);color:var(--app-t
 
 UI_JS = r"""
 (()=> {
- const themeKey='yabooks.theme',themes=['system','light','dark'];
+ const themeKey='bookfetch.theme',themes=['system','light','dark'];
  let currentTheme='system';
  try{const saved=localStorage.getItem(themeKey);if(themes.includes(saved))currentTheme=saved}catch{}
  function applyTheme(value,save=false){

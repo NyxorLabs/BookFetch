@@ -367,7 +367,7 @@ class ServerTests(unittest.TestCase):
                 job=queue.create(db,"https://example.org/a.epub","test","epub")
                 queue.claim(db,("pending",))
                 self.assertEqual(queue.get(db,job["id"])["status"],"running")
-                with self.assertRaisesRegex(RuntimeError,"Another YaBooks instance"):
+                with self.assertRaisesRegex(RuntimeError,"Another BookFetch instance"):
                     with TestClient(create_app(root)):
                         pass
                 self.assertEqual(queue.get(db,job["id"])["status"],"running")
@@ -1002,7 +1002,7 @@ class ServerTests(unittest.TestCase):
                 bad,src=completed("mp3","Bad",[("../escape.mp3",b"bad"),("01.mp3",b"ok")])
                 self.assertEqual(client.post("/api/v1/exports/"+bad["id"],json={}).status_code,409)
                 self.assertFalse((drop/"Audio"/"Автор"/"Серия"/"01. Bad").exists())
-                self.assertFalse(list(drop.rglob(".yabooks-*")))
+                self.assertFalse(list(drop.rglob(".bookfetch-*")))
                 conflict,src=completed("mp3","Conflict",[("01.mp3",b"new")])
                 existing=drop/"Audio"/"Автор"/"Серия"/"01. Conflict"
                 existing.mkdir()
@@ -1108,7 +1108,7 @@ class ServerTests(unittest.TestCase):
                 conflict.write_bytes(b"existing")
                 self.assertEqual(client.post("/api/v1/exports/"+job["id"],json={}).status_code,409)
                 self.assertEqual(conflict.read_bytes(),b"existing")
-                self.assertFalse(list(drop.rglob(".yabooks-*")))
+                self.assertFalse(list(drop.rglob(".bookfetch-*")))
                 self.assertEqual(client.post(url,json={"export_layout":"../../evil"}).status_code,422)
 
     def test_manual_repeat_export_uses_current_template(self):
@@ -1159,7 +1159,7 @@ class ServerTests(unittest.TestCase):
                     self.assertEqual(client.post(url+"?repeat=true",json={}).status_code,200)
                     self.assertEqual(actual.read_bytes(),expected)
                     self.assertTrue(src.exists())
-                self.assertFalse(list(drop.rglob(".yabooks-*")))
+                self.assertFalse(list(drop.rglob(".bookfetch-*")))
 
     def test_integration_key_scope_and_export(self):
         from server import integration, queue
@@ -3144,3 +3144,15 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(sum("/0002.m4a" in link for link in calls),2)
                 self.assertEqual(sum("/0003.m4a" in link for link in calls),1)
                 self.assertFalse(cache.exists())
+
+
+class BookFetchConfigTests(unittest.TestCase):
+    def test_legacy_and_canonical_environment(self):
+        from server import config
+        from unittest.mock import patch
+        with patch.dict('os.environ', {'YABOOKS_TEST': 'old'}, clear=True):
+            self.assertEqual(config.getenv('BOOKFETCH_TEST'), 'old')
+            with patch.dict('os.environ', {'BOOKFETCH_TEST': ''}):
+                self.assertEqual(config.getenv('BOOKFETCH_TEST'), '')
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertEqual(config.getenv('BOOKFETCH_TEST', 'default'), 'default')

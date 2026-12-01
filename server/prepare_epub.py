@@ -223,16 +223,16 @@ def prepare(path,source,source_url,check=lambda:None):
                 if name and name.lower().endswith((".jpg",".jpeg")) and sum(resource(opf,i.get("href",""))==name for i in items.values())==1:
                     new_name=name
                 else:
-                    new_name=posixpath.join(posixpath.dirname(opf),"yabooks-cover.jpg")
+                    new_name=posixpath.join(posixpath.dirname(opf),"bookfetch-cover.jpg")
                     i=1
                     while new_name in names:
-                        new_name=posixpath.join(posixpath.dirname(opf),f"yabooks-cover-{i}.jpg")
+                        new_name=posixpath.join(posixpath.dirname(opf),f"bookfetch-cover-{i}.jpg")
                         i+=1
                 if cover is None or new_name!=name:
-                    cid="yabooks-cover"
+                    cid="bookfetch-cover"
                     i=1
                     while cid in items:
-                        cid=f"yabooks-cover-{i}"
+                        cid=f"bookfetch-cover-{i}"
                         i+=1
                     cover=etree.SubElement(manifest,OPF+"item",id=cid)
                 cover.set("href",quote(posixpath.relpath(new_name,posixpath.dirname(opf) or "."),safe="/"))

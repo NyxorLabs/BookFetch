@@ -33,31 +33,31 @@ jobs:
         run: python scripts/check_server_boundary.py
       - name: Check dashboard JavaScript syntax
         run: |
-          python -c 'from server.dashboard import DASHBOARD; from pathlib import Path; Path("/tmp/yabooks-dashboard.js").write_text(DASHBOARD.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
-          node --check /tmp/yabooks-dashboard.js
-          python -c 'from server.user_ui import USERS_ADMIN; from pathlib import Path; Path("/tmp/yabooks-users.js").write_text(USERS_ADMIN.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
-          node --check /tmp/yabooks-users.js
-          python -c 'from server.user_ui import ADMIN_SETUP; from pathlib import Path; Path("/tmp/yabooks-setup.js").write_text(ADMIN_SETUP.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
-          node --check /tmp/yabooks-setup.js
-          python -c 'from server.layout import UI_JS; from pathlib import Path; Path("/tmp/yabooks-ui.js").write_text(UI_JS,encoding="utf-8")'
-          node --check /tmp/yabooks-ui.js
+          python -c 'from server.dashboard import DASHBOARD; from pathlib import Path; Path("/tmp/bookfetch-dashboard.js").write_text(DASHBOARD.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
+          node --check /tmp/bookfetch-dashboard.js
+          python -c 'from server.user_ui import USERS_ADMIN; from pathlib import Path; Path("/tmp/bookfetch-users.js").write_text(USERS_ADMIN.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
+          node --check /tmp/bookfetch-users.js
+          python -c 'from server.user_ui import ADMIN_SETUP; from pathlib import Path; Path("/tmp/bookfetch-setup.js").write_text(ADMIN_SETUP.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
+          node --check /tmp/bookfetch-setup.js
+          python -c 'from server.layout import UI_JS; from pathlib import Path; Path("/tmp/bookfetch-ui.js").write_text(UI_JS,encoding="utf-8")'
+          node --check /tmp/bookfetch-ui.js
       - name: Validate single Compose configuration
         run: |
           docker compose config --quiet
-          YABOOKS_EXPORT_ENABLED=1 YABOOKS_EXPORT_PATH=/tmp docker compose config --quiet
+          BOOKFETCH_EXPORT_ENABLED=1 BOOKFETCH_EXPORT_PATH=/tmp docker compose config --quiet
           test ! -e compose.build.yaml
           test ! -e compose.bookorbit.yaml
           test ! -e compose.yandex.yaml
           docker compose -f deploy/truenas.yaml config --quiet
           python scripts/check_truenas_compose.py
-      - run: docker build --pull -t yabooks-ci .
+      - run: docker build --pull -t bookfetch-ci .
       - name: Smoke test container
         run: |
-          docker run -d --name yabooks-ci -p 127.0.0.1:8788:8788 yabooks-ci
-          trap 'docker logs yabooks-ci; docker rm -f yabooks-ci' EXIT
+          docker run -d --name bookfetch-ci -p 127.0.0.1:8788:8788 bookfetch-ci
+          trap 'docker logs bookfetch-ci; docker rm -f bookfetch-ci' EXIT
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8788/api/v1/health; then
-              test "$(docker exec yabooks-ci id -u)" = 568
+              test "$(docker exec bookfetch-ci id -u)" = 568
               exit 0
             fi
             sleep 1
@@ -71,11 +71,11 @@ jobs:
           sudo install -d -m 770 -o 568 -g 3000 "$root/data" "$root/storage" "$root/export"
           # Use the same template, changing only test host paths and the host port.
           sed -e "s|/mnt/NVME/BookFetch/|$root/|g" -e 's|"8788:8788"|"127.0.0.1:18788:8788"|' deploy/truenas.yaml > "$root/compose.yaml"
-          project=yabooks-truenas-ci
+          project=bookfetch-truenas-ci
           trap 'docker compose -p "$project" -f "$root/compose.yaml" down; sudo rm -rf -- "$root"' EXIT
-          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.11
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35
           docker compose -p "$project" -f "$root/compose.yaml" up -d --no-build --pull never --wait --wait-timeout 180
-          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.34.11"'
+          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.35"'
           docker compose -p "$project" -f "$root/compose.yaml" exec -T bookfetch python -c 'import os; from pathlib import Path; assert (os.getuid(),os.getgid())==(568,3000); assert all(os.access(p,os.W_OK|os.X_OK) for p in ("/data","/storage","/bookorbit-drop")); assert Path("/data/yabooks.sqlite3").is_file()'
       - name: Test dependency inventory validation
         run: python -m unittest discover -s tests -p test_dependency_inventory.py -v
@@ -83,9 +83,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p dependency-review
-          docker run --rm --network none --entrypoint python -i yabooks-ci - collect < scripts/dependency_inventory.py > dependency-review/runtime.json
-          docker run --rm --network none --entrypoint python yabooks-ci -c 'import importlib.util; assert importlib.util.find_spec("pip") is None; assert importlib.util.find_spec("ensurepip") is None'
-          docker image inspect yabooks-ci --format '{{.Id}}' > dependency-review/image-id.txt
+          docker run --rm --network none --entrypoint python -i bookfetch-ci - collect < scripts/dependency_inventory.py > dependency-review/runtime.json
+          docker run --rm --network none --entrypoint python bookfetch-ci -c 'import importlib.util; assert importlib.util.find_spec("pip") is None; assert importlib.util.find_spec("ensurepip") is None'
+          docker image inspect bookfetch-ci --format '{{.Id}}' > dependency-review/image-id.txt
           python scripts/dependency_inventory.py requirements dependency-review/runtime.json > dependency-review/python-requirements.txt
       - name: Verify installed versions against lock
         run: python scripts/dependency_inventory.py verify-lock dependency-review/runtime.json requirements-server.lock
@@ -110,7 +110,7 @@ jobs:
       - name: Scan actual Docker image
         run: |
           set -Eeuo pipefail
-          "$RUNNER_TEMP/bookfetch-trivy/trivy" image --image-src docker --scanners vuln --format json --output dependency-review/image-audit.json --timeout 15m --exit-code 0 yabooks-ci
+          "$RUNNER_TEMP/bookfetch-trivy/trivy" image --image-src docker --scanners vuln --format json --output dependency-review/image-audit.json --timeout 15m --exit-code 0 bookfetch-ci
           python scripts/image_audit.py dependency-review/image-audit.json dependency-review/image-id.txt --allow-unfixed-debian
       - name: Retain dependency review evidence
         if: always()
@@ -123,13 +123,13 @@ jobs:
       - name: Export tested internal candidate image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          docker tag yabooks-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.11
-          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.11 | gzip -1 > bookfetch-alpha34-11-amd64.tar.gz
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35
+          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35 | gzip -1 > bookfetch-alpha35-amd64.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: bookfetch-alpha34-11-amd64
-          path: bookfetch-alpha34-11-amd64.tar.gz
+          name: bookfetch-alpha35-amd64
+          path: bookfetch-alpha35-amd64.tar.gz
           retention-days: 14
       - name: Publish tested image (disabled pending rights review)
         if: ${{ false }}
@@ -137,5 +137,5 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.34.11
+          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35
           docker logout ghcr.io

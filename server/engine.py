@@ -49,7 +49,7 @@ def acquire_instance_lock(db_path):
         try:
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
-            raise RuntimeError("Another YaBooks instance is using this data directory") from None
+            raise RuntimeError("Another BookFetch instance is using this data directory") from None
         return fd
     except BaseException:
         os.close(fd)
@@ -146,7 +146,7 @@ def fetch_one(url, target, check, deadline, *, auth=None):
         check()
         if time.monotonic() >= deadline:
             raise ProviderError("timeout")
-        conn.request("GET",(u.path or "/")+("?" + u.query if u.query else ""),headers={"Accept-Encoding":"identity","User-Agent":"YaBooks-Direct/1",**(auth or {})})
+        conn.request("GET",(u.path or "/")+("?" + u.query if u.query else ""),headers={"Accept-Encoding":"identity","User-Agent":"BookFetch-Direct/1",**(auth or {})})
         stage = "response"
         if conn.sock is not None:
             conn.sock.settimeout(RESPONSE_TIMEOUT)

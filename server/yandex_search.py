@@ -155,7 +155,7 @@ def search(query,cursor="",transport=None):
         # or official application identifiers; do not retry an access denial.
         with httpx.Client(timeout=httpx.Timeout(15,connect=5),follow_redirects=False,
                           trust_env=False,transport=transport,
-                          headers={"User-Agent":"YaBooks-Server/2","Accept":"application/json"}) as client:
+                          headers={"User-Agent":"BookFetch-Server/2","Accept":"application/json"}) as client:
             with client.stream("POST",URL,json={"operationName":"Search","query":QUERY,
                   "variables":{"query":{"query":query,"cursor":cursor,"noMisspell":False,"types":[]}}}) as response:
                 if response.status_code in (401,403):

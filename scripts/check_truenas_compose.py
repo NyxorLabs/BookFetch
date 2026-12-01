@@ -24,7 +24,7 @@ assert app["read_only"] is True
 assert "ALL" in app["cap_drop"]
 assert "no-new-privileges:true" in app["security_opt"]
 assert set(app["environment"]) == set(cli["environment"])
-assert all(not app["environment"][key] for key in ("YABOOKS_OAUTH_CLIENT_ID", "YABOOKS_OAUTH_CLIENT_SECRET", "YABOOKS_OAUTH_CALLBACK_URL"))
+assert all(not app["environment"][key] for key in ("BOOKFETCH_OAUTH_CLIENT_ID", "BOOKFETCH_OAUTH_CLIENT_SECRET", "BOOKFETCH_OAUTH_CALLBACK_URL"))
 mounts = app["volumes"]
 assert {m["target"] for m in mounts} == {"/data", "/storage", "/bookorbit-drop"}
 assert len(mounts) == 3
