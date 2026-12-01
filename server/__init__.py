@@ -1,0 +1,1 @@
+"""BookFetch server application."""
