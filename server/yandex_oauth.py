@@ -210,14 +210,12 @@ class ImplicitFlow:
                 url=urlsplit(result_url)
                 if url.scheme!="https" or url.port not in (None,443) or url.username is not None or url.password is not None:
                     raise ValueError()
-                if url.query:
-                    raise ValueError()
                 if p["client"]==LEGACY_CLIENT_ID:
-                    # Restrict the manual result to the original client-specific
-                    # Yandex OAuth origin and root path, not arbitrary redirects.
-                    if url.hostname!=f"yx{LEGACY_CLIENT_ID}.oauth.yandex.ru" or url.path not in ("","/"):
+                    # Match only the observed provider-selected registered callback.
+                    if (url.hostname!=f"yx{LEGACY_CLIENT_ID}.oauth.yandex.ru"
+                            or url.path!="/auth/finish" or url.query!="platform=ios"):
                         raise ValueError()
-                elif url.hostname!="oauth.yandex.ru" or url.path!="/verification_code":
+                elif url.hostname!="oauth.yandex.ru" or url.path!="/verification_code" or url.query:
                     raise ValueError()
                 fields=parse_qs(url.fragment,keep_blank_values=True,strict_parsing=True,max_num_fields=16)
                 states=fields.get("state",[])

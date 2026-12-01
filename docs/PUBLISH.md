@@ -39,3 +39,5 @@ The automatic policy starts with future version bumps; the already-running manua
 Alpha.39.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.1` using RELEASE-002 automatic publication. Wait for successful publish before updating the installed app; the catalog pin is unchanged.
 
 Alpha.39.2 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.2` via automatic publication after successful CI.
+
+Alpha.39.3 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.3` via automatic publication after successful CI.

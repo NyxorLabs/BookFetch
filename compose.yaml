@@ -1,6 +1,6 @@
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.2
+    image: ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.3
     build:
       context: .
     container_name: bookfetch

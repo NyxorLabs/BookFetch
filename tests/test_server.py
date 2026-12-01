@@ -2291,15 +2291,18 @@ class ServerTests(unittest.TestCase):
                 self.assertNotIn("redirect_uri",params)
                 state=params["state"][0]
                 def result(value):
-                    return f"https://yx{yandex_oauth.LEGACY_CLIENT_ID}.oauth.yandex.ru/#"+urlencode({"state":value,"access_token":"synthetic-manual-token","token_type":"bearer"})
+                    return f"https://yx{yandex_oauth.LEGACY_CLIENT_ID}.oauth.yandex.ru/auth/finish?platform=ios#"+urlencode({"state":value,"access_token":"synthetic-manual-token","token_type":"bearer","expires_in":"3600","cid":"synthetic-client-reference"})
                 with self.assertRaisesRegex(yandex.AdapterError,"oauth_invalid_response"):
                     flow.finish("admin",result("wrong"))
                 good=result(state)
                 for bad in (good.replace(".oauth.yandex.ru/",".oauth.yandex.ru.evil.example/"),
                             good.replace("https://","http://"),
-                            good.replace("/#","/unexpected#"),
-                            good.replace("/#","/?x=1#"),
-                            good.replace(f"yx{yandex_oauth.LEGACY_CLIENT_ID}.oauth.yandex.ru/","oauth.yandex.ru/verification_code"),
+                            good.replace("/auth/finish","/unexpected"),
+                            good.replace("/auth/finish?platform=ios","/"),
+                            good.replace("platform=ios","platform=other"),
+                            good.replace("platform=ios","platform=ios&platform=ios"),
+                            good.replace("platform=ios","platform=ios&redirect=https://example.org"),
+                            good.replace(f"yx{yandex_oauth.LEGACY_CLIENT_ID}.oauth.yandex.ru/auth/finish?platform=ios","oauth.yandex.ru/verification_code"),
                             good.split("#")[0]):
                     with self.assertRaisesRegex(yandex.AdapterError,"oauth_invalid_response"):
                         flow.finish("admin",bad)

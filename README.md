@@ -79,3 +79,5 @@ RELEASE-002: automatic GHCR publication is enabled for new application versions 
 Alpha.39.1: explicit operator-configured historical OAuth client compatibility for the manual browser mode only. No default identifier, no change to automatic callback or device-code restrictions, and no change to state validation. Actual provider permission and interoperability remain unverified. See [AUTH-003](docs/AUTH-003.md).
 
 Alpha.39.2: use the provider-selected registered redirect for the explicitly configured historical client in manual mode, with exact client-specific HTTPS origin validation and unchanged state checks. See [AUTH-003](docs/AUTH-003.md). Live provider compatibility remains unverified.
+
+Alpha.39.3: match the observed provider-selected manual callback path and query for the explicitly configured historical client, keeping strict origin and state validation. Regression tests use only synthetic credentials. See [AUTH-003](docs/AUTH-003.md).
