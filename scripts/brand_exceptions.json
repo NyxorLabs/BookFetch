@@ -45,5 +45,14 @@
   ],
   "tests/test_update_state.py": [
     "        legacy = \"ghcr.io/snak84/yabooks-downloader:old\""
+  ],
+  "docs/provenance-snapshots.json": [
+    "      \"repository\": \"Rennats/YaBooks_downloader\",",
+    "        \"YaBooks_downloader.py\": \"d39579ad34d6f231d1f83cfcd78aecdf95212d86\",",
+    "      \"repository\": \"SNAK84/YaBooks_downloader\",",
+    "        \"YaBooks_downloader.py\": \"5655d17f14e645d86366d8d16668abb69bb1f77e\","
+  ],
+  "docs/provenance-comparison.json": [
+    "      \"path\": \"YaBooks_downloader.py\""
   ]
 }

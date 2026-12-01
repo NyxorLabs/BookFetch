@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "baseline": "102b21a68acd2392634a93b422dd9db58751a3f0",
+  "method": "Recorded manual connector-assisted run: trim whitespace, skip blank and full-line comments, find exact runs of >=4 normalized lines with first four totaling >=80 characters. Not semantic analysis.",
+  "source_files": [
+    {
+      "snapshot": "predecessor1",
+      "path": "YaBooks_downloader.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/__init__.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/audiobooks.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/auth.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/books.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/comics.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/config.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/downloader.py"
+    },
+    {
+      "snapshot": "predecessor1",
+      "path": "src/utils.py"
+    },
+    {
+      "snapshot": "predecessor2",
+      "path": "RUBookmatedownloader.py"
+    }
+  ],
+  "target_files": [
+    "server/yandex.py",
+    "server/yandex_oauth.py",
+    "server/prepare_audio.py",
+    "server/prepare_epub.py",
+    "server/prepare_cbz.py",
+    "server/engine.py"
+  ],
+  "pairs": 60,
+  "matches": [],
+  "clearance": false
+}

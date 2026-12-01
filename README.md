@@ -63,3 +63,5 @@ Alpha.35.5 completes the internal branding audit: the UI helper and audio export
 Alpha.36: licensing evidence and distribution-notice packaging. The exact upstream PolyForm and MIT license texts were verified. CI captures installed notice files and Debian source package identifiers from the built runtime; the image includes project notices. See [LICENSING-001](docs/LICENSING.md). Unresolved provenance, rights, corresponding-source obligations and provider permissions still prevent public release; successful CI is not legal clearance.
 
 Alpha.36.1: CI generates a dependency review from verified runtime evidence, preserving Python license declarations, Debian copyright-format license labels, source package/version groupings and FFmpeg build/license evidence. Heuristic review flags are not legal conclusions or approval. Public release remains disabled.
+
+Alpha.36.2: frozen source-tree snapshots and targeted normalized-line comparison, plus CI provenance inventory of every tracked blob. Exact matching is evidence of identity, not of rights or independence. See [LICENSING-003](docs/LICENSING.md). Publication remains disabled.
