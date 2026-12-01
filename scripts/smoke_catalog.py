@@ -1,0 +1,118 @@
+"""Exercise an actual upstream-rendered Compose file on a disposable CI runner."""
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import time
+import urllib.request
+
+import yaml
+from check_catalog_render import check, DEST
+
+
+def run(*args, capture=False, check_exit=True):
+    return subprocess.run(args, check=check_exit, text=True,
+                          stdout=subprocess.PIPE if capture else None,
+                          stderr=subprocess.STDOUT if capture else None)
+
+
+def metadata(path):
+    s = path.stat()
+    return s.st_uid, s.st_gid, stat.S_IMODE(s.st_mode), s.st_ino
+
+
+def main():
+    if len(sys.argv) != 3 or os.environ.get("GITHUB_ACTIONS") != "true":
+        sys.exit("Usage on disposable GitHub runner: smoke_catalog.py COMPOSE VALUES")
+    compose_path, values_path = (Path(p).resolve() for p in sys.argv[1:])
+    config = yaml.safe_load(compose_path.read_text())
+    values = yaml.safe_load(values_path.read_text())
+    check(config, values)
+    uid, gid = (values["run_as"][k] for k in ("user", "group"))
+    project = "bookfetch-catalog-" + compose_path.stem
+    compose = ("docker", "compose", "-p", project, "-f", str(compose_path))
+    external = {}
+    fixtures = {}
+    for key in DEST:
+        store = values["storage"][key]
+        managed = store["type"] == "ix_volume"
+        source = values["ix_volumes"][key] if managed else store["host_path_config"]["path"]
+        path = Path(source)
+        if (len(path.parts) != 5 or path.parts[:3] != ("/", "opt", "tests")
+                or not path.parts[3].startswith("bookfetch") or path.name != key
+                or path.exists() or path.is_symlink() or path.resolve() != path):
+            raise ValueError(f"Unsafe or existing test fixture: {path}")
+        run("sudo", "install", "-d", "-o", str(0 if managed else uid),
+            "-g", str(0 if managed else gid), "-m", "0755" if managed else "0770", str(path))
+        fixtures[key] = path
+        if not managed:
+            # A pre-existing nested file must not be changed by the permission helper.
+            marker = path / "existing-sentinel"
+            run("sudo", "install", "-o", "0", "-g", str(gid), "-m", "0640", "/dev/null", str(marker))
+            external[path] = metadata(path)
+            external[marker] = metadata(marker)
+
+    def dc(*args, **kwargs):
+        return run(*compose, *args, **kwargs)
+
+    def wait_healthy():
+        port = values["network"]["web_port"]["port_number"]
+        url = f"http://127.0.0.1:{port}/api/v1/health"
+        for _ in range(90):
+            result = dc("ps", "-q", "bookfetch", capture=True)
+            cid = result.stdout.strip()
+            if cid:
+                state = json.loads(run("docker", "inspect", "--format", "{{json .State}}", cid, capture=True).stdout)
+                if state["Status"] == "exited" or state.get("Health", {}).get("Status") == "unhealthy":
+                    raise RuntimeError(f"Container failed: {state['Status']}")
+                if state.get("Health", {}).get("Status") == "healthy":
+                    with urllib.request.urlopen(url, timeout=5) as response:
+                        health = json.load(response)
+                    assert health["status"] == "ok" and health["database"] == "ready"
+                    assert health["version"] == "2.0.0-alpha.37"
+                    return
+            time.sleep(2)
+        raise TimeoutError("Container did not become healthy")
+
+    def verify_access(create):
+        code = (
+            "import os,sqlite3,pathlib,sys;"
+            f"assert (os.getuid(),os.getgid())==({uid},{gid});"
+            "db=pathlib.Path('/data/bookfetch.sqlite3');assert db.is_file();"
+            "conn=sqlite3.connect('file:/data/bookfetch.sqlite3?mode=ro',uri=True);"
+            "assert conn.execute('PRAGMA quick_check').fetchone()==('ok',);conn.close();"
+            "paths=[pathlib.Path(p)/'.catalog-ci-probe' for p in ('/data','/storage','/bookorbit-drop')];"
+            "[(p.write_text('persistent') if sys.argv[1]=='create' else None) for p in paths];"
+            "assert all(p.read_text()=='persistent' for p in paths);"
+            "tmp=pathlib.Path('/tmp/catalog-ci-probe');tmp.write_text('ok');tmp.unlink();"
+            "assert not os.access('/app',os.W_OK);"
+            "print(db.stat().st_ino)"
+        )
+        result = dc("exec", "-T", "bookfetch", "python", "-c", code,
+                    "create" if create else "verify", capture=True)
+        return int(result.stdout.strip())
+
+    try:
+        dc("up", "-d")
+        wait_healthy()
+        first = verify_access(True)
+        for key, path in fixtures.items():
+            assert metadata(path)[:3] == (uid, gid, 0o770), f"Wrong root permissions: {key}"
+        for path, before in external.items():
+            assert metadata(path) == before, f"External metadata changed: {path}"
+        dc("up", "-d", "--force-recreate", "--no-deps", "bookfetch")
+        wait_healthy()
+        assert verify_access(False) == first, "Database inode changed across recreation"
+        for path, before in external.items():
+            assert metadata(path) == before, f"External metadata changed: {path}"
+        print(f"PASS {project}: published image healthy; database and files persisted; external permissions preserved")
+    finally:
+        logs = dc("logs", "--no-color", capture=True, check_exit=False)
+        compose_path.with_suffix(".log").write_text(logs.stdout or "", encoding="utf-8")
+        dc("down", "--remove-orphans", check_exit=False)
+
+
+if __name__ == "__main__":
+    main()

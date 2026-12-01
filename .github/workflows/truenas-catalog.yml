@@ -5,12 +5,14 @@ on:
     paths:
       - 'catalog/**'
       - 'scripts/check_catalog_render.py'
+      - 'scripts/smoke_catalog.py'
       - '.github/workflows/truenas-catalog.yml'
   pull_request:
     branches: [main]
     paths:
       - 'catalog/**'
       - 'scripts/check_catalog_render.py'
+      - 'scripts/smoke_catalog.py'
       - '.github/workflows/truenas-catalog.yml'
   workflow_dispatch:
 permissions:
@@ -48,6 +50,12 @@ jobs:
             python .github/scripts/ci.py --app bookfetch --train community --test-file "$test.yaml" --render-only=true --skip-metadata
             cp ix-dev/community/bookfetch/templates/rendered/docker-compose.yaml "$GITHUB_WORKSPACE/catalog-review/$test.yaml"
             python "$GITHUB_WORKSPACE/scripts/check_catalog_render.py" "$GITHUB_WORKSPACE/catalog-review/$test.yaml" "ix-dev/community/bookfetch/templates/test_values/$test.yaml"
+          done
+      - name: Run rendered catalog configurations
+        run: |
+          set -Eeuo pipefail
+          for test in basic-values mixed-values host-values; do
+            python scripts/smoke_catalog.py "catalog-review/$test.yaml" "catalog/ix-dev/community/bookfetch/templates/test_values/$test.yaml"
           done
       - uses: actions/upload-artifact@v4
         if: always()

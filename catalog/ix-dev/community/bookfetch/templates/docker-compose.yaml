@@ -4,7 +4,7 @@
 {% do c.set_read_only(true) %}
 {% do c.healthcheck.use_built_in() %}
 {% do c.add_port(values.network.web_port, {"container_port": 8788}) %}
-{% do c.add_storage("/tmp", {"type": "tmpfs", "tmpfs_config": {"size": 32, "mode": "1777", "exec": false}}) %}
+{% do c.add_storage("/tmp", {"type": "tmpfs", "tmpfs_config": {"size": 32, "mode": "0770", "uid": values.run_as.user, "gid": values.run_as.group, "exec": false}}) %}
 {% do c.environment.add_env("BOOKFETCH_YANDEX_ENABLED", "1" if values.bookfetch.yandex_enabled else "0") %}
 {% do c.environment.add_env("BOOKFETCH_EXPORT_ENABLED", "1" if values.bookfetch.export_enabled else "0") %}
 {% do c.environment.add_env("BOOKFETCH_SECURE_COOKIE", "1" if values.bookfetch.secure_cookie else "0") %}

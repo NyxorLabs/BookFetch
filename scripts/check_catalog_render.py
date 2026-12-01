@@ -20,7 +20,11 @@ def check(config, values):
     assert len(ports) == 1 and int(ports[0]["published"]) == values["network"]["web_port"]["port_number"]
     assert int(ports[0]["target"]) == 8788
     assert ports[0]["host_ip"] == "127.0.0.1"
-    assert any(x.startswith("/tmp:") for x in app["tmpfs"])
+    tmp = [x for x in app["tmpfs"] if x.startswith("/tmp:")]
+    assert len(tmp) == 1
+    opts = set(tmp[0].split(":", 1)[1].split(","))
+    assert {"mode=0770", "size=33554432", f'uid={values["run_as"]["user"]}', f'gid={values["run_as"]["group"]}'} <= opts
+    assert "exec" not in opts
     volumes = {v["target"]: v for v in app["volumes"]}
     assert set(volumes) == set(DEST.values())
     managed = []
