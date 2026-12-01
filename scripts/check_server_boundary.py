@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXACT = {
     ".dockerignore", ".env.example", "Dockerfile", "compose.yaml",
     "deploy/truenas.yaml", "requirements-server.txt",
-    "requirements-server-test.txt", "update.sh",
+    "requirements-server-test.txt", "requirements-server.lock", "update.sh",
     "scripts/update_state.py", "scripts/check_truenas_compose.py",
     "scripts/check_server_boundary.py",
     "tests/test_server.py", "tests/test_update_state.py",

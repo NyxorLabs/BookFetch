@@ -1,10 +1,10 @@
-FROM python:3.13-slim-trixie
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 YABOOKS_DATA_DIR=/data
 WORKDIR /app
 LABEL org.opencontainers.image.title="Nyxor BookFetch" org.opencontainers.image.description="Find. Download. Deliver."
-COPY requirements-server.txt .
+COPY requirements-server.txt requirements-server.lock .
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* \
-    && python -m pip install --no-cache-dir -r requirements-server.txt \
+    && python -m pip install --no-cache-dir -r requirements-server.txt -c requirements-server.lock \
     && python -m pip check \
     && python -m pip uninstall -y pip \
     && python -c "import pathlib, sysconfig, shutil; p=pathlib.Path(sysconfig.get_path('stdlib')) / 'ensurepip'; shutil.rmtree(p) if p.exists() else None" \
