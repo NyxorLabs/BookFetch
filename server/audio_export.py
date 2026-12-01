@@ -158,7 +158,7 @@ def export(path, job, dest, layout="author_series_book", template="", *, repeat=
             before = os.fstat(src.fileno())
             if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size == job["size_bytes"]:
                 raise HTTPException(409, "Result missing or changed")
-            stage = Path(tempfile.mkdtemp(prefix=".yabooks-", dir=parent))
+            stage = Path(tempfile.mkdtemp(prefix=".bookfetch-", dir=parent))
             stage_audio(src, stage, job["format"], before.st_size)
             after = os.fstat(src.fileno())
             if (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_size, after.st_mtime_ns, after.st_ctime_ns):

@@ -1,0 +1,49 @@
+{
+  ".gitignore": [
+    ".yabooks-update.json",
+    ".yabooks-instance.lock"
+  ],
+  "AUTHORS.md": [
+    "- [Rennats / YaBooks_downloader](https://github.com/Rennats/YaBooks_downloader) — version 1 predecessor."
+  ],
+  "docs/BRAND-002.md": [
+    "Baseline: SNAK84/YaBooks_downloader v2 commit fb34fba9dc371d247f63f244322b7207c19da719, successful CI run 46652553347. Upstream Rennats/YaBooks_downloader main observed at 5ac1f259ab51a9d536e96046902aaa9253547480. The fork, upstream and older kettle017/RU_Bookmate_downloader repository have no repository-wide license indicated in repository metadata. The upstream tree has no server/ directory. Exact Git blob matches across the inspected upstream and current trees are limited to .gitignore, requirements.txt and historical src files: __init__.py, books.py, comics.py, config.py and utils.py. None are in the server candidate allowlist.",
+    "Preliminary source comparison: server/yandex.py, yandex_oauth.py, prepare_epub.py, prepare_audio.py, prepare_cbz.py and engine.py against upstream src/audiobooks.py, books.py, comics.py, auth.py, downloader.py and YaBooks_downloader.py. A simple contiguous-line comparison (trim whitespace, skip blank and full-line comments) returned no matching runs of three or more lines starting with a line at least 12 characters long. No static src import or /legacy/src reference found in those six server files. This is limited evidence only: no semantic clone detection, complete history/provenance review or legal certification. A broader automated comparison was not completed within available connector limits. Historical REFACTOR-002 explicitly notes source inspection, not clean-room development."
+  ],
+  "docs/DEPLOY-001.md": [
+    "Update from an existing checkout: run `git pull --ff-only && bash update.sh` once to load the new updater itself. Subsequent updates use `bash update.sh`. The updater resolves the existing /data bind mount, pulls before stop, saves a consistent SQLite backup (including committed WAL), and writes a private, fsynced journal before starting the new image. On failed startup/health/version verification, the journal remains pending and the original backup and prior image remain untouched. Repeating the update (or applying a corrected build) uses the same original recovery point when the existing container image matches the journal. If the journal or backup is corrupt or the container image is unexpected, stop and investigate; do not delete the journal to force an update. A successful health/version/image-ID check marks the journal complete, then prunes older YaBooks backups and unused YaBooks image tags only, preserving the previous recovery version and the current version. No global prune or forced removal."
+  ],
+  "docs/MIGRATION.md": [
+    "# Установка BookFetch отдельно от YaBooks"
+  ],
+  "NOTICE.md": [
+    "Historical predecessors: kettle017/RU_Bookmate_downloader and Rennats/YaBooks_downloader. Their repository-wide licenses were not identified in the provenance review. Technical independence from their CLI has been tested; source inspection was used, not clean-room development. No permission is inferred from attribution or the existence of a GitHub fork. Review remaining provenance and obtain permission where necessary before independent public distribution."
+  ],
+  "README.md": [
+    "**Private development candidate — not a public release.** See SOURCE-MANIFEST.json for the original revision and Git blob hashes. The historical CLI is deliberately excluded. Distribution rights and provider authorization remain to be confirmed before standalone publication. The MIT notice for the attributed search contribution is retained in server/LICENSE-yandex-book-api.txt. Historical provenance: Rennats/YaBooks_downloader and kettle017/RU_Bookmate_downloader.",
+    "BookFetch — сервер для разрешённых загрузок книг, аудиокниг и комиксов. Начиная с alpha.35.3 BookFetch устанавливается как новое приложение с собственной базой bookfetch.sqlite3 и cookie bookfetch_session. Старые каталоги данных YaBooks не поддерживаются; автоматической миграции нет. Подготовка отдельного репозитория не является подтверждением права на распространение кода или материалов. До публикации образа не переключайте действующий сервер. Инструкция новой установки — docs/DEPLOY-002.md.",
+    "Alpha.35: canonical BOOKFETCH_* configuration with fallback to YABOOKS_*; canonical values take precedence, including explicit empty values. Persistent database, session cookie, instance lock and update journal names remain unchanged in this first compatibility stage. Do not rename those files manually. See [internal rebranding](docs/BRAND-004.md)."
+  ],
+  "scripts/check_server_boundary.py": [
+    "LEGACY = {\"src\", \"YaBooks_downloader\"}",
+    "        assert not (target / \"YaBooks_downloader.py\").exists()"
+  ],
+  "server/config.py": [
+    "LEGACY_DATA_MARKERS = (\"yabooks.sqlite3\", \"yabooks.sqlite3-wal\",",
+    "                       \"yabooks.sqlite3-shm\", \"yabooks.sqlite3-journal\",",
+    "                       \".yabooks-instance.lock\", \".yabooks-update.json\")",
+    "            raise RuntimeError(\"Legacy YaBooks data detected. Use a separate BookFetch data directory; automatic migration is disabled.\")"
+  ],
+  "SOURCE-MANIFEST.json": [
+    "  \"source\": \"SNAK84/YaBooks_downloader\","
+  ],
+  "tests/test_server.py": [
+    "        with patch.dict('os.environ', {'YABOOKS_TEST': 'old'}, clear=True):",
+    "        with patch.dict(\"os.environ\", {\"YABOOKS_JOB_AUDIO_LIMITS\": \"stale\"}, clear=True):",
+    "                with self.assertRaisesRegex(RuntimeError, \"Legacy YaBooks data detected\"):",
+    "                with self.assertRaisesRegex(RuntimeError, \"Legacy YaBooks data detected\"):"
+  ],
+  "tests/test_update_state.py": [
+    "        legacy = \"ghcr.io/snak84/yabooks-downloader:old\""
+  ]
+}

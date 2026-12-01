@@ -2605,7 +2605,7 @@ class ServerTests(unittest.TestCase):
         for html in (DASHBOARD,USERS_ADMIN):
             self.assertIn('class="navaccount"',html)
             self.assertIn('id="logout"',html)
-            self.assertIn("YaUI.ask(",html)
+            self.assertIn("BookFetchUI.ask(",html)
             self.assertNotRegex(html,r"(?<![A-Za-z])(?:alert|confirm|prompt)\(")
         self.assertIn("showModal()",UI_JS)
         self.assertIn("resolve(accepted)",UI_JS)
@@ -2797,7 +2797,7 @@ class ServerTests(unittest.TestCase):
         from server.dashboard import DASHBOARD
         restart=DASHBOARD.split("const restart=document.createElement('button');",1)[1].split("if(['completed','failed','canceled']",1)[0]
         self.assertIn("restart.textContent='Скачать заново'",restart)
-        self.assertIn("if(!await YaUI.ask(",restart)
+        self.assertIn("if(!await BookFetchUI.ask(",restart)
         self.assertIn("'/restart'",restart)
         self.assertIn("actions.insertBefore(restart,actions.lastElementChild)",restart)
         self.assertNotIn("more.append(restart)",restart)

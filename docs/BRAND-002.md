@@ -1,5 +1,7 @@
 # BRAND-002 — server separation and migration preparation (alpha.34.2)
 
+> Historical development record, not current deployment instructions. For the current fresh-install contract see [DEPLOY-002](DEPLOY-002.md) and [BRAND-004](BRAND-004.md).
+
 ## Evidence
 
 Baseline: SNAK84/YaBooks_downloader v2 commit fb34fba9dc371d247f63f244322b7207c19da719, successful CI run 46652553347. Upstream Rennats/YaBooks_downloader main observed at 5ac1f259ab51a9d536e96046902aaa9253547480. The fork, upstream and older kettle017/RU_Bookmate_downloader repository have no repository-wide license indicated in repository metadata. The upstream tree has no server/ directory. Exact Git blob matches across the inspected upstream and current trees are limited to .gitignore, requirements.txt and historical src files: __init__.py, books.py, comics.py, config.py and utils.py. None are in the server candidate allowlist.

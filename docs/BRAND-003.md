@@ -1,5 +1,7 @@
 # BRAND-003 — standalone staging
 
+> Historical development record, not current deployment instructions. For the current fresh-install contract see [DEPLOY-002](DEPLOY-002.md) and [BRAND-004](BRAND-004.md).
+
 Generate a new local tree from committed tracked blobs, not from a working directory containing local changes or secrets:
 
 ```bash

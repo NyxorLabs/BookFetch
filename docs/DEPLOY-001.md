@@ -1,7 +1,9 @@
 # DEPLOY-001 / RESUME-001 fix
 Updater uses Compose-resolved bind-mounted data directory and verifies existing container mount. Pull before stop, SQLite backup with quick_check, verify health and version before scoped cleanup. No forced image removal, no global prune, no automatic rollback after migration. Keep one current backup. Shell syntax CI; live NAS update pending. Resume identity ignores known expiring signing query parameters, retains actual media variant, account and current authorized listing checks. Legacy cache migration only when exact old URL matches. Synthetic worker pause/resume regression included.
 
-## alpha.31 — recovery point and retry safety
+## alpha.31 — historical recovery point and retry safety
+
+> Historical procedure; for current BookFetch installations see the alpha.35.3 section below. Old names in this section describe the earlier release, not current paths or image tags.
 
 Update from an existing checkout: run `git pull --ff-only && bash update.sh` once to load the new updater itself. Subsequent updates use `bash update.sh`. The updater resolves the existing /data bind mount, pulls before stop, saves a consistent SQLite backup (including committed WAL), and writes a private, fsynced journal before starting the new image. On failed startup/health/version verification, the journal remains pending and the original backup and prior image remain untouched. Repeating the update (or applying a corrected build) uses the same original recovery point when the existing container image matches the journal. If the journal or backup is corrupt or the container image is unexpected, stop and investigate; do not delete the journal to force an update. A successful health/version/image-ID check marks the journal complete, then prunes older YaBooks backups and unused YaBooks image tags only, preserving the previous recovery version and the current version. No global prune or forced removal.
 

@@ -333,7 +333,7 @@ UI_JS = r"""
   if(kind!=='error')setTimeout(()=>item.remove(),5500);
  }
  function status(id,message,kind='info'){const node=document.getElementById(id);if(node)node.textContent=message;notify(message,kind)}
- window.YaUI={ask,notify,status};
+ window.BookFetchUI={ask,notify,status};
  document.addEventListener('click',e=>{const menu=document.querySelector('.thememenu[open]');if(menu&&!menu.contains(e.target))menu.open=false});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=document.querySelector('.thememenu[open]');if(menu&&!pending){menu.open=false;menu.querySelector('summary')?.focus()}}});
 })();

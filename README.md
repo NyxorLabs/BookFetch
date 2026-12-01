@@ -34,7 +34,7 @@ The intended license for material whose rights have been cleared is [PolyForm No
 
 Целевая лицензия для собственного кода с подтверждёнными правами — PolyForm Noncommercial 1.0.0. Сторонние лицензии сохраняются. Публичный выпуск пока не разрешён.
 
-## Development status
+## Development history
 
 SEC-001 (alpha.34.5): exact runtime dependency inventory and Python known-vulnerability check in CI. See [SEC-001](docs/SEC-001.md). The imported SOURCE-MANIFEST.json describes the original import snapshot, not subsequent development commits. The private GHCR publishing gate remains disabled.
 
@@ -57,3 +57,5 @@ Alpha.35.2 renames worker-only environment identifiers and transient export name
 Alpha.35.3 switches to a fresh persistence namespace: bookfetch.sqlite3, bookfetch_session, .bookfetch-instance.lock, .bookfetch-update.json and bookfetch.sqlite3.pre-*.bak. Legacy data markers cause startup refusal; do not reuse an old data directory or rename its files. Install as a new TrueNAS app using separate storage. No automatic migration.
 
 Alpha.35.4 accepts only BOOKFETCH_* configuration and BookFetch image references. Previous environment names and browser theme fallback are no longer supported. Use .env.example or the TrueNAS YAML for a fresh installation. Legacy data refusal and historical attribution are retained.
+
+Alpha.35.5 completes the internal branding audit: the UI helper and audio export staging use BookFetch naming. CI checks tracked filenames and text for retired branding; only explicitly reviewed historical, attribution, refusal and negative-test references are allowed. Fresh installation remains mandatory; no legacy migration. See [branding audit](docs/BRAND-004.md).
