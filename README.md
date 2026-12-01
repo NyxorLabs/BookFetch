@@ -22,11 +22,11 @@ python3 -m venv .venv
 docker compose build
 ```
 
-Deployment: see [migration instructions](docs/MIGRATION.md), [TrueNAS template](deploy/truenas.yaml) and [update recovery](docs/DEPLOY-001.md). Do not use the target image reference until a build has been tested and published. For a fresh Compose installation configure .env locally from .env.example, create writable host storage, and run docker compose up -d --no-build. Setup code: docker compose exec bookfetch python -m server.admin setup-code.
+Deployment: see [fresh installation instructions](docs/DEPLOY-002.md), [TrueNAS template](deploy/truenas.yaml) and [update recovery](docs/DEPLOY-001.md). Do not use the target image reference until a build has been tested and published. For a fresh Compose installation configure .env locally from .env.example, create writable host storage, and run docker compose up -d --no-build. Setup code: docker compose exec bookfetch python -m server.admin setup-code.
 
 ## Русский
 
-BookFetch — сервер для разрешённых загрузок книг, аудиокниг и комиксов. Старые внутренние имена YABOOKS_*, yabooks.sqlite3 и cookie сохранены для совместимости. Подготовка отдельного репозитория не является подтверждением права на распространение кода или материалов. До публикации образа не переключайте действующий сервер. Инструкция переноса — docs/MIGRATION.md.
+BookFetch — сервер для разрешённых загрузок книг, аудиокниг и комиксов. Начиная с alpha.35.3 BookFetch устанавливается как новое приложение с собственной базой bookfetch.sqlite3 и cookie bookfetch_session. Старые каталоги данных YaBooks не поддерживаются; автоматической миграции нет. Подготовка отдельного репозитория не является подтверждением права на распространение кода или материалов. До публикации образа не переключайте действующий сервер. Инструкция новой установки — docs/DEPLOY-002.md.
 
 ## Licensing / Лицензия
 
@@ -53,3 +53,5 @@ Alpha.35: canonical BOOKFETCH_* configuration with fallback to YABOOKS_*; canoni
 Alpha.35.1 fixes the configuration module name collision discovered by the isolated server tests.
 
 Alpha.35.2 renames worker-only environment identifiers and transient export names, preserves the existing cache format and reads legacy browser theme preferences. Persistent database and update recovery migrations are deferred to later steps.
+
+Alpha.35.3 switches to a fresh persistence namespace: bookfetch.sqlite3, bookfetch_session, .bookfetch-instance.lock, .bookfetch-update.json and bookfetch.sqlite3.pre-*.bak. Legacy data markers cause startup refusal; do not reuse an old data directory or rename its files. Install as a new TrueNAS app using separate storage. No automatic migration.
