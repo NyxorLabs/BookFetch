@@ -65,6 +65,33 @@ def pinned(data):
     return "\n".join(sorted(lines, key=str.lower)) + "\n"
 
 
+def verify_lock(inventory, lock_text):
+    def parse(text):
+        result = {}
+        for line in text.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            match = re.fullmatch(r"([A-Za-z0-9][A-Za-z0-9._-]*)==([A-Za-z0-9][A-Za-z0-9.!+_-]*)", line)
+            if not match:
+                raise ValueError(f"Invalid exact requirement: {line}")
+            name, version = match.groups()
+            name = re.sub(r"[-_.]+", "-", name).lower()
+            if name in result:
+                raise ValueError(f"Duplicate locked distribution: {name}")
+            result[name] = version
+        return result
+
+    expected = parse(lock_text)
+    actual = parse(pinned(inventory))
+    if expected != actual:
+        missing = sorted(expected.keys() - actual.keys())
+        extra = sorted(actual.keys() - expected.keys())
+        changed = sorted(k for k in expected.keys() & actual.keys() if expected[k] != actual[k])
+        raise ValueError(f"Lock mismatch: missing={missing}, extra={extra}, changed={changed}")
+    print(f"Verified {len(actual)} exact runtime package versions against lock")
+
+
 def verify_audit(inventory, report):
     expected = {re.sub(r"[-_.]+", "-", p["name"]).lower():p["version"] for p in inventory["python"]}
     found = {}
@@ -84,7 +111,9 @@ if __name__ == "__main__":
         print(json.dumps(collect(), indent=2, ensure_ascii=False))
     elif len(sys.argv) == 3 and sys.argv[1] == "requirements":
         print(pinned(json.loads(Path(sys.argv[2]).read_text())), end="")
+    elif len(sys.argv) == 4 and sys.argv[1] == "verify-lock":
+        verify_lock(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]).read_text())
     elif len(sys.argv) == 4 and sys.argv[1] == "verify":
         verify_audit(json.loads(Path(sys.argv[2]).read_text()), json.loads(Path(sys.argv[3]).read_text()))
     else:
-        sys.exit("Usage: dependency_inventory.py collect | requirements INVENTORY | verify INVENTORY AUDIT")
+        sys.exit("Usage: dependency_inventory.py collect | requirements INVENTORY | verify INVENTORY AUDIT | verify-lock INVENTORY LOCK")
