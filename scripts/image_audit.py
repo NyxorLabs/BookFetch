@@ -3,13 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-# Only Debian binary packages from the FFmpeg source package, not arbitrary dependencies.
-FFMPEG_PACKAGES = frozenset({"ffmpeg", "libavcodec61", "libavdevice61",
-    "libavfilter10", "libavformat61", "libavutil59", "libpostproc58",
-    "libswresample5", "libswscale8"})
-
-
-def verify(report, image_id):
+def verify(report, image_id, *, allow_unfixed_debian=False):
     if not isinstance(report, dict) or report.get("SchemaVersion") != 2:
         raise ValueError("Invalid Trivy report schema")
     metadata = report.get("Metadata", {})
@@ -34,9 +28,9 @@ def verify(report, image_id):
                 fixed = vuln.get("FixedVersion")
                 if fixed is not None and not isinstance(fixed, str):
                     raise ValueError("Malformed fixed version")
-                is_deferred = (result.get("Class") == "os-pkgs"
+                is_deferred = (allow_unfixed_debian
+                    and result.get("Class") == "os-pkgs"
                     and result.get("Type") == "debian"
-                    and vuln["PkgName"] in FFMPEG_PACKAGES
                     and not (fixed or "").strip())
                 if is_deferred:
                     deferred += 1
@@ -46,7 +40,9 @@ def verify(report, image_id):
                       vuln["VulnerabilityID"], vuln["PkgName"],
                       vuln.get("InstalledVersion", ""), "fixed:", fixed or "not available")
     print("Image vulnerability counts:", json.dumps(counts, sort_keys=True))
-    print(f"FFmpeg unfixed HIGH/CRITICAL deferred: {deferred}; blocking: {blocked}")
+    print(f"Debian unfixed HIGH/CRITICAL deferred: {deferred}; blocking: {blocked}")
+    if deferred:
+        print(f"::warning::Internal candidate retains {deferred} unfixed Debian HIGH/CRITICAL findings; not cleared for public release")
     return blocked == 0
 
 def main():
@@ -54,7 +50,10 @@ def main():
     image_id = Path(sys.argv[2]).read_text(encoding="utf-8").strip()
     if not image_id.startswith("sha256:") or len(image_id) != 71:
         raise ValueError("Invalid expected image ID")
-    return 0 if verify(report, image_id) else 1
+    flags = sys.argv[3:]
+    if flags not in ([], ["--allow-unfixed-debian"]):
+        raise ValueError("Unexpected audit arguments")
+    return 0 if verify(report, image_id, allow_unfixed_debian=bool(flags)) else 1
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -15,27 +15,42 @@ class ImageAuditTests(unittest.TestCase):
                 self.report["Results"][0]["Vulnerabilities"] = [{"Severity": severity, "VulnerabilityID": "CVE-test", "PkgName": "libxml2"}]
                 self.assertEqual(verify(self.report, self.image), severity not in ("HIGH", "CRITICAL"))
 
-    def test_ffmpeg_unfixed_deferred(self):
-        for name in ("ffmpeg", "libavcodec61", "libswresample5"):
+    def test_unfixed_debian_internal_only(self):
+        for name in ("ffmpeg", "libavcodec61", "libxml2", "openssl", "libsqlite3-0"):
             for severity in ("HIGH", "CRITICAL"):
-                self.report["Results"][0]["Vulnerabilities"] = [
-                    {"Severity": severity, "VulnerabilityID": "CVE-test", "PkgName": name, "FixedVersion": ""}]
-                self.assertTrue(verify(self.report, self.image))
+                for fixed in ("", None):
+                    with self.subTest(name=name, severity=severity, fixed=fixed):
+                        finding = {"Severity": severity, "VulnerabilityID": "CVE-test", "PkgName": name}
+                        if fixed is not None:
+                            finding["FixedVersion"] = fixed
+                        self.report["Results"][0]["Vulnerabilities"] = [finding]
+                        self.assertTrue(verify(self.report, self.image, allow_unfixed_debian=True))
+                        self.assertFalse(verify(self.report, self.image))
 
-    def test_ffmpeg_fixed_blocks(self):
-        self.report["Results"][0]["Vulnerabilities"] = [
-            {"Severity": "HIGH", "VulnerabilityID": "CVE-test", "PkgName": "ffmpeg", "FixedVersion": "7.1.6"}]
-        self.assertFalse(verify(self.report, self.image))
-
-    def test_ffmpeg_exception_not_for_other_packages_or_ecosystems(self):
-        for name in ("libxml2", "libavcodec-extra", "openssl"):
+    def test_fixed_debian_blocks_even_internal(self):
+        for severity in ("HIGH", "CRITICAL"):
             self.report["Results"][0]["Vulnerabilities"] = [
-                {"Severity": "CRITICAL", "VulnerabilityID": "CVE-test", "PkgName": name}]
-            self.assertFalse(verify(self.report, self.image))
-        self.report["Results"][0]["Vulnerabilities"] = []
-        self.report["Results"].append({"Class": "lang-pkgs", "Type": "python-pkg",
-            "Vulnerabilities": [{"Severity": "HIGH", "VulnerabilityID": "CVE-test", "PkgName": "ffmpeg"}]})
-        self.assertFalse(verify(self.report, self.image))
+                {"Severity": severity, "VulnerabilityID": "CVE-test", "PkgName": "ffmpeg", "FixedVersion": "7.1.6"}]
+            self.assertFalse(verify(self.report, self.image, allow_unfixed_debian=True))
+
+    def test_other_ecosystems_not_deferred(self):
+        for cls, typ in (("lang-pkgs", "python-pkg"), ("os-pkgs", "ubuntu")):
+            self.report["Results"] = [{"Class": "os-pkgs", "Type": "debian"},
+                {"Class": cls, "Type": typ, "Vulnerabilities": [
+                    {"Severity": "HIGH", "VulnerabilityID": "CVE-test", "PkgName": "ffmpeg"}]}]
+            self.assertFalse(verify(self.report, self.image, allow_unfixed_debian=True))
+
+    def test_mixed_fixed_and_unfixed(self):
+        self.report["Results"][0]["Vulnerabilities"] = [
+            {"Severity": "CRITICAL", "VulnerabilityID": "CVE-unfixed", "PkgName": "libxml2"},
+            {"Severity": "HIGH", "VulnerabilityID": "CVE-fixed", "PkgName": "openssl", "FixedVersion": "3.6.1"}]
+        self.assertFalse(verify(self.report, self.image, allow_unfixed_debian=True))
+
+    def test_malformed_fixed_version(self):
+        self.report["Results"][0]["Vulnerabilities"] = [
+            {"Severity": "HIGH", "VulnerabilityID": "CVE-test", "PkgName": "openssl", "FixedVersion": 123}]
+        with self.assertRaises(ValueError):
+            verify(self.report, self.image, allow_unfixed_debian=True)
 
     def test_wrong_image(self):
         with self.assertRaises(ValueError):

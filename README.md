@@ -38,11 +38,11 @@ The intended license for material whose rights have been cleared is [PolyForm No
 
 SEC-001 (alpha.34.5): exact runtime dependency inventory and Python known-vulnerability check in CI. See [SEC-001](docs/SEC-001.md). The imported SOURCE-MANIFEST.json describes the original import snapshot, not subsequent development commits. The private GHCR publishing gate remains disabled.
 
-SEC-002 (alpha.34.10): verified Trivy binary, full image vulnerability report and HIGH/CRITICAL export gate. See [SEC-002](docs/SEC-002.md).
+SEC-002 (alpha.34.11): verified Trivy binary, full image vulnerability report and HIGH/CRITICAL export gate. See [SEC-002](docs/SEC-002.md).
 
 Alpha.34.7 refreshes the Debian base and removes unused runtime Python installation tooling after dependency checks; see SEC-002 for limitations.
 
-SEC-003 (alpha.34.10): pinned runtime Python versions and base image digest; see [SEC-003](docs/SEC-003.md). Debian security updates remain live. Internal diagnostic builds may retain audit evidence but unsafe images cannot be exported or published.
+SEC-003 (alpha.34.11): pinned runtime Python versions and base image digest; see [SEC-003](docs/SEC-003.md). Debian security updates remain live. Internal candidate exports may retain documented unfixed Debian risks; public publication remains prohibited.
 
 Alpha.34.9 fixes the Docker build-context allowlist for the lock file.
 
