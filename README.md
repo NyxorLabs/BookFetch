@@ -38,4 +38,6 @@ The intended license for material whose rights have been cleared is [PolyForm No
 
 SEC-001 (alpha.34.5): exact runtime dependency inventory and Python known-vulnerability check in CI. See [SEC-001](docs/SEC-001.md). The imported SOURCE-MANIFEST.json describes the original import snapshot, not subsequent development commits. The private GHCR publishing gate remains disabled.
 
-SEC-002 (alpha.34.6): verified Trivy binary, full image vulnerability report and HIGH/CRITICAL export gate. See [SEC-002](docs/SEC-002.md).
+SEC-002 (alpha.34.7): verified Trivy binary, full image vulnerability report and HIGH/CRITICAL export gate. See [SEC-002](docs/SEC-002.md).
+
+Alpha.34.7 refreshes the Debian base and removes unused runtime Python installation tooling after dependency checks; see SEC-002 for limitations.

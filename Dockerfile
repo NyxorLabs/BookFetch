@@ -1,10 +1,14 @@
-FROM python:3.13-slim
+FROM python:3.13-slim-trixie
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 YABOOKS_DATA_DIR=/data
 WORKDIR /app
 LABEL org.opencontainers.image.title="Nyxor BookFetch" org.opencontainers.image.description="Find. Download. Deliver."
 COPY requirements-server.txt .
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir -r requirements-server.txt \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir -r requirements-server.txt \
+    && python -m pip check \
+    && python -m pip uninstall -y pip \
+    && python -c "import pathlib, sysconfig, shutil; p=pathlib.Path(sysconfig.get_path('stdlib')) / 'ensurepip'; shutil.rmtree(p) if p.exists() else None" \
+    && python -c "import importlib.util; assert importlib.util.find_spec('pip') is None; assert importlib.util.find_spec('ensurepip') is None" \
     && mkdir -p /data /storage && chown 568:568 /data /storage
 COPY server/ /app/server/
 USER 568:568
