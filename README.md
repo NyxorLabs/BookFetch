@@ -77,3 +77,5 @@ Alpha.39 (AUTH-003): manual OAuth opens an authorization tab directly from the u
 RELEASE-002: automatic GHCR publication is enabled for new application versions on successful main-branch CI; same-version pushes and pull requests do not publish. Existing tags are not intentionally overwritten, and manual dispatch remains available. See [publishing policy](docs/PUBLISH.md). No automatic NAS upgrade.
 
 Alpha.39.1: explicit operator-configured historical OAuth client compatibility for the manual browser mode only. No default identifier, no change to automatic callback or device-code restrictions, and no change to state validation. Actual provider permission and interoperability remain unverified. See [AUTH-003](docs/AUTH-003.md).
+
+Alpha.39.2: use the provider-selected registered redirect for the explicitly configured historical client in manual mode, with exact client-specific HTTPS origin validation and unchanged state checks. See [AUTH-003](docs/AUTH-003.md). Live provider compatibility remains unverified.

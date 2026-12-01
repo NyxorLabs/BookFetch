@@ -184,8 +184,11 @@ class ImplicitFlow:
             raise yandex.AdapterError("oauth_not_configured")
         client=implicit_client()
         state=secrets.token_urlsafe(32)
-        params={"response_type":"token","client_id":client,"state":state,
-                "redirect_uri":"https://oauth.yandex.ru/verification_code"}
+        params={"response_type":"token","client_id":client,"state":state}
+        # Let the provider select its registered default for the historical client.
+        # Never request an unregistered redirect or redirect to a BookFetch host.
+        if client!=LEGACY_CLIENT_ID:
+            params["redirect_uri"]="https://oauth.yandex.ru/verification_code"
         with self.lock:
             self.pending={"owner":DeviceFlow.owner(session),"state":state,"expires":time.monotonic()+600,"client":client}
         return {"authorization_url":BASE+"/authorize?"+urlencode(params),"expires_in":600}
@@ -207,7 +210,14 @@ class ImplicitFlow:
                 url=urlsplit(result_url)
                 if url.scheme!="https" or url.port not in (None,443) or url.username is not None or url.password is not None:
                     raise ValueError()
-                if url.hostname!="oauth.yandex.ru" or url.path!="/verification_code" or url.query:
+                if url.query:
+                    raise ValueError()
+                if p["client"]==LEGACY_CLIENT_ID:
+                    # Restrict the manual result to the original client-specific
+                    # Yandex OAuth origin and root path, not arbitrary redirects.
+                    if url.hostname!=f"yx{LEGACY_CLIENT_ID}.oauth.yandex.ru" or url.path not in ("","/"):
+                        raise ValueError()
+                elif url.hostname!="oauth.yandex.ru" or url.path!="/verification_code":
                     raise ValueError()
                 fields=parse_qs(url.fragment,keep_blank_values=True,strict_parsing=True,max_num_fields=16)
                 states=fields.get("state",[])

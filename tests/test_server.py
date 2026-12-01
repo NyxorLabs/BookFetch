@@ -2288,12 +2288,21 @@ class ServerTests(unittest.TestCase):
                 started=flow.start("admin")
                 params=parse_qs(urlsplit(started["authorization_url"]).query)
                 self.assertEqual(params["client_id"],[yandex_oauth.LEGACY_CLIENT_ID])
-                self.assertEqual(params["redirect_uri"],["https://oauth.yandex.ru/verification_code"])
+                self.assertNotIn("redirect_uri",params)
                 state=params["state"][0]
                 def result(value):
-                    return "https://oauth.yandex.ru/verification_code#"+urlencode({"state":value,"access_token":"synthetic-manual-token","token_type":"bearer"})
+                    return f"https://yx{yandex_oauth.LEGACY_CLIENT_ID}.oauth.yandex.ru/#"+urlencode({"state":value,"access_token":"synthetic-manual-token","token_type":"bearer"})
                 with self.assertRaisesRegex(yandex.AdapterError,"oauth_invalid_response"):
                     flow.finish("admin",result("wrong"))
+                good=result(state)
+                for bad in (good.replace(".oauth.yandex.ru/",".oauth.yandex.ru.evil.example/"),
+                            good.replace("https://","http://"),
+                            good.replace("/#","/unexpected#"),
+                            good.replace("/#","/?x=1#"),
+                            good.replace(f"yx{yandex_oauth.LEGACY_CLIENT_ID}.oauth.yandex.ru/","oauth.yandex.ru/verification_code"),
+                            good.split("#")[0]):
+                    with self.assertRaisesRegex(yandex.AdapterError,"oauth_invalid_response"):
+                        flow.finish("admin",bad)
                 self.assertEqual(yandex.read_token(),"previous-synthetic-token")
                 with self.assertRaisesRegex(yandex.AdapterError,"oauth_no_attempt"):
                     flow.finish("other",result(state))
