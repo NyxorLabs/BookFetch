@@ -73,9 +73,9 @@ jobs:
           sed -e "s|/mnt/NVME/BookFetch/|$root/|g" -e 's|"8788:8788"|"127.0.0.1:18788:8788"|' deploy/truenas.yaml > "$root/compose.yaml"
           project=bookfetch-truenas-ci
           trap 'docker compose -p "$project" -f "$root/compose.yaml" down; sudo rm -rf -- "$root"' EXIT
-          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35.1
           docker compose -p "$project" -f "$root/compose.yaml" up -d --no-build --pull never --wait --wait-timeout 180
-          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.35"'
+          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.0-alpha.35.1"'
           docker compose -p "$project" -f "$root/compose.yaml" exec -T bookfetch python -c 'import os; from pathlib import Path; assert (os.getuid(),os.getgid())==(568,3000); assert all(os.access(p,os.W_OK|os.X_OK) for p in ("/data","/storage","/bookorbit-drop")); assert Path("/data/yabooks.sqlite3").is_file()'
       - name: Test dependency inventory validation
         run: python -m unittest discover -s tests -p test_dependency_inventory.py -v
@@ -123,8 +123,8 @@ jobs:
       - name: Export tested internal candidate image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35
-          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35 | gzip -1 > bookfetch-alpha35-amd64.tar.gz
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35.1
+          docker save ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35.1 | gzip -1 > bookfetch-alpha35-amd64.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -137,5 +137,5 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35
+          docker push ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.35.1
           docker logout ghcr.io

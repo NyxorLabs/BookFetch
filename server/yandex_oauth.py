@@ -11,15 +11,15 @@ from urllib.parse import urlsplit, urlencode, parse_qs
 import threading
 import time
 import httpx
-from server import config
+from server import config as app_config
 from server import yandex
 
 BASE="https://oauth.yandex.ru"
 
 
 def credentials():
-    client=config.getenv("BOOKFETCH_OAUTH_CLIENT_ID","").strip()
-    secret=config.getenv("BOOKFETCH_OAUTH_CLIENT_SECRET","").strip()
+    client=app_config.getenv("BOOKFETCH_OAUTH_CLIENT_ID","").strip()
+    secret=app_config.getenv("BOOKFETCH_OAUTH_CLIENT_SECRET","").strip()
     if client==LEGACY_CLIENT_ID or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}",client) or len(secret)>256 or any(ord(c)<33 or ord(c)>126 for c in secret):
         raise yandex.AdapterError("oauth_not_configured")
     return client,secret
@@ -230,7 +230,7 @@ def callback_config():
     # Do not assume the original third-party application permits our redirect.
     if client==LEGACY_CLIENT_ID:
         raise yandex.AdapterError("oauth_callback_not_configured")
-    redirect=config.getenv("BOOKFETCH_OAUTH_CALLBACK_URL","").strip()
+    redirect=app_config.getenv("BOOKFETCH_OAUTH_CALLBACK_URL","").strip()
     try:
         if not redirect or len(redirect)>2048 or not redirect.isascii() or any(ord(ch)<=32 or ord(ch)==127 for ch in redirect) or chr(92) in redirect:
             raise ValueError()

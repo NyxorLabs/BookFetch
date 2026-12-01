@@ -15,11 +15,11 @@ import signal
 import time
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit, urljoin, parse_qs
-from server import config
+from server import config as app_config
 from server import progress, audio_limits, resume_cache
 from contextlib import nullcontext
 
-TOKEN = Path(config.getenv("BOOKFETCH_DATA_DIR","/data")) / "secrets" / "yandex" / "token.txt"
+TOKEN = Path(app_config.getenv("BOOKFETCH_DATA_DIR","/data")) / "secrets" / "yandex" / "token.txt"
 MAX_BYTES = 100 * 1024 * 1024
 MAX_METADATA = 1024 * 1024
 # Only fixed error codes cross the child process boundary; never log response bodies.
@@ -76,7 +76,7 @@ def accepts_format(url,fmt):
 
 
 def enabled():
-    return config.getenv("BOOKFETCH_YANDEX_ENABLED","0")=="1"
+    return app_config.getenv("BOOKFETCH_YANDEX_ENABLED","0")=="1"
 
 
 def valid_token(token):

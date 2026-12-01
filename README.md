@@ -49,3 +49,5 @@ Alpha.34.9 fixes the Docker build-context allowlist for the lock file.
 Alpha.34.10 normalizes lock comparison and defers only unfixed Debian FFmpeg HIGH/CRITICAL findings; the full report remains visible and other blockers remain enforced. Public publication is disabled.
 
 Alpha.35: canonical BOOKFETCH_* configuration with fallback to YABOOKS_*; canonical values take precedence, including explicit empty values. Persistent database, session cookie, instance lock and update journal names remain unchanged in this first compatibility stage. Do not rename those files manually. See [internal rebranding](docs/BRAND-004.md).
+
+Alpha.35.1 fixes the configuration module name collision discovered by the isolated server tests.

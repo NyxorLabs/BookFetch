@@ -15,7 +15,7 @@ import http.client
 from contextlib import closing
 from urllib.parse import urlsplit, urljoin, quote
 from defusedxml import ElementTree
-from server import config
+from server import config as app_config
 from server import engine
 
 MAX_FEED = 2 * 1024 * 1024
@@ -44,7 +44,7 @@ def catalog_url(value):
 def catalogs(raw=None):
     try:
         if raw is None:
-            raw = json.loads(config.getenv("BOOKFETCH_OPDS_CATALOGS", "[]"))
+            raw = json.loads(app_config.getenv("BOOKFETCH_OPDS_CATALOGS", "[]"))
         if not isinstance(raw,list) or len(raw)>20:
             raise ValueError()
         result = {}
