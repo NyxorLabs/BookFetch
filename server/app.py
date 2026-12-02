@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.3"
+VERSION = "2.0.4"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -1009,9 +1009,10 @@ history.replaceState(null,'',location.pathname);
             raise HTTPException(404,"Cover unavailable")
         try:
             data=opds_art.fetch(catalog,token)
-        except engine.ProviderError:
-            raise HTTPException(404,"Cover unavailable") from None
-        return Response(data,media_type="image/jpeg",headers={"Cache-Control":"private, max-age=300","X-Content-Type-Options":"nosniff"})
+        except engine.ProviderError as exc:
+            return opds_failure(exc)
+        # Keep browser/API caching disabled; only policy-aware server cache is used.
+        return Response(data,media_type="image/jpeg",headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
 
     def catalog_books_data(catalog_id,q,page_token,external=False):
         try:

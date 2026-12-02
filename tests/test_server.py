@@ -2828,6 +2828,78 @@ class ServerTests(unittest.TestCase):
         self.assertIn(".workspace .opds-card{display:grid;",UI_CSS)
         self.assertIn(".workspace button.opds-nav",UI_CSS)
 
+    def test_opds_cache_policy_and_scope(self):
+        from server import opds_cache, opds_net, opds
+        from unittest.mock import patch
+        class Headers:
+            def __init__(self,**values):
+                self.values=values
+            def getheader(self,key,default=None):
+                return self.values.get(key,default)
+        self.assertEqual(opds_cache.ttl(Headers(**{"Cache-Control":"public, max-age=600","Age":"20"}),300),300)
+        self.assertEqual(opds_cache.ttl(Headers(**{"Cache-Control":"max-age=60","Age":"20"}),300),40)
+        for policy in ("private, max-age=600","no-store, max-age=600","no-cache, max-age=600","must-revalidate, max-age=600","max-age=0","max-age=50, max-age=60",""):
+            self.assertEqual(opds_cache.ttl(Headers(**{"Cache-Control":policy}),300),0)
+        for header in ("Vary","Set-Cookie"):
+            self.assertEqual(opds_cache.ttl(Headers(**{"Cache-Control":"max-age=600",header:"anything"}),300),0)
+        cache=opds_cache.Cache(4,2)
+        cache.put("a",b"aa",10)
+        cache.put("b",b"bb",10)
+        self.assertEqual(cache.get("a"),b"aa")
+        cache.put("c",b"cc",10)
+        self.assertIsNone(cache.get("b"))
+        with patch("server.opds_cache.time.monotonic",return_value=10**12):
+            self.assertIsNone(cache.get("a"))
+        cat={"id":"cache","url":"https://cache.example/opds","search_template":""}
+        raw=b'<feed xmlns="http://www.w3.org/2005/Atom"/>'
+        with patch.object(opds_cache,"FEEDS",opds_cache.Cache(1024,10)), patch.object(opds_net,"response_data",return_value=(raw,60)) as transport:
+            with opds_cache.scope(cat,"root"):
+                self.assertEqual(opds.fetch_feed(cat["url"]),raw)
+                self.assertEqual(opds.fetch_feed(cat["url"]),raw)
+                self.assertEqual(transport.call_count,1)
+            with opds_cache.scope({**cat,"search_template":"different"},"root"):
+                opds.fetch_feed(cat["url"])
+                self.assertEqual(transport.call_count,2)
+            with opds_cache.scope({**cat,"auth_type":"basic","auth_secret":"fixture"},"root"):
+                opds.fetch_feed(cat["url"],{"Authorization":"Basic fixture"})
+                opds.fetch_feed(cat["url"],{"Authorization":"Basic fixture"})
+                self.assertEqual(transport.call_count,4)
+
+    def test_opds_cover_states_and_cache(self):
+        from server import opds, opds_art, opds_cache, opds_net, engine
+        from server.dashboard import DASHBOARD
+        from unittest.mock import patch
+        import io
+        from PIL import Image
+        cat={"id":"cover-cache","url":"https://cover.example/opds","search_template":""}
+        feed=b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><author><name>Author</name></author></entry><entry><title>B</title><link rel="http://opds-spec.org/image" type="image/png" href="https://other.example/cover.png"/></entry><entry><title>C</title><link rel="http://opds-spec.org/image" type="image/png" href="/cover.png"/></entry></feed>'
+        items=opds.browse(cat,"",lambda _:feed)["items"]
+        self.assertEqual([x["cover_status"] for x in items],["missing","unsupported","available"])
+        token=items[2]["cover_token"]
+        with self.assertRaises(engine.ProviderError):
+            opds_art.resolve({**cat,"auth_type":"basic","auth_secret":"changed"},token)
+        data=io.BytesIO()
+        Image.new("RGB",(32,48),"white").save(data,format="PNG")
+        with patch.object(opds_cache,"COVERS",opds_cache.Cache(1024*1024,10)), patch.object(opds_net,"response_data",return_value=(data.getvalue(),60)) as transport:
+            self.assertEqual(opds_art.fetch(cat,token),opds_art.fetch(cat,opds_art.issue(cat,"https://cover.example/cover.png")))
+            self.assertEqual(transport.call_count,1)
+        key=opds_net.acquire("limit.example","cover")
+        try:
+            with self.assertRaisesRegex(engine.ProviderError,"catalog_busy"):
+                opds_net.acquire("limit.example","cover")
+            a=opds_net.acquire("limit.example","metadata")
+            b=opds_net.acquire("limit.example","metadata")
+            try:
+                with self.assertRaisesRegex(engine.ProviderError,"catalog_busy"):
+                    opds_net.acquire("limit.example","metadata")
+            finally:
+                opds_net.release(a)
+                opds_net.release(b)
+        finally:
+            opds_net.release(key)
+        for label in ("Нет обложки","Ошибка загрузки обложки","Загрузка обложки","IntersectionObserver","resetOpdsCovers"):
+            self.assertIn(label,DASHBOARD)
+
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD
         result=DASHBOARD.split("function audioResult(",1)[1].split("function audioActions(",1)[0]

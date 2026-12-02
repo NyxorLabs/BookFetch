@@ -2,6 +2,12 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.4 — OPDS cache and cover states
+
+- Кэш публичных метаданных, OpenSearch и обложек с учётом HTTP Cache-Control.
+- Раздельные состояния отсутствующей, загружаемой и недоступной обложки; последовательная загрузка видимых изображений.
+- Public OPDS metadata, discovery and thumbnail caches with conservative HTTP freshness rules, shared origin limits and explicit cover loading states.
+
 ## 2.0.3 — OPDS reliability
 
 - Ограничение ожидания метаданных OPDS, единый бюджет повторов, обработка Retry-After, диагностика фаз и повтор последнего запроса.

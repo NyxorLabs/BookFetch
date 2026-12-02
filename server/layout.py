@@ -188,6 +188,10 @@ body:has(.workspace){max-width:1480px;margin:0 auto;padding:0 24px}
 .workspace .opds-cover{position:relative;display:grid;place-items:center;width:48px;height:72px;border:1px solid var(--line);border-radius:5px;background:var(--app-field);overflow:hidden;color:var(--app-muted);font-size:23px}
 .workspace .opds-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--app-field)}
 .workspace .opds-info{min-width:0;overflow-wrap:anywhere;align-self:center}
+.workspace .opds-cover-status{display:block;font-size:.75rem;line-height:1.35;margin-top:3px;color:var(--app-muted)}
+.workspace .opds-cover-status[data-state="error"]{color:light-dark(#a33a20,#ffb5a2)}
+.workspace .opds-cover[data-state="error"]{border-color:light-dark(#a33a20,#ffb5a2)}
+.workspace .opds-cover[data-state="loading"]{opacity:.75}
 .workspace .opds-meta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:3px;color:var(--app-muted);font-size:.875rem}
 .workspace button.opds-nav{background:transparent;border:0;color:var(--accent);padding:3px 0;margin:0;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:28px;max-width:100%;font-size:.875rem}
 .workspace button.opds-nav:hover:not(:disabled){text-decoration:underline}

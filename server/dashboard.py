@@ -373,7 +373,7 @@ function renderSettings(openItem=null){
  $('newcatalog').disabled=configRows.length>=20
 }
 $('newcatalog').onclick=()=>{if(configRows.length<20){const item={id:'',name:'',url:'',search_template:''};configRows.push(item);renderSettings(item)}};
-$('savecatalogs').onclick=async()=>{const b=$('savecatalogs');if(searching)return;b.disabled=true;try{const items=configRows.map(c=>({id:c.id.trim(),name:c.name.trim(),url:c.url.trim(),search_template:c.search_template.trim(),auth_type:c.auth_type||'none',auth_user:c.auth_user||'',auth_secret:c.auth_secret||''}));const d=await api('/api/v1/settings/catalogs',{items});configRows=d.items;renderSettings();await refreshCatalogOptions();current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogretry').hidden=true;$('catalogback').disabled=true;$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';$('settingsmsg').textContent='Настройки сохранены';}catch(e){$('settingsmsg').textContent=e.message}finally{b.disabled=false}};
+$('savecatalogs').onclick=async()=>{const b=$('savecatalogs');if(searching)return;b.disabled=true;try{const items=configRows.map(c=>({id:c.id.trim(),name:c.name.trim(),url:c.url.trim(),search_template:c.search_template.trim(),auth_type:c.auth_type||'none',auth_user:c.auth_user||'',auth_secret:c.auth_secret||''}));const d=await api('/api/v1/settings/catalogs',{items});configRows=d.items;renderSettings();await refreshCatalogOptions();current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';$('settingsmsg').textContent='Настройки сохранены';}catch(e){$('settingsmsg').textContent=e.message}finally{b.disabled=false}};
 api('/api/v1/settings/catalogs').then(d=>{configRows=d.items;renderSettings();$('savecatalogs').disabled=false}).catch(e=>$('settingsmsg').textContent=e.message);
 refreshCatalogOptions().catch(e=>$('catalogmsg').textContent=e.message);
 let searching=false, current=null, history=[], failedCatalog=null, catalogShownAt=null;
@@ -382,11 +382,37 @@ function opdsView(mode,save=true){mode=mode==='grid'?'grid':'list';$('books').da
 let savedOpdsView='list';try{savedOpdsView=localStorage.getItem('bookfetch-opds-view')||'list'}catch{}opdsView(savedOpdsView,false);
 $('opds-list').onclick=()=>opdsView('list');$('opds-grid').onclick=()=>opdsView('grid');
 function opdsNavKind(n){if(n.kind==='author'||n.kind==='series')return n.kind;const label=n.label||'';if(/^Все книги автора(?:\s|$)/i.test(label)||label==='Автор')return 'author';if(/^Все книги серии(?:\s|$)/i.test(label)||label==='Серия')return 'series';return ''}
+let opdsCoverQueue=[],opdsCoverActive=false;
+const opdsCoverObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.isIntersecting){opdsCoverObserver.unobserve(entry.target);if(entry.target.opdsLoad)entry.target.opdsLoad()}
+},{rootMargin:'100px'}):null;
+function drainOpdsCovers(){
+ if(opdsCoverActive)return;
+ while(opdsCoverQueue.length){
+  const task=opdsCoverQueue.shift();if(!task.cover.isConnected)continue;
+  opdsCoverActive=true;task.start(()=>{opdsCoverActive=false;drainOpdsCovers()});return;
+ }
+}
+function resetOpdsCovers(){if(opdsCoverObserver)opdsCoverObserver.disconnect();opdsCoverQueue=[]}
 function opdsCard(book,catalogId){
  const box=document.createElement('article');box.className='opds-card';
  const cover=document.createElement('span');cover.className='opds-cover';cover.setAttribute('aria-hidden','true');cover.textContent=book.files.length?'▧':'▤';
- if(book.cover_token){const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove(),{once:true});img.src='/api/v1/catalogs/'+encodeURIComponent(catalogId)+'/cover?token='+encodeURIComponent(book.cover_token);cover.append(img)}
  const info=document.createElement('div');info.className='opds-info';const title=document.createElement('strong');title.textContent=book.title;info.append(title);
+ const status=document.createElement('span');status.className='opds-cover-status';status.setAttribute('role','status');
+ function coverState(state,message){cover.dataset.state=state;status.dataset.state=state;status.textContent=message;cover.title=message;status.hidden=!message}
+ if(book.cover_token){
+  coverState('loading','Загрузка обложки…');
+  cover.opdsLoad=()=>{opdsCoverQueue.push({cover,start:done=>{
+   const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+   let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(ok)coverState('loaded','');else{img.remove();img.removeAttribute('src');coverState('error','Ошибка загрузки обложки')}done()};
+   img.addEventListener('load',()=>finish(true),{once:true});img.addEventListener('error',()=>finish(false),{once:true});
+   const timer=setTimeout(()=>finish(false),15000);cover.append(img);img.src='/api/v1/catalogs/'+encodeURIComponent(catalogId)+'/cover?token='+encodeURIComponent(book.cover_token);
+  }});drainOpdsCovers()};
+  if(opdsCoverObserver)opdsCoverObserver.observe(cover);else setTimeout(cover.opdsLoad,0);
+ }else if(book.cover_status==='unsupported')coverState('error','Обложка недоступна: неподдерживаемая ссылка');
+ else if(book.cover_status==='missing'||book.files.length)coverState('missing','Нет обложки');
+ else status.hidden=true;
+ info.append(status);
  const nav=book.navigation||[];const authors=nav.filter(n=>opdsNavKind(n)==='author');const series=nav.filter(n=>opdsNavKind(n)==='series');const meta=document.createElement('div');meta.className='opds-meta';
  if(authors.length){for(const n of authors)navButton(authors.length===1&&book.authors?book.authors:(n.label||'Автор').replace(/^Все книги автора\s*/i,''),n.token,meta,true)}
  else if(book.authors){const a=document.createElement('span');a.textContent=book.authors;meta.append(a)}
@@ -403,11 +429,11 @@ if(searching)return;searching=true;failedCatalog=null;$('catalogretry').hidden=t
 try{
 const d=await api('/api/v1/catalogs/'+encodeURIComponent(state.id)+'/books?q='+encodeURIComponent(state.q||'')+(state.token?'&page_token='+encodeURIComponent(state.token):''));
 catalogShownAt=new Date();if(mode==='reset')history=[];else if(mode==='push'&&current)history.push(current);else if(mode==='back')history.pop();current=state;
-$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent=d.protocol+' · '+d.items.length+' записей (текущая страница)'+(d.truncated?' · показаны первые 100':'');
+resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent=d.protocol+' · '+d.items.length+' записей (текущая страница)'+(d.truncated?' · показаны первые 100':'');
 for(const book of d.items)$('books').append(opdsCard(book,state.id));
 for(const n of d.pages||[])navButton(n.rel==='next'?'Следующая страница':'Предыдущая страница',n.token,$('catalogpages'));
 }catch(e){failedCatalog={state,mode};$('catalogretry').hidden=false;$('catalogmsg').textContent=e.message+(current&&catalogShownAt?' · сохранена предыдущая выдача ('+catalogShownAt.toLocaleTimeString()+'), не результат текущего запроса':'')}finally{searching=false;$('catalog').disabled=false;$('catalogback').disabled=!history.length}}
 $('catalogretry').onclick=()=>{if(failedCatalog)loadCatalog(failedCatalog.state,failedCatalog.mode)};
 function searchCatalog(q){const id=$('catalog').value;if(!id){$('catalogmsg').textContent='Нет настроенных каталогов';return}loadCatalog({id,q});}
-$('search').onsubmit=e=>{e.preventDefault();searchCatalog($('query').value.trim())};$('browse').onclick=()=>searchCatalog('');$('catalogback').onclick=()=>{if(history.length)loadCatalog(history[history.length-1],'back')};$('catalog').onchange=()=>{if(!searching){current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogretry').hidden=true;$('catalogback').disabled=true;$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';}};
+$('search').onsubmit=e=>{e.preventDefault();searchCatalog($('query').value.trim())};$('browse').onclick=()=>searchCatalog('');$('catalogback').onclick=()=>{if(history.length)loadCatalog(history[history.length-1],'back')};$('catalog').onchange=()=>{if(!searching){current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';}};
 </script>"""

@@ -12,7 +12,7 @@ import time
 import socket
 import ssl
 import http.client
-from server import opds_art, opds_net
+from server import opds_art, opds_net, opds_cache
 from contextlib import closing
 from urllib.parse import urlsplit, urljoin, quote
 from defusedxml import ElementTree
@@ -203,6 +203,18 @@ def navigation(rel, media, href, base, title=None):
         return None
 
 
+def cover_advertised(links):
+    for link in links:
+        if not isinstance(link,dict):
+            continue
+        rel=link.get("rel",[])
+        rel=rel.split() if isinstance(rel,str) else rel
+        if isinstance(rel,list) and any(x in ("http://opds-spec.org/image/thumbnail","http://opds-spec.org/thumbnail","thumbnail",
+                                               "http://opds-spec.org/image","http://opds-spec.org/cover","cover") for x in rel):
+            return True
+    return False
+
+
 def cover_reference(links, base):
     """Prefer a same-origin thumbnail; never follow arbitrary image hosts."""
     candidates=[]
@@ -279,6 +291,10 @@ def parse_feed(data, base):
                     image=cover_reference([{**x,"rel":x.get("rel") or "cover"} for x in images if isinstance(x,dict)],base)
                     if image:
                         item["cover_reference"]=image
+                    elif images:
+                        item["cover_status"]="unsupported"
+                if "cover_reference" not in item:
+                    item.setdefault("cover_status","missing")
                 items.append(item)
             for l in nav[:max(0,MAX_ITEMS-len(items))]:
                 n=navigation(l.get("rel",[]),l.get("type","application/opds+json"),l.get("href"),base)
@@ -296,9 +312,14 @@ def parse_feed(data, base):
             nav=[navigation(l.get("rel",""),l.get("type",""),l.get("href"),base,l.get("title")) for l in e.findall(ATOM+"link")]
             names=[plain(a.findtext(ATOM+"name")) for a in e.findall(ATOM+"author")]
             item={"title":plain(e.findtext(ATOM+"title")) or "Без названия","authors":", ".join(filter(None,names))[:500],"description":plain(e.findtext(ATOM+"summary"),1000),"files":[l for l in links if l],"navigation":[n for n in nav if n]}
-            image=cover_reference([l.attrib for l in e.findall(ATOM+"link")],base)
+            image_links=[l.attrib for l in e.findall(ATOM+"link")]
+            image=cover_reference(image_links,base)
             if image:
                 item["cover_reference"]=image
+            elif cover_advertised(image_links):
+                item["cover_status"]="unsupported"
+            elif item["files"] or item["authors"]:
+                item["cover_status"]="missing"
             items.append(item)
         pages=[navigation(l.get("rel",""),l.get("type","application/atom+xml"),l.get("href"),base) for l in root.findall(ATOM+"link")]
         return {"protocol":"OPDS 1.x","items":items,"pages":[n for n in pages if n and n["rel"]!="section"],"truncated":len(entries)>MAX_ITEMS}
@@ -402,6 +423,9 @@ def browse(catalog, query, fetcher=fetch_feed, token=None):
         original_fetcher=fetcher
         def fetcher(url):
             return original_fetcher(url,auth_headers(catalog,url))
+    def cached_fetch(url,purpose):
+        with opds_cache.scope(catalog,purpose):
+            return fetcher(url)
     url=catalog["url"]
     if token:
         if query:
@@ -411,8 +435,9 @@ def browse(catalog, query, fetcher=fetch_feed, token=None):
         if catalog["search_template"]:
             url=catalog["search_template"].replace("{searchTerms}",quote(query,safe=""))
         else:
-            url=discover_search(catalog,query,fetcher)
-    result=parse_feed(fetcher(url),url)
+            url=discover_search(catalog,query,lambda u:cached_fetch(u,"root" if u==catalog["url"] else "discovery"))
+    # Navigation may point into a search result: use the shorter search TTL.
+    result=parse_feed(cached_fetch(url,"search" if query or token else "root"),url)
     if authenticated(catalog):
         # Credentials and authenticated acquisition remain on the configured origin.
         for item in result["items"]:
@@ -423,6 +448,7 @@ def browse(catalog, query, fetcher=fetch_feed, token=None):
         url=item.pop("cover_reference",None)
         if url:
             item["cover_token"]=opds_art.issue(catalog,url)
+            item["cover_status"]="available"
     for n in result["pages"]+[n for item in result["items"] for n in item["navigation"]]:
         n["token"]=make_token(catalog["id"],n.pop("url"))
     return result

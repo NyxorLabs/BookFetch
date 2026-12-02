@@ -14,7 +14,7 @@ import threading
 import time
 from contextlib import contextmanager
 
-from server import engine
+from server import engine, opds_cache
 
 BUDGET = 25
 MAX_FEED = 2 * 1024 * 1024
@@ -41,9 +41,9 @@ class Error(engine.ProviderError):
 
 
 class Operation:
-    def __init__(self, host):
+    def __init__(self, host, kind="metadata"):
         self.host = host
-        self.deadline = time.monotonic() + BUDGET
+        self.deadline = time.monotonic() + (8 if kind=="cover" else BUDGET)
         self.phase = "admission"
         self.retries = 1
         self.request_id = secrets.token_hex(8)
@@ -95,7 +95,6 @@ def check_pause(host):
 
 
 def acquire(host, kind):
-    check_pause(host)
     with _LOCK:
         key = (host, kind)
         if sum(_ACTIVE.values()) >= 8 or _ACTIVE.get(key, 0) >= (2 if kind == "metadata" else 1):
@@ -111,13 +110,14 @@ def release(key):
             del _ACTIVE[key]
 
 
-def run(host, work):
+def run(host, work, kind="metadata"):
     """Bound the caller even when the OS resolver is stalled. Slots remain held
     until worker exit; a timed-out request cannot start another outbound GET."""
     if _CURRENT.get() is not None:
         return work()
-    op = Operation(host)
-    key = acquire(host, "metadata")
+    op = Operation(host,kind)
+    key = acquire(host,kind)
+    context = contextvars.copy_context()
 
     def worker():
         token = _CURRENT.set(op)
@@ -129,7 +129,7 @@ def run(host, work):
             release(key)
 
     try:
-        future = _POOL.submit(worker)
+        future = _POOL.submit(context.run,worker)
     except BaseException:
         release(key)
         raise
@@ -236,12 +236,12 @@ def connect(host, op):
     raise last
 
 
-def once(url, auth=None):
+def response_data(url, auth=None, *, image=False, cache_cap=0):
     from server import opds
     u = opds.catalog_url(url)
     op = _CURRENT.get()
     if op is None:
-        return run(u.hostname, lambda: once(url, auth))
+        return run(u.hostname, lambda: response_data(url,auth,image=image,cache_cap=cache_cap),"cover" if image else "metadata")
     if u.hostname != op.host:
         raise Error("invalid_catalog_url", "admission")
     check_pause(u.hostname)
@@ -253,7 +253,7 @@ def once(url, auth=None):
         conn.sock = sock
         with phase_socket(sock, op, "headers", 10):
             conn.request("GET", (u.path or "/") + ("?" + u.query if u.query else ""),
-                         headers={"Accept":"application/atom+xml, application/opds+json, application/json, application/opensearchdescription+xml",
+                         headers={"Accept":"image/jpeg,image/png,image/webp,image/gif" if image else "application/atom+xml, application/opds+json, application/json, application/opensearchdescription+xml",
                                   "Accept-Encoding":"identity","User-Agent":"BookFetch-OPDS/1", **(auth or {})})
             response = conn.getresponse()
         with response:
@@ -266,6 +266,10 @@ def once(url, auth=None):
                 raise Error("catalog_http_" + str(response.status), "headers", response.status, delay)
             if response.getheader("Content-Encoding","identity").lower() != "identity":
                 raise Error("catalog_encoding", "body")
+            if image and response.getheader("Content-Type","").split(";")[0].strip().lower() not in ("image/jpeg","image/png","image/webp","image/gif","application/octet-stream"):
+                raise Error("cover_media","body")
+            ttl=opds_cache.ttl(response,cache_cap) if not auth else 0
+            started=time.monotonic()
             data = bytearray()
             while True:
                 # The per-read cap is 5s; the operation deadline is also enforced.
@@ -276,7 +280,7 @@ def once(url, auth=None):
                 data.extend(block)
                 if len(data) > MAX_FEED:
                     raise Error("catalog_size_limit", "body")
-            return bytes(data)
+            return bytes(data),max(0,ttl-math.ceil(time.monotonic()-started))
     except TimeoutError:
         raise Error("catalog_response_timeout" if op.phase == "headers" else "catalog_read_timeout", op.phase) from None
     except ssl.SSLError:
@@ -291,6 +295,27 @@ def once(url, auth=None):
             sock.close()
 
 
+def once(url, auth=None):
+    from server import opds
+    key,cap=opds_cache.feed_key(url,auth)
+    data,ttl=response_data(url,auth,cache_cap=cap)
+    if ttl:
+        try:
+            # Cache only parsed, valid feeds or actual OpenSearch XML.
+            if key[1]=="discovery":
+                root=opds.ElementTree.fromstring(data)
+                valid=root.tag in ("{http://a9.com/-/spec/opensearch/1.1/}OpenSearchDescription",
+                                   "{http://a9.com/-/spec/opensearch/1.0/}OpenSearchDescription")
+            else:
+                opds.parse_feed(data,url)
+                valid=True
+            if valid:
+                opds_cache.FEEDS.put(key,data,ttl)
+        except (engine.ProviderError,ValueError,opds.ElementTree.ParseError):
+            pass
+    return data
+
+
 def fetch(url, headers, attempt):
     from server import opds
     host = opds.catalog_url(url).hostname
@@ -299,6 +324,10 @@ def fetch(url, headers, attempt):
         return run(host, lambda: fetch(url, headers, attempt))
     while True:
         op.remaining()
+        key,_=opds_cache.feed_key(url,headers)
+        cached=opds_cache.FEEDS.get(key)
+        if cached is not None:
+            return cached
         check_pause(host)
         try:
             return attempt(url, headers) if headers else attempt(url)
