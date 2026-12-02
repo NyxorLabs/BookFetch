@@ -49,3 +49,5 @@ Alpha.40.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.40.1` via automatic 
 Beta.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-beta.1` after the existing CI gates and new offline upgrade regression. Catalog 1.0.2 continues to pin alpha.40.1 pending separate validation.
 
 RC.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-rc.1` after the existing CI gates and offline upgrade regression from beta.1. Catalog 1.0.3 pins beta.1. No automatic stable promotion or catalog submission.
+
+Release 2.0.0 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0` following explicit operator continuation after RC.1 acceptance. The existing CI gates and artifact checks are unchanged; offline upgrade regression starts from RC.1. Catalog 1.0.3 continues to pin beta.1 pending the stable image digest. No latest tag, automatic NAS upgrade, source visibility change, or official catalog submission is implied.
