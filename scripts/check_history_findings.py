@@ -11,6 +11,10 @@ REVIEWED = {
     "tests/test_server.py": ("434193652a0d5e074e6f76b264331a4324248167", {1289}),
 }
 
+# Explicit current-to-historical line mapping for the unchanged mocked fixture.
+# Git-mode classification continues to use only the original commit and line.
+CURRENT_RELOCATIONS = {"tests/test_server.py": {1325: 1289}}
+
 
 def historical_line(path, commit, number):
     data = subprocess.check_output(["git", "show", f"{commit}:{path}"])
@@ -41,9 +45,12 @@ def classify(mode, findings, old_line=historical_line, new_line=current_line):
             unexpected += 1
             continue
         entry = REVIEWED.get(path)
-        key = (path, line)
+        relocations = CURRENT_RELOCATIONS.get(path, {}) if mode == "dir" else {}
+        original = relocations.get(line, line)
+        key = (path, original)
         valid = (
-            entry is not None and line in entry[1] and key not in seen
+            entry is not None and original in entry[1] and key not in seen
+            and (mode != "dir" or line not in relocations.values() or line in relocations)
             and item.get("RuleID") == RULE and item.get("EndLine") == line
             and ((mode == "git" and commit == entry[0])
                  or (mode == "dir" and not commit))
@@ -51,7 +58,7 @@ def classify(mode, findings, old_line=historical_line, new_line=current_line):
         seen.add(key)
         if valid and mode == "dir":
             try:
-                valid = new_line(path, line) == old_line(path, entry[0], line)
+                valid = new_line(path, line) == old_line(path, entry[0], original)
             except (OSError, ValueError, IndexError, subprocess.SubprocessError):
                 valid = False
         if valid:

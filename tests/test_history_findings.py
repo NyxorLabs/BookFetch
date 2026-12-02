@@ -26,6 +26,25 @@ class HistoryFindingsTests(unittest.TestCase):
             self.assertEqual(classify("git", [{**self.finding(), **changed}]), (0, 1))
         self.assertEqual(classify("git", [self.finding(), self.finding()]), (1, 1))
 
+    def test_reviewed_fixture_relocation(self):
+        path = "tests/test_server.py"
+        entry = {"File": "/repo/" + path, "RuleID": "generic-api-key",
+                 "StartLine": 1325, "EndLine": 1325, "Commit": ""}
+        def original(p, commit, line):
+            self.assertEqual((p, commit, line), (path, REVIEWED[path][0], 1289))
+            return b"fixture"
+        def current(p, line):
+            self.assertEqual((p, line), (path, 1325))
+            return b"fixture"
+        self.assertEqual(classify("dir", [entry], original, current), (1, 0))
+        self.assertEqual(classify("dir", [entry, entry], original, current), (1, 1))
+        self.assertEqual(classify("dir", [entry], original, lambda *a: b"changed"), (0, 1))
+        stale = {**entry, "StartLine": 1289, "EndLine": 1289}
+        self.assertEqual(classify("dir", [stale], original, current), (0, 1))
+        self.assertEqual(classify("git", [{**entry, "File": path, "Commit": REVIEWED[path][0]}]), (0, 1))
+        historical = {**stale, "File": path, "Commit": REVIEWED[path][0]}
+        self.assertEqual(classify("git", [historical]), (1, 0))
+
     def test_invalid_entries_fail_closed(self):
         self.assertEqual(classify("git", [None, {"File": []}]), (0, 2))
         with self.assertRaises(ValueError):
