@@ -6,9 +6,9 @@ LABEL org.opencontainers.image.title="Nyxor BookFetch" org.opencontainers.image.
       org.opencontainers.image.source="https://github.com/NyxorLabs/BookFetch" \
       org.opencontainers.image.version="2.0.0" \
       org.opencontainers.image.revision=$BOOKFETCH_REVISION
-COPY requirements-server.txt requirements-server.lock .
+COPY requirements-server.txt requirements-server-lock.txt .
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* \
-    && python -m pip install --no-cache-dir -r requirements-server.txt -c requirements-server.lock \
+    && python -m pip install --no-cache-dir -r requirements-server.txt -c requirements-server-lock.txt \
     && python -m pip check \
     && python -m pip uninstall -y pip \
     && python -c "import pathlib, sysconfig, shutil; p=pathlib.Path(sysconfig.get_path('stdlib')) / 'ensurepip'; shutil.rmtree(p) if p.exists() else None" \

@@ -16,7 +16,7 @@ EXACT = {
     ".dockerignore", ".env.example", "Dockerfile", "compose.yaml",
     "LICENSE", "NOTICE.md", "AUTHORS.md", "THIRD_PARTY_LICENSES.md",
     "deploy/truenas.yaml", "requirements-server.txt",
-    "requirements-server-test.txt", "requirements-server.lock", "update.sh",
+    "requirements-server-test.txt", "requirements-server-lock.txt", "update.sh",
     "scripts/update_state.py", "scripts/check_truenas_compose.py",
     "scripts/check_server_boundary.py",
     "tests/test_server.py", "tests/test_update_state.py",

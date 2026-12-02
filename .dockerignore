@@ -5,7 +5,7 @@
 !AUTHORS.md
 !THIRD_PARTY_LICENSES.md
 !requirements-server.txt
-!requirements-server.lock
+!requirements-server-lock.txt
 !server/
 !server/**
 **/__pycache__/

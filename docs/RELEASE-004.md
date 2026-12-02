@@ -1,6 +1,6 @@
 # BookFetch 2.0.0 — stable release notes
 
-First stable application milestone after alpha, beta.1 and RC.1. The source repository remains private. The owner-authorized versioned container image is published; no change to registry or source visibility is included in this documentation milestone.
+First stable application milestone after alpha, beta.1 and RC.1. The source repository was private during preparation and became public on 2026-12-02. The owner-authorized versioned container image is published; no change to registry or source visibility is included in this documentation milestone.
 
 ## Features
 
@@ -50,5 +50,5 @@ The stable image has zero blocking vulnerabilities under the existing CI policy,
 - [x] Create GitHub Release draft for `v2.0.0` using the user-facing release draft; explicitly select the published image source revision.
 - [x] Verify draft target matches published image source; draft ID 466336902, repository private.
 - [x] Review Git history secret audit: run 46898511826, zero unexpected findings after exact false-positive classification.
-- [ ] Owner review of draft before publishing; do not change repository visibility.
+- [x] Owner approved publication and retention of Git history; release published and source repository public on 2026-12-02. See [PUBLIC-001](PUBLIC-001.md) for verified security settings.
 - [ ] Finalize metadata and validate native catalog installation before upstream submission.

@@ -21,3 +21,7 @@ For deployment use the [installation guide](DEPLOY-002.md). Do not use productio
 ## Maintainer records
 
 [Security audits](SEC-002.md) · [Licensing](LICENSING.md) · [Publication](PUBLISH.md) · [TrueNAS preflight](TRUENAS-006.md) · [Development history](DEVELOPMENT-HISTORY.md). These are not end-user guides.
+
+## Runtime dependency pins
+
+`requirements-server.txt` declares direct dependencies and their bounds; `requirements-server-lock.txt` records the exact runtime package versions. Docker installs the direct requirements under those constraints. The test manifest explicitly includes the pinned list so GitHub's Python dependency graph can discover the concrete versions. Keep the two manifests compatible. CI compares the actual image inventory with the pinned list and audits the image and Python dependencies. A manifest-format change alone does not publish an application version.

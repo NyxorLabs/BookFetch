@@ -133,7 +133,7 @@ jobs:
       - name: Generate source provenance inventory
         run: python scripts/provenance.py dependency-review/source-provenance.json
       - name: Verify installed versions against lock
-        run: python scripts/dependency_inventory.py verify-lock dependency-review/runtime.json requirements-server.lock
+        run: python scripts/dependency_inventory.py verify-lock dependency-review/runtime.json requirements-server-lock.txt
       - name: Audit exact runtime Python versions
         run: |
           set -Eeuo pipefail
