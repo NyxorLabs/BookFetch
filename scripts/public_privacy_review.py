@@ -18,6 +18,11 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
+def is_github_noreply(address):
+    value = address.lower()
+    return value == "noreply@github.com" or value.endswith(("@users.noreply.github.com", "@noreply.github.com"))
+
+
 def inventory(terms=()):
     patterns = dict(PATTERNS)
     for i, term in enumerate(terms, 1):
@@ -57,7 +62,7 @@ def inventory(terms=()):
         _, author, committer = row.split("\t")
         addresses = {address for address in (author, committer) if address}
         real_addresses = {address for address in addresses
-                          if not address.lower().endswith(("@users.noreply.github.com", "@noreply.github.com"))}
+                          if not is_github_noreply(address)}
         emails.update(real_addresses)
         non_noreply += bool(real_addresses)
     return {
