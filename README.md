@@ -6,7 +6,7 @@
 
   <h3>Find. Download. Deliver.</h3>
 
-  <a href="docs/RELEASE-004.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-5123f5"></a>
+  <a href="CHANGELOG.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-5123f5"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml"><img alt="Server CI" src="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml/badge.svg"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/pkgs/container/bookfetch"><img alt="Docker GHCR" src="https://img.shields.io/badge/Docker-GHCR-2496ed?logo=docker&logoColor=white"></a>
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
@@ -160,7 +160,7 @@ docker compose exec bookfetch python -m server.admin setup-code
 | [Обновление и резервное копирование](docs/user-guide.md#обновление-и-резервное-копирование) | Безопасное обновление и сохранение данных |
 | [Частые вопросы и ошибки](docs/user-guide.md#решение-проблем) | Причины ошибок и способы их исправить |
 
-[Техническая документация для разработчиков](docs/DEVELOPMENT.md) · [История разработки](docs/DEVELOPMENT-HISTORY.md) · [Примечания к релизу](docs/RELEASE-004.md)
+[Техническая документация для разработчиков](docs/DEVELOPMENT.md) · [История разработки](docs/DEVELOPMENT-HISTORY.md) · [История версий](CHANGELOG.md) · [Примечания к релизу](docs/RELEASE-NOTES-2.0.0.md)
 
 ## Авторы и лицензия
 

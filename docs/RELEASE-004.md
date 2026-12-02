@@ -16,7 +16,7 @@ Use only sources, credentials and content you are authorized to access and copy.
 - Image: `ghcr.io/nyxorlabs/bookfetch:2.0.0`
 - Verified digest: `sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3`
 - [Installation and upgrade guide](DEPLOY-002.md) / [TrueNAS YAML](../deploy/truenas.yaml)
-- [Community catalog candidate 1.0.4](../catalog/ix-dev/community/bookfetch) — not yet an official listing.
+- [Community catalog candidate 1.0.5](../catalog/ix-dev/community/bookfetch) — not yet an official listing.
 
 No automatic migration from the predecessor application. Use separate storage for fresh installs. Back up existing BookFetch data before changing image versions. No latest tag is published.
 
@@ -29,9 +29,12 @@ No automatic migration from the predecessor application. Use separate storage fo
 | [Catalog 1.0.4 CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46808214428) | Passed anonymous pull, render and runtime smoke |
 | [Same-version Server CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46808214429) | Passed, publication skipped |
 | Existing TrueNAS Custom App | Operator reported API 2.0.0 and database ready |
+| [Catalog 1.0.5 CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46809932543) | Passed upstream port and metadata preflight with synthetic icon URL |
+| [DOCS-004 Server CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46852775432) | Passed after screenshot integration |
+| [Standalone installation examples](https://github.com/NyxorLabs/BookFetch/actions/runs/46852775316) | Passed all three published-image scenarios |
 | Native TrueNAS catalog install / upstream approval | Not yet verified |
 
-The published image was built from commit `d0626cbc8be4e6920c8b6f0fa335434b755d3f21`. The catalog candidate is pinned at `7e613f9aae06032effe0ea8cc2fa22e08e859a6d`. These are distinct revisions; catalog-only and documentation commits do not replace the image tag.
+The published image was built from commit `d0626cbc8be4e6920c8b6f0fa335434b755d3f21`. The initial 1.0.4 catalog candidate was pinned at `7e613f9aae06032effe0ea8cc2fa22e08e859a6d`. These are distinct revisions; catalog-only and documentation commits do not replace the image tag.
 
 ## Known limitations and licensing
 
@@ -42,6 +45,8 @@ The stable image has zero blocking vulnerabilities under the existing CI policy,
 - [x] Confirm stable image and digest.
 - [x] Confirm catalog candidate CI.
 - [x] Prepare stable notes and installation guide.
-- [ ] Create GitHub Release draft for `v2.0.0` using these notes; explicitly select reviewed source revision.
+- [x] Verify final documentation and installation examples CI.
+- [x] Prepare [user-facing release draft](RELEASE-NOTES-2.0.0.md) and [changelog](../CHANGELOG.md).
+- [ ] Create GitHub Release draft for `v2.0.0` using the user-facing release draft; explicitly select the published image source revision.
 - [ ] Owner review of draft before publishing; do not change repository visibility.
 - [ ] Finalize metadata and validate native catalog installation before upstream submission.

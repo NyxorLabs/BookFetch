@@ -6,7 +6,7 @@
 
   <h3>Find. Download. Deliver.</h3>
 
-  <a href="docs/RELEASE-004.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-5123f5"></a>
+  <a href="CHANGELOG.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-5123f5"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml"><img alt="Server CI" src="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml/badge.svg"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/pkgs/container/bookfetch"><img alt="Docker GHCR" src="https://img.shields.io/badge/Docker-GHCR-2496ed?logo=docker&logoColor=white"></a>
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
@@ -160,7 +160,7 @@ Mount a dedicated import directory at `/bookorbit-drop`, enable export in the co
 | [Updates and backups](docs/user-guide.en.md#updates-and-backups) | Safe upgrades and data protection |
 | [FAQ and troubleshooting](docs/user-guide.en.md#troubleshooting) | Common errors and how to diagnose them |
 
-[Technical documentation for contributors](docs/DEVELOPMENT.md) · [Development history](docs/DEVELOPMENT-HISTORY.md) · [Release notes](docs/RELEASE-004.md)
+[Technical documentation for contributors](docs/DEVELOPMENT.md) · [Development history](docs/DEVELOPMENT-HISTORY.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-NOTES-2.0.0.md)
 
 ## Authors and licensing
 

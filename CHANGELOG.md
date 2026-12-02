@@ -1,0 +1,27 @@
+# Changelog / История версий
+
+Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
+
+## 2.0.0 — Stable
+
+Первый стабильный выпуск BookFetch.
+
+- Адаптивный веб-интерфейс, светлая и тёмная темы.
+- Поиск по разрешённым источникам, OPDS и прямые HTTPS-ссылки.
+- Очередь загрузок, пауза, возобновление, история и поддерживаемые серии.
+- EPUB, CBZ, M4A, MP3 и M4B; профили загрузок и обработки аудио.
+- Настраиваемое хранилище, экспорт EPUB и аудио, интеграция с BookOrbit.
+- Локальные аккаунты и общая очередь.
+- Установка Docker Compose и TrueNAS Custom App.
+
+First stable BookFetch release.
+
+- Responsive web interface, light and dark themes.
+- Authorized source search, OPDS and direct HTTPS links.
+- Download queue, pause/resume, history and supported series.
+- EPUB, CBZ, M4A, MP3 and M4B; download and audio profiles.
+- Configurable storage, EPUB/audio export and BookOrbit integration.
+- Local accounts and shared queue.
+- Docker Compose and TrueNAS Custom App installation.
+
+[Руководство пользователя](docs/user-guide.md) · [User guide](docs/user-guide.en.md) · [Release notes](docs/RELEASE-NOTES-2.0.0.md)
