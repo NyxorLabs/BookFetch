@@ -8,7 +8,7 @@ Use a new empty data location for the initial installation. The app creates its 
 python -m server.admin setup-code
 ```
 
-Store credentials only in the application, not in catalog values. The default storage is TrueNAS-managed ixVolume. For important data or integration with other apps, select an existing dedicated Host Path and configure writable permissions before installation. The permission helper only initializes managed ixVolume roots; it does not change host path permissions.
+OAuth Client ID, optional Client Secret and optional Callback URL can be configured through the installation form. All default to empty; configure only a client you are permitted to use. The secret field is masked in the form, but values can be visible to administrators in container configuration. Store account access tokens only in the application; do not enter them in the installer or publish credentials. The default storage is TrueNAS-managed ixVolume. For important data or integration with other apps, select an existing dedicated Host Path and configure writable permissions before installation. The permission helper only initializes managed ixVolume roots; it does not change host path permissions.
 
 Do not expose HTTP directly to the internet. Use a trusted network or HTTPS reverse proxy. Export is disabled by default.
 

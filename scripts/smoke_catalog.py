@@ -58,7 +58,7 @@ def main():
     def dc(*args, **kwargs):
         return run(*compose, *args, **kwargs)
 
-    def wait_healthy():
+    def wait_healthy(expected_version="2.0.0-alpha.40.1"):
         port = values["network"]["web_port"]["port_number"]
         url = f"http://127.0.0.1:{port}/api/v1/health"
         for _ in range(90):
@@ -72,7 +72,7 @@ def main():
                     with urllib.request.urlopen(url, timeout=5) as response:
                         health = json.load(response)
                     assert health["status"] == "ok" and health["database"] == "ready"
-                    assert health["version"] == "2.0.0-alpha.37"
+                    assert health["version"] == expected_version
                     return
             time.sleep(2)
         raise TimeoutError("Container did not become healthy")
@@ -95,10 +95,35 @@ def main():
                     "create" if create else "verify", capture=True)
         return int(result.stdout.strip())
 
+    def verify_oauth():
+        configured = values["bookfetch"]
+        enabled = configured["yandex_enabled"]
+        expected = [enabled and bool(configured.get("oauth_client_id")),
+                    enabled and bool(configured.get("oauth_client_id") and configured.get("oauth_callback_url"))]
+        code = ("import json;from server import yandex_oauth;"
+                "print(json.dumps([yandex_oauth.implicit_available(),yandex_oauth.callback_available()]))")
+        result = dc("exec", "-T", "bookfetch", "python", "-c", code, capture=True)
+        assert json.loads(result.stdout) == expected, "OAuth readiness mismatch"
+
     try:
-        dc("up", "-d")
-        wait_healthy()
-        first = verify_access(True)
+        # Seed the default managed-storage scenario with the previously published
+        # image, then perform a real version change using the same mounts.
+        if compose_path.stem == "basic-values":
+            previous = compose_path.with_suffix(".previous.yaml")
+            previous.write_text(yaml.safe_dump({"services": {"bookfetch": {
+                "image": "ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.37@sha256:dd1e96f2c92178159e6568da8f32ccbccd2d191077070642565c131d4d5ffdf1"}}}), encoding="utf-8")
+            dc("-f", str(previous), "up", "-d")
+            wait_healthy("2.0.0-alpha.37")
+            first = verify_access(True)
+            dc("up", "-d", "--force-recreate", "--no-deps", "bookfetch")
+            wait_healthy()
+            assert verify_access(False) == first, "Database inode changed across upgrade"
+            print("PASS catalog upgrade alpha.37 -> alpha.40.1; database and files persisted")
+        else:
+            dc("up", "-d")
+            wait_healthy()
+            first = verify_access(True)
+        verify_oauth()
         for key, path in fixtures.items():
             assert metadata(path)[:3] == (uid, gid, 0o770), f"Wrong root permissions: {key}"
         for path, before in external.items():
@@ -106,6 +131,7 @@ def main():
         dc("up", "-d", "--force-recreate", "--no-deps", "bookfetch")
         wait_healthy()
         assert verify_access(False) == first, "Database inode changed across recreation"
+        verify_oauth()
         for path, before in external.items():
             assert metadata(path) == before, f"External metadata changed: {path}"
         print(f"PASS {project}: published image healthy; database and files persisted; external permissions preserved")

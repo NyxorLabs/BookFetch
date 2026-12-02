@@ -30,7 +30,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           export DOCKER_CONFIG="$(mktemp -d)"
-          docker pull ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.37@sha256:dd1e96f2c92178159e6568da8f32ccbccd2d191077070642565c131d4d5ffdf1
+          docker pull ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.40.1@sha256:430aa1bf03c3a965b1ce27e82c057ae6971f5dd3224c52e5cee094fc0a971a4f
       - name: Prepare pinned upstream catalog renderer
         run: |
           set -Eeuo pipefail

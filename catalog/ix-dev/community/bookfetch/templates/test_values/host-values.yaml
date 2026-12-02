@@ -5,6 +5,9 @@ resources:
     memory: 4096
 bookfetch:
   yandex_enabled: true
+  oauth_client_id: synthetic-callback-client
+  oauth_client_secret: synthetic-secret-not-a-real-credential
+  oauth_callback_url: https://bookfetch.example.org/oauth/yandex/callback
   export_enabled: false
   secure_cookie: false
 run_as:

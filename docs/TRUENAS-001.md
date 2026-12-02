@@ -21,3 +21,7 @@ The catalog workflow now renders all three scenarios, validates their configurat
 ## alpha.38.2 — live acceptance
 
 Both CI workflows for package 1.0.1 passed, including all three rendered deployments. Follow [TRUENAS-003](TRUENAS-003.md) for a supported guided Custom App installation with native ixVolumes. Live verification remains pending; no new image or package revision is needed for this procedure.
+
+## Current catalog candidate (TRUENAS-004)
+
+Package 1.0.2 updates the application image to alpha.40.1 by exact published digest and exposes optional OAuth fields. See [TRUENAS-004](TRUENAS-004.md). Earlier sections are historical.

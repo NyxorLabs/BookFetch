@@ -85,3 +85,5 @@ Alpha.39.3: match the observed provider-selected manual callback path and query 
 Alpha.40 (UI-001): shared desktop header with account menu and theme selector, responsive bottom navigation on mobile, revised download/search card surfaces, status counters and settings navigation, and unified OAuth dialog styling. Existing APIs, data schema, authorization and download logic are unchanged. See [UI-001](docs/UI-001.md).
 
 Alpha.40.1 (UI-002): compact source status, separate search/link blocks, collapsed search explanation, lower queue counters and independent job cards on mobile, clearer sub-0.1% size change labels. Existing actions, permission confirmation, themes, navigation and data are unchanged. See [UI-002](docs/UI-002.md).
+
+TRUENAS-004 (milestone alpha.41): catalog package 1.0.2 pins the published alpha.40.1 image and exposes optional OAuth configuration, with default empty values. CI exercises default ixVolume, mixed and Host Path layouts and an upgrade from the earlier published image. See [TRUENAS-004](docs/TRUENAS-004.md). No new application image is built for the catalog version bump.

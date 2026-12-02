@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import yaml
 
-IMAGE = "ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.37@sha256:dd1e96f2c92178159e6568da8f32ccbccd2d191077070642565c131d4d5ffdf1"
+IMAGE = "ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.40.1@sha256:430aa1bf03c3a965b1ce27e82c057ae6971f5dd3224c52e5cee094fc0a971a4f"
 DEST = {"data": "/data", "storage": "/storage", "export": "/bookorbit-drop"}
 
 
@@ -48,7 +48,14 @@ def check(config, values):
         assert set(services) == {"bookfetch"}
     assert app["environment"]["BOOKFETCH_EXPORT_ENABLED"] == ("1" if values["bookfetch"]["export_enabled"] else "0")
     assert app["environment"]["BOOKFETCH_SECURE_COOKIE"] == "0"
-    assert app["environment"]["BOOKFETCH_YANDEX_ENABLED"] == "1"
+    assert app["environment"]["BOOKFETCH_YANDEX_ENABLED"] == ("1" if values["bookfetch"]["yandex_enabled"] else "0")
+    for key, env in (("oauth_client_id", "BOOKFETCH_OAUTH_CLIENT_ID"),
+                     ("oauth_client_secret", "BOOKFETCH_OAUTH_CLIENT_SECRET"),
+                     ("oauth_callback_url", "BOOKFETCH_OAUTH_CALLBACK_URL")):
+        expected = values["bookfetch"].get(key, "") if values["bookfetch"]["yandex_enabled"] else ""
+        assert app["environment"][env] == expected, f"Unexpected OAuth configuration: {env}"
+    if managed:
+        assert not any(key.startswith("BOOKFETCH_OAUTH_") for key in services["permissions"].get("environment", {}))
     assert any(p["name"] == "Web UI" and int(p["port"]) == values["network"]["web_port"]["port_number"] for p in config["x-portals"])
     print("Rendered catalog invariants passed.")
 

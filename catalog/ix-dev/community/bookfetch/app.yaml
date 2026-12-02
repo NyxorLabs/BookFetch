@@ -1,6 +1,6 @@
 annotations:
   min_scale_version: 25.10.0
-app_version: "2.0.0-alpha.37"
+app_version: "2.0.0-alpha.40.1"
 capabilities: []
 categories:
   - media
@@ -32,5 +32,5 @@ sources:
   - https://ghcr.io/nyxorlabs/bookfetch
 title: BookFetch
 train: community
-version: 1.0.1
+version: 1.0.2
 risks: []

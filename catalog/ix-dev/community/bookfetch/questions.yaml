@@ -32,6 +32,28 @@ questions:
           schema:
             type: boolean
             default: true
+        - variable: oauth_client_id
+          label: OAuth Client ID (optional)
+          description: Use a registered client that you are permitted to use. Leave empty to disable OAuth sign-in.
+          schema:
+            type: string
+            default: ""
+            show_if: [["yandex_enabled", "=", true]]
+        - variable: oauth_client_secret
+          label: OAuth Client Secret (optional)
+          description: Required only for authorization modes and clients that need a secret. Manual browser sign-in does not require it.
+          schema:
+            type: string
+            default: ""
+            private: true
+            show_if: [["yandex_enabled", "=", true]]
+        - variable: oauth_callback_url
+          label: OAuth Callback URL (optional)
+          description: Register the exact BookFetch callback URL with the provider before enabling automatic sign-in. Leave empty for manual sign-in.
+          schema:
+            type: string
+            default: ""
+            show_if: [["yandex_enabled", "=", true]]
         - variable: export_enabled
           label: Enable export
           description: Enable only after configuring the destination and permissions.
