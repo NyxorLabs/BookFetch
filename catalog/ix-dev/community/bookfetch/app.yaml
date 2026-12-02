@@ -4,6 +4,7 @@ app_version: "2.0.0"
 capabilities: []
 categories:
   - media
+changelog_url: https://github.com/NyxorLabs/BookFetch/blob/main/docs/RELEASE-004.md
 date_added: "2026-12-01"
 description: Self-hosted book download organizer and export server for authorized content.
 home: https://github.com/NyxorLabs/BookFetch
@@ -32,5 +33,5 @@ sources:
   - https://ghcr.io/nyxorlabs/bookfetch
 title: BookFetch
 train: community
-version: 1.0.4
+version: 1.0.5
 risks: []

@@ -105,3 +105,5 @@ Release 2.0.0: stable application version following successful RC.1 CI and opera
 TRUENAS-005: catalog candidate 1.0.4 pins the published stable 2.0.0 image by digest. The stable Server CI and publication succeeded, and the operator reported API 2.0.0 with database ready on the existing TrueNAS Custom App. See [TRUENAS-005](docs/TRUENAS-005.md) for catalog validation scope and outstanding submission requirements.
 
 RELEASE-004: stable release notes and refreshed installation guidance; catalog 1.0.4 CI passed. See [RELEASE-004](docs/RELEASE-004.md). A GitHub Release draft is a separate maintainer action; no new application version or registry publication is triggered by these notes.
+
+TRUENAS-006: catalog candidate 1.0.5 prepares upstream metadata and port validation, with the original BookFetch logo mark as a square submission asset. See [TRUENAS-006](docs/TRUENAS-006.md). No runtime change or official catalog submission.

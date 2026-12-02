@@ -111,10 +111,11 @@ questions:
                       description: None
               - variable: port_number
                 label: Port Number
+                description: Host port for the web interface. Select an unused port.
                 schema:
                   type: int
                   default: 8788
-                  min: 1024
+                  min: 1
                   max: 65535
                   required: true
               - variable: host_ips
