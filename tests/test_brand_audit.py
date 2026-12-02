@@ -1,8 +1,10 @@
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from scripts.check_brand import audit, MANIFEST
+from scripts.check_brand import audit, MANIFEST, SCREENSHOTS
 
 
 class BrandAuditTests(unittest.TestCase):
@@ -57,6 +59,32 @@ class BrandAuditTests(unittest.TestCase):
         (self.root / "link").symlink_to(self.root / self.name)
         with self.assertRaises(ValueError):
             audit(self.root, ["link"], {})
+
+
+    def test_only_exact_reviewed_screenshot_is_allowed(self):
+        name = "docs/screenshots/example.png"
+        path = self.root / name
+        path.parent.mkdir(parents=True)
+        content = b"\x89PNG\r\n\x1a\n" + b"fixture"
+        path.write_bytes(content)
+        digest = hashlib.sha1(f"blob {len(content)}\0".encode("ascii") + content).hexdigest()
+        with patch.dict(SCREENSHOTS, {name: digest}, clear=True):
+            self.assertEqual(audit(self.root, [name], {}), ([], 0))
+            path.write_bytes(content + b"changed")
+            with self.assertRaises(ValueError):
+                audit(self.root, [name], {})
+        with self.assertRaises(UnicodeError):
+            audit(self.root, [name], {})
+
+    def test_screenshot_symlink_is_rejected(self):
+        name = "docs/screenshots/example.png"
+        self.write("target", "fixture")
+        path = self.root / name
+        path.parent.mkdir(parents=True)
+        path.symlink_to(self.root / "target")
+        with patch.dict(SCREENSHOTS, {name: "0" * 40}, clear=True):
+            with self.assertRaises(ValueError):
+                audit(self.root, [name], {})
 
 
 if __name__ == "__main__":

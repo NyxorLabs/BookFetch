@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
 
   <p><a href="README.md">Русский</a> · <b>English</b></p>
-  <p><a href="#installation">Installation</a> · <a href="#features">Features</a> · <a href="#environment-variables">Environment</a> · <a href="#documentation">Documentation</a></p>
+  <p><a href="#installation">Installation</a> · <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="#environment-variables">Environment</a> · <a href="#documentation">Documentation</a></p>
 </div>
 
 ## About BookFetch
@@ -31,6 +31,18 @@
 | 🔗 **BookOrbit** | Optional handoff to an import directory. |
 | 👥 **Accounts** | Local administrator and reader accounts. |
 | 🌗 **Web UI** | Responsive navigation and light/dark themes. |
+
+## Screenshots
+
+![BookFetch desktop — adding books](docs/screenshots/desktop-add-books.png)
+
+<p align="center">
+  <img src="docs/screenshots/mobile-add-books.png" alt="Add books — mobile view" width="230">
+  <img src="docs/screenshots/mobile-downloads.png" alt="Downloads — mobile view" width="230">
+  <img src="docs/screenshots/mobile-system.png" alt="System status — mobile view" width="230">
+</p>
+
+Actual 2.0.0 interface, shown in Russian. Mobile views were captured using browser viewport emulation. [All 13 screenshots](docs/screenshots/README.md).
 
 ## Installation
 

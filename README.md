@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
 
   <p><b>Русский</b> · <a href="README.en.md">English</a></p>
-  <p><a href="#установка">Установка</a> · <a href="#возможности">Возможности</a> · <a href="#переменные-окружения">Environment</a> · <a href="#документация">Документация</a></p>
+  <p><a href="#установка">Установка</a> · <a href="#возможности">Возможности</a> · <a href="#скриншоты">Скриншоты</a> · <a href="#переменные-окружения">Environment</a> · <a href="#документация">Документация</a></p>
 </div>
 
 ## Что такое BookFetch?
@@ -31,6 +31,18 @@
 | 🔗 **BookOrbit** | Передача готовых файлов в каталог импорта без ручного копирования. |
 | 👥 **Пользователи** | Локальные учётные записи администратора и читателей. |
 | 🌗 **Интерфейс** | Светлая и тёмная темы, адаптивная навигация. |
+
+## Скриншоты
+
+![BookFetch — добавление книг на компьютере](docs/screenshots/desktop-add-books.png)
+
+<p align="center">
+  <img src="docs/screenshots/mobile-add-books.png" alt="Добавление книг — мобильный вид" width="230">
+  <img src="docs/screenshots/mobile-downloads.png" alt="Загрузки — мобильный вид" width="230">
+  <img src="docs/screenshots/mobile-system.png" alt="Состояние приложения — мобильный вид" width="230">
+</p>
+
+Реальный интерфейс версии 2.0.0. Мобильный вид снят в режиме эмуляции браузера. [Все 13 скриншотов](docs/screenshots/README.md).
 
 ## Установка
 

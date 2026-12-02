@@ -19,7 +19,10 @@ Choose a [standalone Compose example](../deploy/examples/README.md) for a standa
 3. Open the web UI (default host port 8788), enter the one-time setup code and choose an administrator password. The code expires after 15 minutes. Keep it private.
 4. Sign in as `admin`. Configure storage and then authorized sources.
 
-Use the account menu's Users page (Пользователи) to create separate reader accounts instead of sharing the administrator password. The interface uses Russian labels in the current release.
+Open Users (Пользователи) in the navigation to create separate reader accounts instead of sharing the administrator password. Accounts share the queue, files, sources and settings; they are not isolated libraries. Only the administrator manages users. Passwords must contain 6–128 characters, an uppercase and lowercase Latin letter, a digit and a special character from `!@#$%^&*-_`. Prefer a longer unique password. The current interface uses Russian labels.
+
+![User management](screenshots/desktop-users.png)
+
 
 ## Configuration
 
@@ -56,6 +59,9 @@ After the catalog list is initialized, edit it in Settings → OPDS instead of c
 
 Open Settings → Storage (Настройки → Хранение) and select directories for temporary files, EPUB, audio and CBZ. The default for all four roles is `/data/results`. Mounting `/storage` does not automatically move downloads there. Save your changes; existing completed files are not moved automatically. Choose paths inside the container, not NAS host paths. Additional explicit mounts can be selected in the UI. Keep export separate from working and output directories.
 
+![Example storage configuration](screenshots/desktop-storage.png)
+
+
 ### Network and HTTPS
 
 The standalone Compose example binds to 127.0.0.1. For access from other devices, bind to a trusted LAN address or use an HTTPS reverse proxy. Never expose plain HTTP directly to the internet. Set `BOOKFETCH_SECURE_COOKIE: "1"` only when accessing via HTTPS; this does not enable TLS itself. Leave it at `"0"` for HTTP.
@@ -64,15 +70,36 @@ The standalone Compose example binds to 127.0.0.1. For access from other devices
 
 **OPDS:** in Settings → OPDS, add a unique ID, display name and HTTPS catalog URL. OPDS 1 and 2, anonymous access, Basic, Bearer and API Key authentication are supported. If the provider offers search, use its OpenSearch description or a search template containing `{searchTerms}`. Save, test the connection and select the catalog on the add-books page. Use authorized publicly routable HTTPS endpoints on port 443; private/local addresses and redirects may not be supported. Do not disable network security checks.
 
+![Adding an OPDS catalog](screenshots/desktop-opds.png)
+
+
 **Yandex Books:** enable the source, configure a registered OAuth client you are permitted to use, then open Settings → Yandex Books (Яндекс Книги). Follow the on-screen authorization instructions. Client Secret and Callback URL are needed only for flows that require them; leave them empty for manual browser sign-in. Never share tokens or complete authorization URLs. Content availability depends on provider permissions.
 
+![Account settings](screenshots/desktop-account.png)
+
+
 **Direct link:** add an authorized HTTPS URL for an EPUB or CBZ file on the add-books page. URLs must satisfy the application's network restrictions.
+
+![Adding a direct link](screenshots/desktop-direct-link.png)
+
 
 ## Downloads and profiles
 
 Find a book, select the format and add it to the queue. Supported series can be added in batches. The Downloads page (Загрузки) shows progress and actions to pause, resume, cancel, retry and retrieve completed files. Resume depends on the retained cache and source availability.
 
+![Book discovery](screenshots/desktop-add-books.png)
+
+
+![Queue and completed jobs](screenshots/desktop-downloads.png)
+
+
 Settings → Profiles (Профили) contains EPUB/CBZ presets and audio profiles for M4A, MP3 and M4B. Choose original quality and no forced bitrate if conversion is unnecessary. Fixed bitrate and VBR are mutually exclusive. Transcoding cannot improve source quality. Settings → Audio limits (Ограничения аудио) controls sizes, reserved free space, processing time and workers. Increase concurrency gradually.
+
+![Download profiles](screenshots/desktop-profiles.png)
+
+
+![Example audio limits](screenshots/desktop-audio-limits.png)
+
 
 ## BookOrbit and export
 
@@ -82,6 +109,21 @@ Settings → Profiles (Профили) contains EPUB/CBZ presets and audio profi
 4. Use the export action on a completed job, then follow BookOrbit's import or library-scan workflow.
 
 EPUB export copies the file. Audio export supports completed audio jobs; CBZ export is not supported. Existing destination files are not overwritten automatically. Keep export separate from download directories.
+
+![Example export settings](screenshots/desktop-export.png)
+
+
+## Mobile interface
+
+The navigation moves to the bottom on narrow displays. Use the same browser address on your phone over a trusted network or HTTPS. The following views were captured with browser mobile emulation.
+
+<p align="center">
+  <img src="screenshots/mobile-add-books.png" alt="Add books" width="230">
+  <img src="screenshots/mobile-downloads.png" alt="Downloads" width="230">
+  <img src="screenshots/mobile-system.png" alt="System status" width="230">
+</p>
+
+[Full screenshot gallery](screenshots/README.md).
 
 ## Updates and backups
 
