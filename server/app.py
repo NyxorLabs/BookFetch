@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -191,7 +191,6 @@ body:has(.workspace)>section{padding:0;border:0}
 .workspace .status[data-state="running"]{color:var(--accent)}
 .workspace #msg:empty,.workspace #bulkmsg:empty{display:none}
 .workspace #msg{padding:10px;background:var(--muted);border-radius:8px}
-.workspace #query{width:min(100%,420px)}
 .workspace strong,.workspace small{overflow-wrap:anywhere}
 @media(max-width:740px){body:has(.workspace){margin:12px auto;padding:0 12px}.workspace .layout{display:block}.workspace nav{position:static;display:flex;flex-wrap:wrap;margin-bottom:12px}.workspace nav button{flex:1 1 100px;text-align:center}.workspace section,.workspace .panel{padding:12px}.workspace #jobs img{max-width:80px!important}}
 
@@ -299,7 +298,7 @@ body:has(.workspace)>small{font-size:12px}
 .login-password{display:flex;gap:8px;align-items:center}.login-password input{flex:1;min-width:0;font-size:16px}.login-password button{margin:0;min-height:44px;flex:none}
 """ + UI_CSS + """</style>
 <script>""" + UI_JS + """</script>
-</head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>2.0.0</small><section>""" + body + "</section></body></html>")
+</head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>""" + VERSION + """</small><section>""" + body + "</section></body></html>")
 
 
 def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) -> FastAPI:

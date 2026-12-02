@@ -2736,6 +2736,46 @@ class ServerTests(unittest.TestCase):
         self.assertIn("scroll-margin-bottom:calc(88px + env(safe-area-inset-bottom,0px))",UI_CSS)
 
 
+    def test_opds_search_uses_shared_responsive_input_row(self):
+        from server.dashboard import DASHBOARD
+        from server.layout import UI_CSS
+        from html.parser import HTMLParser
+
+        class SearchForm(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.active = False
+                self.row = False
+                self.controls = []
+
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == "form" and attrs.get("id") == "search":
+                    self.active = True
+                if not self.active:
+                    return
+                if tag == "div" and attrs.get("class") == "inputrow":
+                    self.row = True
+                if tag in ("input", "button"):
+                    self.controls.append((tag, attrs.get("id"), attrs.get("type"), self.row))
+
+            def handle_endtag(self, tag):
+                if self.active and tag == "div":
+                    self.row = False
+                if tag == "form":
+                    self.active = False
+
+        parser = SearchForm()
+        parser.feed(DASHBOARD.split("<script>", 1)[0])
+        self.assertEqual(parser.controls, [
+            ("input", "query", None, True),
+            ("button", None, "submit", True),
+            ("button", "browse", "button", True),
+        ])
+        self.assertIn(".workspace #search .inputrow{gap:12px}", UI_CSS)
+        self.assertIn(".workspace .inputrow input{flex-basis:100%}", UI_CSS)
+        self.assertIn(".workspace .inputrow button{flex:1 1 130px;width:auto;min-height:44px}", UI_CSS)
+
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD
         result=DASHBOARD.split("function audioResult(",1)[1].split("function audioActions(",1)[0]

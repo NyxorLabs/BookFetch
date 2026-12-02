@@ -2,6 +2,11 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.1 — OPDS UI fix
+
+- Исправлено примыкание поля поиска OPDS к кнопке «Найти»: общий адаптивный ряд, отступы между элементами и место для обводки фокуса.
+- Fixed OPDS search input/button spacing and responsive wrapping using the shared form row. No API, database or download behavior changes.
+
 ## 2.0.0 — Stable
 
 Первый стабильный выпуск BookFetch.

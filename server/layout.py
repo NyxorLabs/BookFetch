@@ -177,6 +177,7 @@ body:has(.workspace){max-width:1480px;margin:0 auto;padding:0 24px}
 .workspace .step{margin:18px 0 10px;padding-top:14px}
 .workspace .inputrow,.workspace .submitrow{gap:8px}
 .workspace .inputrow button,.workspace .submitrow button{margin:0}
+.workspace #search .inputrow{gap:12px}
 .workspace input:not([type=checkbox]):not([type=radio]),.workspace select,
 body:not(:has(.workspace)) input:not([type=checkbox]):not([type=radio]){
  background:var(--app-field);color:var(--app-text);border-color:var(--app-control-line);
