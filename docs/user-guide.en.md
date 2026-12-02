@@ -10,6 +10,8 @@ BookFetch manages authorized ebook, audiobook and comic downloads on your own se
 
 **TrueNAS SCALE 25.10+:** create three fresh dedicated datasets for data, storage and export. In Apps → Discover → Install via YAML, paste the [template](../deploy/truenas.yaml). Change the host paths and port as needed. Grant UID 568 and GID 3000 appropriate write and traverse access through Permissions/ACL. Never recursively change an existing library's permissions. Save the app. The official catalog package is not published yet.
 
+Choose a [standalone Compose example](../deploy/examples/README.md) for a standard installation, OPDS-only use or BookOrbit export.
+
 ## First launch
 
 1. Confirm the container is running (`docker compose ps` for Compose).

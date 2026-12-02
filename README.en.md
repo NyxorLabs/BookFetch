@@ -83,6 +83,16 @@ docker compose exec bookfetch python -m server.admin setup-code
 
 Open **http://localhost:8788** on the server and create the administrator. To access it from another device, bind to a trusted LAN address instead of 127.0.0.1 or use an HTTPS reverse proxy. Do not expose plain HTTP directly to the internet.
 
+### Ready-to-use configurations
+
+| Scenario | Compose file |
+| --- | --- |
+| Standard installation | [standard.yaml](deploy/examples/standard.yaml) |
+| OPDS only / direct links | [opds.yaml](deploy/examples/opds.yaml) |
+| BookOrbit export | [bookorbit.yaml](deploy/examples/bookorbit.yaml) |
+
+Save one file as `compose.yaml` in a fresh installation directory. See the [examples guide](deploy/examples/README.md) for directory permissions and startup commands. No source checkout is required.
+
 ### TrueNAS SCALE
 
 In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/user-guide.en.md#installation).

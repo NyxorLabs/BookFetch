@@ -83,6 +83,16 @@ docker compose exec bookfetch python -m server.admin setup-code
 
 Откройте **http://localhost:8788** на сервере и создайте администратора. Для доступа с других устройств используйте адрес доверенной локальной сети вместо 127.0.0.1 в привязке порта либо HTTPS reverse proxy. Не открывайте HTTP напрямую в Интернет.
 
+### Готовые конфигурации
+
+| Сценарий | Файл Compose |
+| --- | --- |
+| Обычная установка | [standard.yaml](deploy/examples/standard.yaml) |
+| OPDS и прямые ссылки | [opds.yaml](deploy/examples/opds.yaml) |
+| Экспорт в BookOrbit | [bookorbit.yaml](deploy/examples/bookorbit.yaml) |
+
+Сохраните один из файлов как `compose.yaml` в отдельном новом каталоге. [Инструкция к примерам](deploy/examples/README.md#русский) содержит требования к правам и команды запуска. Клонировать исходный код не требуется.
+
 ### TrueNAS SCALE
 
 В **Apps → Discover → Install via YAML** создайте приложение `bookfetch` и вставьте [готовый YAML](deploy/truenas.yaml). Предварительно создайте отдельные датасеты, укажите собственные пути и выдайте контейнеру права записи. Подробности — в [руководстве пользователя](docs/user-guide.md).
