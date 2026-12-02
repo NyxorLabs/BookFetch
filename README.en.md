@@ -111,6 +111,8 @@ In **Apps → Discover → Install via YAML**, create an app named `bookfetch` u
 
 The TrueNAS Community package is under preparation and is not an official store listing yet.
 
+For Docker Compose and Portainer, `ghcr.io/nyxorlabs/bookfetch:latest` tracks the latest successfully published stable image. Use a versioned tag for reproducible deployments. Alpha, beta and RC releases never update `latest`. The TrueNAS catalog candidate remains version- and digest-pinned.
+
 ### Updates
 
 Stop the application and make a consistent backup of its data and configuration before changing image versions. Preserve storage mappings and runtime identity. See the [upgrade guide](docs/user-guide.en.md#updates-and-backups). Automatic migration from the predecessor app is not supported.
@@ -168,4 +170,4 @@ Maintained by **NyxorLabs**. Thanks to the authors of predecessor projects and t
 
 The intended license for rights-cleared first-party code is [PolyForm Noncommercial 1.0.0](LICENSE). Third-party licenses remain unchanged. See [NOTICE](NOTICE.md), [third-party notices](THIRD_PARTY_LICENSES.md) and [licensing review](docs/LICENSING.md).
 
-The source repository is currently private; the 2.0.0 image is published. Outstanding rights and residual security risks are documented in the release notes. BookFetch is not affiliated with Yandex or Bookmate. Use only sources and content you are authorized to access and copy.
+The source repository, stable release and 2.0.0 image are public. Outstanding rights and residual security risks are documented in the release notes. BookFetch is not affiliated with Yandex or Bookmate. Use only sources and content you are authorized to access and copy.

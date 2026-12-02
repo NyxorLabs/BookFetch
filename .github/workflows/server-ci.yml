@@ -35,7 +35,9 @@ jobs:
         with:
           python-version: '3.13'
       - name: Test release version detection
-        run: python -m unittest discover -s tests -p test_release_version.py -v
+        run: |
+          python -m unittest discover -s tests -p test_release_version.py -v
+          python -m unittest discover -s tests -p test_promote_stable.py -v
       - name: Detect new version on main
         id: release_version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -198,7 +200,13 @@ jobs:
     permissions:
       contents: read
       packages: write
+    concurrency:
+      group: bookfetch-registry-publication
+      cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Retrieve tested image
         uses: actions/download-artifact@v4
         with:
@@ -242,6 +250,16 @@ jobs:
           fi
           docker image inspect "$image" --format '{{json .RepoDigests}}' | tee review/published-digests.json
           printf '%s\n' "$image" > review/published-tag.txt
+      - name: Promote published stable image to latest
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          image=$(cat review/published-tag.txt)
+          version=${image##*:}
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          python3 scripts/promote_stable.py "$version" "$GITHUB_SHA" --expected-id "$(cat review/image-id.txt)"
       - name: Retain publication receipt
         uses: actions/upload-artifact@v4
         with:

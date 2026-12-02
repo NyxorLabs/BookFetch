@@ -127,6 +127,8 @@ The navigation moves to the bottom on narrow displays. Use the same browser addr
 
 ## Updates and backups
 
+In Docker Compose or Portainer you can select the `latest` image tag to retrieve the latest stable version on the next manual pull. The tag itself does not restart containers or update data automatically. Retain the previous explicit version and a backup for controlled rollback. The TrueNAS catalog uses a specific version.
+
 Before updating, stop the app and back up the entire `/data` directory, including SQLite companion files, configuration and working/output files in other mounts. Restrict access to backups because they may contain credentials. For Compose, change the image tag, run `docker compose pull` and `docker compose up -d --no-build`. For TrueNAS, edit only the image tag, save and start. Check login, sources, history and files afterward.
 
 Do not use `docker compose down -v`. Do not run an older image against a potentially migrated database without a compatible backup. If recovery is needed, stop the container, preserve the current state separately, and restore a matching image, configuration and backup. Automatic migration from the predecessor app is not supported.

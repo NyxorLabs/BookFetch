@@ -18,7 +18,7 @@ Use only sources, credentials and content you are authorized to access and copy.
 - [Installation and upgrade guide](DEPLOY-002.md) / [TrueNAS YAML](../deploy/truenas.yaml)
 - [Community catalog candidate 1.0.6](../catalog/ix-dev/community/bookfetch) — not yet an official listing.
 
-No automatic migration from the predecessor application. Use separate storage for fresh installs. Back up existing BookFetch data before changing image versions. No latest tag is published.
+No automatic migration from the predecessor application. Use separate storage for fresh installs. Back up existing BookFetch data before changing image versions. At the initial release no latest tag was published; RELEASE-006 adds a separate stable-only alias without changing the versioned image. See [PUBLISH](PUBLISH.md).
 
 ## Evidence
 

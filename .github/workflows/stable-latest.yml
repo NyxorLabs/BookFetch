@@ -1,0 +1,34 @@
+name: Initialize stable latest tag
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/stable-latest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  promote:
+    if: github.repository == 'NyxorLabs/BookFetch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: bookfetch-registry-publication
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test promotion policy
+        run: python3 -m unittest discover -s tests -p test_promote_stable.py -v
+      - name: Alias verified stable 2.0.0 image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          python3 scripts/promote_stable.py 2.0.0 d0626cbc8be4e6920c8b6f0fa335434b755d3f21 \
+            --expected-digest sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3
