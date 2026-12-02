@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
 
   <p><a href="README.md">Русский</a> · <b>English</b></p>
-  <p><a href="#installation">Installation</a> · <a href="#features">Features</a> · <a href="#documentation">Documentation</a></p>
+  <p><a href="#installation">Installation</a> · <a href="#features">Features</a> · <a href="#environment-variables">Environment</a> · <a href="#documentation">Documentation</a></p>
 </div>
 
 ## About BookFetch
@@ -61,6 +61,7 @@ services:
       - ./storage:/storage
       - ./export:/bookorbit-drop
     environment:
+      BOOKFETCH_YANDEX_ENABLED: "1"
       BOOKFETCH_EXPORT_ENABLED: "0"
       BOOKFETCH_SECURE_COOKIE: "0"
     read_only: true
@@ -84,13 +85,44 @@ Open **http://localhost:8788** on the server and create the administrator. To ac
 
 ### TrueNAS SCALE
 
-In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/DEPLOY-002.md) (Russian).
+In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/user-guide.en.md#installation).
 
 The TrueNAS Community package is under preparation and is not an official store listing yet.
 
 ### Updates
 
-Stop the application and make a consistent backup of its data and configuration before changing image versions. Preserve storage mappings and runtime identity. See the [upgrade guide](docs/DEPLOY-002.md) (Russian). Automatic migration from the predecessor app is not supported.
+Stop the application and make a consistent backup of its data and configuration before changing image versions. Preserve storage mappings and runtime identity. See the [upgrade guide](docs/user-guide.en.md#updates-and-backups). Automatic migration from the predecessor app is not supported.
+
+## Environment variables
+
+Set these under `environment:` in your Compose file or the TrueNAS custom app. The supplied repository Compose template passes the first seven variables from `.env`; the last one is an advanced container setting, not a Compose substitution. No OAuth credentials are required to start the application.
+
+| Variable | Value | Default | Description |
+| --- | --- | --- | --- |
+| `BOOKFETCH_YANDEX_ENABLED` | `0` / `1` | `0` → `1` | Enables the Yandex Books source. Does not authorize an account. |
+| `BOOKFETCH_OAUTH_CLIENT_ID` | string | `""` | Registered OAuth client ID you are authorized to use. Required for OAuth sign-in. |
+| `BOOKFETCH_OAUTH_CLIENT_SECRET` | string | `""` | OAuth client secret if the selected flow and provider require it. Not needed for manual browser sign-in. |
+| `BOOKFETCH_OAUTH_CALLBACK_URL` | URL | `""` | Registered callback URL for automatic sign-in. Leave empty for manual sign-in. |
+| `BOOKFETCH_EXPORT_ENABLED` | `0` / `1` | `0` | Initial EPUB export destination: `1` selects `/bookorbit-drop`. Saved export settings take precedence; audio export is configured separately. |
+| `BOOKFETCH_OPDS_CATALOGS` | JSON | `[]` | Initial OPDS catalog list. Imported when the database catalog list is initialized; use the web UI for subsequent changes. |
+| `BOOKFETCH_SECURE_COOKIE` | `0` / `1` | `0` | Set to `1` for HTTPS session cookies. Enable only when accessing over HTTPS; TLS is configured separately. |
+| `BOOKFETCH_DATA_DIR` | path | `/data` | Internal database and secrets directory. Keep `/data` for a standard installation; changing it requires coordinating mounts and settings. |
+
+For the source enable flag, `0 → 1` means the bare image defaults to disabled, while the repository Compose and TrueNAS templates enable it. Quote environment values in YAML. Empty strings mean not configured.
+
+### Repository Compose settings (.env)
+
+These five settings are used by the repository's [compose.yaml](compose.yaml) to configure Docker; they are not application environment variables. They do not affect the standalone example above unless you explicitly add the corresponding substitutions. In TrueNAS YAML, set `ports` and `volumes` directly.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `BOOKFETCH_BIND_IP` | `127.0.0.1` | Host IP for publishing the web UI. |
+| `BOOKFETCH_PORT` | `8788` | Host port. The internal container port remains 8788. |
+| `BOOKFETCH_DATA_PATH` | `/mnt/NVME/BookFetch/data` | Host directory for `/data`. Set it to your actual path. |
+| `BOOKFETCH_STORAGE_PATH` | `bookfetch-storage` | Named volume or host directory for `/storage`. Select download destinations in the UI. |
+| `BOOKFETCH_EXPORT_PATH` | `bookfetch-export` | Named volume or host directory for `/bookorbit-drop`. Does not automatically enable export. |
+
+OPDS catalogs, audio profiles, working folders and export templates are normally managed in the web interface. Do not put account tokens in Compose or share secrets in logs. See the [configuration guide](docs/user-guide.en.md#configuration) for examples and the effect of saved settings.
 
 ## BookOrbit integration
 
@@ -98,15 +130,15 @@ Mount a dedicated import directory at `/bookorbit-drop`, enable export in the co
 
 ## Documentation
 
-| Guide | Purpose |
+| Guide | What you will learn |
 | --- | --- |
-| [Installation and updates](docs/DEPLOY-002.md) (Russian) | Docker, TrueNAS, backups |
-| [OAuth configuration](docs/AUTH-003.md) | Authorized OAuth client setup |
-| [Release 2.0.0](docs/RELEASE-004.md) | Features, testing and known limitations |
-| [Development history](docs/DEVELOPMENT-HISTORY.md) | Alpha, Beta, RC and stable milestones |
-| [Development](docs/DEVELOPMENT.md) | Local build, testing and publication |
-| [Security](docs/SEC-002.md) | Dependency and image checks |
-| [TrueNAS Community](docs/TRUENAS-006.md) | Catalog preparation status |
+| [User guide](docs/user-guide.en.md) | First launch, accounts, sources, downloads and profiles |
+| [Installation and configuration](docs/user-guide.en.md#configuration) | Environment, storage, permissions and HTTPS |
+| [BookOrbit and export](docs/user-guide.en.md#bookorbit-and-export) | Export destinations and naming templates |
+| [Updates and backups](docs/user-guide.en.md#updates-and-backups) | Safe upgrades and data protection |
+| [FAQ and troubleshooting](docs/user-guide.en.md#troubleshooting) | Common errors and how to diagnose them |
+
+[Technical documentation for contributors](docs/DEVELOPMENT.md) · [Development history](docs/DEVELOPMENT-HISTORY.md) · [Release notes](docs/RELEASE-004.md)
 
 ## Authors and licensing
 
