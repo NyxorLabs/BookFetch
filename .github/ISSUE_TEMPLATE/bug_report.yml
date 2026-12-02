@@ -1,0 +1,54 @@
+name: Bug report / Ошибка
+description: Report a reproducible application problem / Сообщить о воспроизводимой ошибке
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials, full authorization URLs, private logs, or book files. Security issues: see SECURITY.md. / Не публикуйте секреты и личные данные."
+  - type: input
+    id: version
+    attributes:
+      label: BookFetch version / Версия BookFetch
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Installation / Установка
+      options:
+        - Docker Compose
+        - TrueNAS Custom App
+        - Other / Другое
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Шаги воспроизведения
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior / Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / Фактическое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics / Очищенная диагностика
+      description: Remove secrets, tokens and personal data before posting.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation / Подтверждение
+      options:
+        - label: I removed credentials and personal information / Я удалил секреты и личные данные
+          required: true

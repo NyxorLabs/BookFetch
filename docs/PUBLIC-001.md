@@ -1,0 +1,26 @@
+# PUBLIC-001 — pre-publication preparation
+
+## Verified state before this change
+
+Repository NyxorLabs/BookFetch is private. Main was 778bcfc58ee98696cdabb375bfddb60290104789. Draft release ID 466336902 has tag name v2.0.0 and target d0626cbc8be4e6920c8b6f0fa335434b755d3f21, matching the successful stable image build. The Git tag was not created yet. Server CI 46854916480 and installation examples 46854916537 passed. Issues are enabled; Discussions and Wiki are disabled. The repository metadata response did not expose secret scanning or private vulnerability reporting status. No settings have been changed.
+
+The intended PolyForm Noncommercial license, authors and notices exist; unresolved rights and binary distribution conditions are documented in LICENSING.md and RELEASE.md. The owner previously elected to handle legal review independently. This document does not establish legal clearance.
+
+## Added preparation
+
+- Bilingual SECURITY.md, CONTRIBUTING.md, bug and feature request forms, and pull request checklist.
+- A separate history audit workflow uses the upstream Gitleaks image pinned by digest, a full-depth checkout, read-only repository mount, no container networking and fully redacted scanner output. Scanner output is not uploaded or printed; CI reports only status. Both reachable Git patches and the current checkout are scanned. No blanket allowlist is introduced.
+
+Gitleaks documentation: https://github.com/gitleaks/gitleaks ; image versions: https://github.com/gitleaks/gitleaks/pkgs/container/gitleaks/versions
+
+## Before changing visibility
+
+- [ ] Review the history audit result. A clean result means no configured-rule findings, not proof that no secrets exist. Review any findings privately, rotate real exposed credentials and assess history cleanup before release. Never paste secrets into a public report.
+- [ ] Manually inspect personal details in historical documents, screenshots, commit author metadata and repository settings. Automated secret detection is not a personal-data or OCR audit. The workflow does not cover deleted/unreachable objects, forks, private local clones, Actions artifacts or external services.
+- [ ] Review existing internal documents and any artifacts for information inappropriate for public access; preserve required notices and provenance. Deleting a tracked file does not erase its history.
+- [ ] Owner review of rights, provider permissions, license scope, corresponding source/notice obligations and residual security findings for the exact published image.
+- [ ] Check repository Settings for private vulnerability reporting and secret scanning/push protection availability. Enable appropriate protections where available. Decide whether Discussions are needed. Do not assume all features are available on a private repository.
+- [ ] Owner review of the draft release and explicit decision on visibility. Keep repository private and release draft until that decision.
+- [ ] Native TrueNAS catalog installation and upstream eligibility/acceptance remain separate.
+
+No application version, image, NAS deployment, tag, repository visibility or Git history rewrite is included in this change.

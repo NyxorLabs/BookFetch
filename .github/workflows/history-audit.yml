@@ -1,0 +1,49 @@
+name: Git history security audit
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan reachable Git history and current files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          test "$(git rev-parse --is-shallow-repository)" = false
+          echo "Reachable commits: $(git rev-list --all --count)"
+          echo "Local refs: $(git for-each-ref --format='%(refname)' | wc -l)"
+          IMAGE=ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          docker pull "$IMAGE"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          failed=0
+          for mode in git dir; do
+            opts=()
+            if [ "$mode" = git ]; then
+              opts+=(--log-opts="--all --full-history -m")
+            fi
+            rc=0
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges \
+              --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m \
+              -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+              -v "$GITHUB_WORKSPACE:/repo:ro" "$IMAGE" \
+              "$mode" --redact=100 --no-banner --ignore-gitleaks-allow --exit-code 23 \
+              "${opts[@]}" /repo > "$tmp/$mode.log" 2>&1 || rc=$?
+            case "$rc" in
+              0) echo "$mode: no findings from configured rules" ;;
+              23) echo "::error::$mode: possible secrets detected; review privately"; failed=1 ;;
+              *) echo "::error::$mode: scanner failed (exit $rc); review privately"; failed=1 ;;
+            esac
+          done
+          exit "$failed"
