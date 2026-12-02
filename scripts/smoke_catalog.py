@@ -58,7 +58,7 @@ def main():
     def dc(*args, **kwargs):
         return run(*compose, *args, **kwargs)
 
-    def wait_healthy(expected_version="2.0.0-alpha.40.1"):
+    def wait_healthy(expected_version="2.0.0-beta.1"):
         port = values["network"]["web_port"]["port_number"]
         url = f"http://127.0.0.1:{port}/api/v1/health"
         for _ in range(90):
@@ -118,7 +118,7 @@ def main():
             dc("up", "-d", "--force-recreate", "--no-deps", "bookfetch")
             wait_healthy()
             assert verify_access(False) == first, "Database inode changed across upgrade"
-            print("PASS catalog upgrade alpha.37 -> alpha.40.1; database and files persisted")
+            print("PASS catalog upgrade alpha.37 -> beta.1; database and files persisted")
         else:
             dc("up", "-d")
             wait_healthy()

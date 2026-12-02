@@ -17,3 +17,7 @@ Existing unit, syntax, storage, offline media-processing, security and provenanc
 - Test authorized electronic book and audiobook downloads, pause/resume, restart during a resumable job, export and BookOrbit import, OPDS browsing with an authorized source, desktop/mobile navigation and both themes.
 - Check settings and users after restart. Do not send tokens, account passwords or complete callback URLs.
 - Record failures for a targeted beta fix. No automatic stable promotion. Catalog 1.0.2 remains pinned to alpha.40.1 until beta publication and catalog retest. Official catalog submission, metadata/icon and owner review remain pending.
+
+## Acceptance result
+
+Server CI run 46792521443 completed successfully, including the offline upgrade regression and image publication. The operator marked all 13 on-target checklist items complete in the conversation. These are operator-reported results, not independently captured NAS logs. No defect requiring beta.2 was reported. Catalog validation run 46791524019 passed for the preceding alpha.40.1 package. Proceed to RC-001 without adding features.
