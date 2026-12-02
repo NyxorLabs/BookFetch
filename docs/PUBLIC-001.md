@@ -24,3 +24,7 @@ Gitleaks documentation: https://github.com/gitleaks/gitleaks ; image versions: h
 - [ ] Native TrueNAS catalog installation and upstream eligibility/acceptance remain separate.
 
 No application version, image, NAS deployment, tag, repository visibility or Git history rewrite is included in this change.
+
+## PUBLIC-002 — reviewed false positives
+
+Owner's independent local scan and CI both detected possible secrets. The local scan reported 18 findings per mode: 15 Git blob identifiers in provenance-snapshots.json, two Git blob identifiers in SOURCE-MANIFEST.json and one synthetic test token in tests/test_server.py used with mocked HTTP transport. All 18 historical locations and current lines were checked, with identical matched lines. No actual credential was identified among these findings. The scanner still runs its original rules; the report classifier accepts only the documented exact rule, file, line and original commit, or an unchanged current line verified against that historical commit. Duplicate findings and any other matches fail CI. Reports remain temporary and private. No history rewrite is warranted for these findings. A new successful CI run is required; broader personal-data, screenshot, rights and security settings checks remain open.

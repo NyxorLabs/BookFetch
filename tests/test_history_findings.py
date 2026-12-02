@@ -1,0 +1,36 @@
+import unittest
+
+from scripts.check_history_findings import classify, REVIEWED
+
+
+class HistoryFindingsTests(unittest.TestCase):
+    def finding(self, mode="git"):
+        path = "SOURCE-MANIFEST.json"
+        return {"File": path if mode == "git" else "/repo/" + path,
+                "RuleID": "generic-api-key", "StartLine": 30, "EndLine": 30,
+                "Commit": REVIEWED[path][0] if mode == "git" else ""}
+
+    def test_exact_history_and_current(self):
+        self.assertEqual(classify("git", [self.finding()]), (1, 0))
+        self.assertEqual(classify("dir", [self.finding("dir")],
+                                  lambda *a: b"old", lambda *a: b"old"), (1, 0))
+
+    def test_changed_line(self):
+        self.assertEqual(classify("dir", [self.finding("dir")],
+                                  lambda *a: b"old", lambda *a: b"new"), (0, 1))
+
+    def test_new_rule_line_commit_path_or_duplicate(self):
+        for changed in ({"RuleID": "other"}, {"StartLine": 31},
+                        {"Commit": "0" * 40}, {"File": "other.json"},
+                        {"EndLine": 31}):
+            self.assertEqual(classify("git", [{**self.finding(), **changed}]), (0, 1))
+        self.assertEqual(classify("git", [self.finding(), self.finding()]), (1, 1))
+
+    def test_invalid_entries_fail_closed(self):
+        self.assertEqual(classify("git", [None, {"File": []}]), (0, 2))
+        with self.assertRaises(ValueError):
+            classify("git", {})
+
+
+if __name__ == "__main__":
+    unittest.main()
