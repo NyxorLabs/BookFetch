@@ -63,3 +63,5 @@ Owner CLI verification confirmed Issues, Discussions, Dependabot alerts, read-on
 ## SEC-005 — exact reviewed fixture relocation
 
 UI-004 added tests above the previously reviewed synthetic mock token. History audit 46931281404 reported 18/18 reviewed Git findings and 17/18 reviewed directory findings. Comparing the original reviewed historical line 1289 with the current tests/test_server.py at 98ecc530a9fba6e3aaaee1fffb2df4828eb0be7c found one byte-identical line, at 1325. The directory classifier now permits only this explicit relocated position, the same rule and exact original line bytes; the former position, changed bytes and duplicate findings fail. Historical classification remains unchanged. Added regression tests and bounded retries for the earlier transient scanner-image pull EOF. No scanner rule disabled, no application version or image change. New audit result pending.
+
+SEC-005 verified: history audit 46931914494 reported 18 reviewed false positives and zero unexpected findings in both Git and directory modes. Server CI 46931914631 passed the lightweight route; full tests and publishing were skipped. No application image changed.
