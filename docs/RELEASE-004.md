@@ -16,7 +16,7 @@ Use only sources, credentials and content you are authorized to access and copy.
 - Image: `ghcr.io/nyxorlabs/bookfetch:2.0.0`
 - Verified digest: `sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3`
 - [Installation and upgrade guide](DEPLOY-002.md) / [TrueNAS YAML](../deploy/truenas.yaml)
-- [Community catalog candidate 1.0.5](../catalog/ix-dev/community/bookfetch) — not yet an official listing.
+- [Community catalog candidate 1.0.6](../catalog/ix-dev/community/bookfetch) — not yet an official listing.
 
 No automatic migration from the predecessor application. Use separate storage for fresh installs. Back up existing BookFetch data before changing image versions. No latest tag is published.
 

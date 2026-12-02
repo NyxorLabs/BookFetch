@@ -1,25 +1,47 @@
-# TrueNAS Community submission preparation (private draft)
+# TrueNAS Community submission preparation
 
 ## Proposed issue (not posted)
 
-Title: BookFetch — eligibility for the Community catalog
+Title: BookFetch — Community catalog eligibility and app addition
 
-BookFetch 2.0.0 is a self-hosted application for organizing authorized book downloads and exporting EPUB, CBZ and audio files. It has a published GHCR image, runs as a non-root user and uses three independent persistent storage locations. A community catalog definition has passed Docker-based render and runtime tests. The application source repository is currently private; the intended first-party license is PolyForm Noncommercial 1.0.0, subject to outstanding rights review. Before opening an app addition PR, could maintainers clarify whether this source availability and licensing model would be acceptable, and what public documentation/source links would be required? We will only proceed when the distribution conditions are resolved.
+Hello TrueNAS maintainers,
+
+I maintain [BookFetch](https://github.com/NyxorLabs/BookFetch), a self-hosted web application for organizing authorized book downloads from configured sources and exporting EPUB, CBZ and audio files. It supports OPDS, download queues, audio profiles and optional export to other library applications.
+
+- Upstream: https://github.com/NyxorLabs/BookFetch
+- Stable release: https://github.com/NyxorLabs/BookFetch/releases/tag/v2.0.0
+- Documentation: https://github.com/NyxorLabs/BookFetch/blob/main/docs/user-guide.en.md
+- License: https://github.com/NyxorLabs/BookFetch/blob/main/LICENSE (PolyForm Noncommercial 1.0.0 for the applicable first-party material; independently licensed components retain their terms; see NOTICE.md).
+- Container: ghcr.io/nyxorlabs/bookfetch:2.0.0
+- Platform: Linux/amd64; TrueNAS SCALE 25.10.0 or later is the catalog candidate's minimum.
+- Candidate: https://github.com/NyxorLabs/BookFetch/tree/main/catalog/ix-dev/community/bookfetch
+
+The source repository and stable release are public. The container runs as a non-root user and has separate persistent data, storage and export locations. The candidate has passed prior Docker-based rendering and runtime checks for managed, mixed and external storage. A Custom App installation is operational, but a native catalog installation has not yet been verified. The UI is currently Russian; English documentation is available.
+
+The project uses a noncommercial, source-available license rather than an OSI open-source license. Is this licensing model eligible for the Community train? Are there any additional requirements concerning authorized source integrations or image update policy before we submit a draft app-addition PR?
+
+Development and catalog preparation involved AI assistance. I will disclose this in the PR and follow the required testing and reviewer feedback.
+
+Thank you for your guidance.
 
 ## PR preparation checklist (not posted)
 
-- [ ] Prior discussion issue and maintainer feedback.
+- [x] Search upstream issues and PRs for BookFetch: both searches returned zero matches on 2026-12-02; repeat immediately before posting.
+- [ ] Prior discussion issue and maintainer feedback, including license and source-integration eligibility.
+- [x] Public upstream repository, documentation, release and intended license links.
 - [x] AI assistance used; disclose in upstream PR.
-- [ ] Upstream source, documentation and license links accessible to reviewers as required.
 - [x] Application 2.0.0; exact published image digest recorded in RELEASE-004.
 - [x] Prior catalog tests: all managed, mixed and all external storage.
-- [ ] Current metadata and port preflight successful.
+- [x] Prior 1.0.5 port and metadata preflight passed.
+- [ ] Repeat current 1.0.6 preflight with upstream library synchronization and metadata hash verification.
 - [ ] Native installation status accurately reported; do not claim a catalog install from Custom App tests.
-- [ ] Attach the square SVG logo (or a converted PNG if requested) for reviewer upload.
-- [ ] Obtain real CDN link and rerun full validation; no synthetic URL.
+- [x] Square logo and gallery prepared: [icon](assets/bookfetch-catalog-icon.svg), [screenshots](screenshots/README.md).
+- [ ] Supply reviewer with logo attachment or link; obtain real CDN link and rerun full validation; no synthetic URL.
 - [ ] Copy only the app definition into the upstream fork's ix-dev/community directory, excluding generated library/render outputs and internal review documents.
 - [ ] Set initial upstream package version in agreement with maintainers; the internal candidate numbering is not necessarily the initial store version.
 - [ ] Review upstream automated update policy and digest handling.
-- [ ] Owner review before public submission; no credentials, private links or logs containing secrets.
+- [ ] Owner review before posting externally; no credentials, private links or logs containing secrets.
 
 Upstream references: https://github.com/truenas/apps/blob/master/CONTRIBUTIONS.md and https://github.com/truenas/apps/blob/master/.github/PULL_REQUEST_TEMPLATE/app_addition.md.
+
+The owner has authorized public distribution of BookFetch itself. Upstream eligibility, review and acceptance are not implied. This draft has not been posted.

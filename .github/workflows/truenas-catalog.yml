@@ -36,9 +36,9 @@ jobs:
           set -Eeuo pipefail
           git init "$RUNNER_TEMP/truenas-apps"
           git -C "$RUNNER_TEMP/truenas-apps" remote add origin https://github.com/truenas/apps.git
-          git -C "$RUNNER_TEMP/truenas-apps" fetch --depth 1 origin dce34e607be2b43c8b8c1085c5dd63f12b58fdbc
+          git -C "$RUNNER_TEMP/truenas-apps" fetch --depth 1 origin 501501e1ecc060e5fad77fda5f779ad646af2394
           git -C "$RUNNER_TEMP/truenas-apps" checkout --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = dce34e607be2b43c8b8c1085c5dd63f12b58fdbc
+          test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = 501501e1ecc060e5fad77fda5f779ad646af2394
           test ! -e "$RUNNER_TEMP/truenas-apps/ix-dev/community/bookfetch"
           cp -a catalog/ix-dev/community/bookfetch "$RUNNER_TEMP/truenas-apps/ix-dev/community/"
       - name: Validate upstream port allocation
@@ -57,10 +57,23 @@ jobs:
           cp "$app/app.yaml" "$RUNNER_TEMP/bookfetch-app-original.yaml"
           trap 'cp "$RUNNER_TEMP/bookfetch-app-original.yaml" "$app/app.yaml"' EXIT
           python -c 'from pathlib import Path; import yaml; p=Path("ix-dev/community/bookfetch/app.yaml"); d=yaml.safe_load(p.read_text()); assert not d["icon"]; d["icon"]="https://media.sys.truenas.net/apps/bookfetch/icons/preflight-placeholder.png"; p.write_text(yaml.safe_dump(d,sort_keys=False))'
-          python .github/scripts/generate_metadata.py --app bookfetch --train community --no-bump
+          python .github/scripts/generate_metadata.py --app bookfetch --train community --lib-version 2.3.22 --no-bump
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          app = Path("ix-dev/community/bookfetch")
+          metadata = yaml.safe_load((app / "app.yaml").read_text())
+          hashes = yaml.safe_load(Path("library/hashes.yaml").read_text())
+          assert metadata["lib_version"] == "2.3.22"
+          assert metadata["lib_version_hash"] == hashes["2.3.22"] == "9e1c926d174eeac7c158a956a7aa3e2d87b01c2e99c733dd500f388468e95213"
+          assert metadata["version"] == "1.0.6"
+          assert str(metadata["app_version"]) == "2.0.0"
+          assert isinstance(yaml.safe_load((app / "item.yaml").read_text()), dict)
+          print("Upstream library hash and candidate/application versions verified.")
+          PY
           cp "$app/app.yaml" "$GITHUB_WORKSPACE/catalog-review/app.preflight.yaml"
           cp "$app/item.yaml" "$GITHUB_WORKSPACE/catalog-review/item.preflight.yaml"
-          printf '%s\n' 'Preflight only: the CDN icon URL is synthetic and must not be submitted. Source and changelog links are private; upstream acceptance is not established.' > "$GITHUB_WORKSPACE/catalog-review/metadata-limitations.txt"
+          printf '%s\n' 'Preflight only: the CDN icon URL is synthetic and must not be submitted. Source and release links are public; upstream acceptance and native installation are not established.' > "$GITHUB_WORKSPACE/catalog-review/metadata-limitations.txt"
       - name: Render default and external storage scenarios
         run: |
           set -Eeuo pipefail
