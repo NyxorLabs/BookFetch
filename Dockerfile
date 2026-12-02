@@ -4,7 +4,7 @@ WORKDIR /app
 ARG BOOKFETCH_REVISION=unknown
 LABEL org.opencontainers.image.title="Nyxor BookFetch" org.opencontainers.image.description="Find. Download. Deliver." \
       org.opencontainers.image.source="https://github.com/NyxorLabs/BookFetch" \
-      org.opencontainers.image.version="2.0.1" \
+      org.opencontainers.image.version="2.0.2" \
       org.opencontainers.image.revision=$BOOKFETCH_REVISION
 COPY requirements-server.txt requirements-server-lock.txt .
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* \

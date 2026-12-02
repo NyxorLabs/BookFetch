@@ -639,6 +639,42 @@ class ServerTests(unittest.TestCase):
                     self.assertEqual(client.get("/api/v1/catalogs/missing/books").status_code,404)
 
 
+    def test_opds_cover_handles_and_normalization(self):
+        import io
+        import json
+        from PIL import Image
+        from server import opds, opds_art, engine
+        from unittest.mock import patch
+        cat={"id":"test","url":"https://example.org/opds","search_template":""}
+        feed=b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Book</title><link rel="http://opds-spec.org/image" type="image/jpeg" href="/full.jpg"/><link rel="http://opds-spec.org/image/thumbnail" type="image/png" href="/small.png"/><link rel="http://opds-spec.org/image/thumbnail" type="image/png" href="https://other.example/cover.png"/></entry></feed>'
+        parsed=opds.parse_feed(feed,cat["url"])
+        self.assertEqual(parsed["items"][0]["cover_reference"],"https://example.org/small.png")
+        result=opds.browse(cat,"",lambda _:feed)["items"][0]
+        self.assertNotIn("cover_reference",result)
+        token=result["cover_token"]
+        self.assertEqual(opds_art.resolve(cat,token),"https://example.org/small.png")
+        for other in ({**cat,"id":"other"},{**cat,"url":"https://other.example/opds"}):
+            with self.assertRaises(engine.ProviderError):
+                opds_art.resolve(other,token)
+        with self.assertRaises(engine.ProviderError):
+            opds_art.resolve(cat,"invalid")
+        with self.assertRaises(engine.ProviderError):
+            opds_art.issue(cat,"https://other.example/cover.png")
+        with patch("server.opds_art.time.monotonic",return_value=10**12):
+            with self.assertRaises(engine.ProviderError):
+                opds_art.resolve(cat,token)
+        data=io.BytesIO()
+        Image.new("RGB",(640,960),"white").save(data,format="PNG")
+        with Image.open(io.BytesIO(opds_art.normalize(data.getvalue()))) as image:
+            self.assertEqual(image.format,"JPEG")
+            self.assertEqual(image.size,(256,384))
+        with self.assertRaises(Exception):
+            opds_art.normalize(b"<svg/>")
+        feed2={"publications":[{"metadata":{"title":"Book","author":[{"name":"Author","links":[{"href":"/author","type":"application/opds+json"}]}],"belongsTo":{"series":[{"name":"Series","links":[{"href":"/series","type":"application/opds+json"}]}]}},"images":[{"href":"/cover.png","type":"image/png"}]}]}
+        item=opds.browse(cat,"",lambda _:json.dumps(feed2).encode())["items"][0]
+        self.assertEqual(opds_art.resolve(cat,item["cover_token"]),"https://example.org/cover.png")
+        self.assertEqual([n["kind"] for n in item["navigation"]],["author","series"])
+
     def test_opds_search_discovery_and_manual_priority(self):
         from server import opds,engine
         import json
@@ -2775,6 +2811,19 @@ class ServerTests(unittest.TestCase):
         self.assertIn(".workspace #search .inputrow{gap:12px}", UI_CSS)
         self.assertIn(".workspace .inputrow input{flex-basis:100%}", UI_CSS)
         self.assertIn(".workspace .inputrow button{flex:1 1 130px;width:auto;min-height:44px}", UI_CSS)
+
+    def test_compact_opds_view_contract(self):
+        from server.dashboard import DASHBOARD
+        from server.layout import UI_CSS
+        for marker in ('id="opds-list"','id="opds-grid"','id="books" data-view="list"',
+                       "localStorage.setItem('bookfetch-opds-view',mode)",
+                       "function opdsCard(book,catalogId)", "img.loading='lazy'",
+                       "p.textContent=book.description", "opdsCard(book,state.id)",
+                       "selectedOpds=file.catalog_id?"):
+            self.assertIn(marker,DASHBOARD)
+        self.assertIn('.workspace #books[data-view="grid"]',UI_CSS)
+        self.assertIn(".workspace .opds-card{display:grid;",UI_CSS)
+        self.assertIn(".workspace button.opds-nav",UI_CSS)
 
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD

@@ -2,6 +2,12 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.2 — Compact OPDS results
+
+- Компактный список, переключатель «Список / Плитка», запоминание вида, переходы по автору и серии, сворачиваемые описания и кнопки форматов.
+- Обложки OPDS 1.x/2.0 с безопасным серверным получением изображений с того же HTTPS-хоста и запасной иконкой.
+- Compact list and grid views with saved preference, author/series navigation, collapsible descriptions and download format actions. Same-origin OPDS raster thumbnails use authenticated server-side retrieval and a fallback icon.
+
 ## 2.0.1 — OPDS UI fix
 
 - Исправлено примыкание поля поиска OPDS к кнопке «Найти»: общий адаптивный ряд, отступы между элементами и место для обводки фокуса.

@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -181,8 +181,6 @@ body:has(.workspace)>section{padding:0;border:0}
 .workspace section,.workspace .panel{background:var(--panel);padding:18px;border:1px solid var(--line);border-radius:12px;margin:10px 0;min-width:0}
 .workspace h2,.workspace h3{margin:0 0 12px}
 .workspace p{margin:10px 0;overflow-wrap:anywhere}
-.workspace #books{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
-.workspace #books section{margin:0}
 .workspace #jobs section{display:flow-root}
 .workspace #jobs img{float:left;margin:0 16px 10px 0!important}
 .workspace .status{display:inline-block;background:var(--muted);border-radius:6px;padding:5px 9px}
@@ -986,12 +984,29 @@ history.replaceState(null,'',location.pathname);
         require(request)
         return catalog_books_data(catalog_id,q,page_token)
 
+    @app.get("/api/v1/catalogs/{catalog_id}/cover")
+    def catalog_cover(request: Request,catalog_id: str,token: str=Query(...,max_length=64)):
+        require(request)
+        from server import opds_art
+        catalog=opds.saved_catalogs(db_path).get(catalog_id)
+        if catalog is None:
+            raise HTTPException(404,"Cover unavailable")
+        try:
+            data=opds_art.fetch(catalog,token)
+        except engine.ProviderError:
+            raise HTTPException(404,"Cover unavailable") from None
+        return Response(data,media_type="image/jpeg",headers={"Cache-Control":"private, max-age=300","X-Content-Type-Options":"nosniff"})
+
     def catalog_books_data(catalog_id,q,page_token,external=False):
         try:
             catalog = opds.saved_catalogs(db_path).get(catalog_id)
             if catalog is None or (external and opds.authenticated(catalog)):
                 raise HTTPException(404, "Catalog not found")
-            return opds.browse(catalog,q.strip(),token=page_token)
+            result=opds.browse(catalog,q.strip(),token=page_token)
+            if external:
+                for item in result["items"]:
+                    item.pop("cover_token",None)
+            return result
         except engine.ProviderError as exc:
             raise HTTPException(502,str(exc)) from None
 

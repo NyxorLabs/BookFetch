@@ -178,6 +178,26 @@ body:has(.workspace){max-width:1480px;margin:0 auto;padding:0 24px}
 .workspace .inputrow,.workspace .submitrow{gap:8px}
 .workspace .inputrow button,.workspace .submitrow button{margin:0}
 .workspace #search .inputrow{gap:12px}
+.workspace .opds-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}
+.workspace .opds-view,.workspace #catalogpages{display:flex;gap:8px;flex-wrap:wrap}
+.workspace .opds-view button,.workspace #catalogpages button{margin:0}
+.workspace .opds-view button[aria-pressed="true"]{background:var(--app-accent);color:var(--app-onaccent)}
+.workspace #books{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:6px 0}
+.workspace #books[data-view="grid"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch}
+.workspace .opds-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--app-panel);min-width:0}
+.workspace .opds-cover{position:relative;display:grid;place-items:center;width:48px;height:72px;border:1px solid var(--line);border-radius:5px;background:var(--app-field);overflow:hidden;color:var(--app-muted);font-size:23px}
+.workspace .opds-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--app-field)}
+.workspace .opds-info{min-width:0;overflow-wrap:anywhere;align-self:center}
+.workspace .opds-meta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:3px;color:var(--app-muted);font-size:.875rem}
+.workspace button.opds-nav{background:transparent;border:0;color:var(--accent);padding:3px 0;margin:0;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:28px;max-width:100%;font-size:.875rem}
+.workspace button.opds-nav:hover:not(:disabled){text-decoration:underline}
+.workspace .opds-description{margin-top:5px;font-size:.875rem;color:var(--app-muted)}
+.workspace .opds-description p{margin:4px 0 0;white-space:pre-wrap}
+.workspace .opds-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;min-width:0}
+.workspace .opds-actions button{margin:0;white-space:normal}
+.workspace #books[data-view="grid"] .opds-card{grid-template-columns:48px minmax(0,1fr);align-content:start}
+.workspace #books[data-view="grid"] .opds-actions{grid-column:2;justify-content:flex-start}
+@media(max-width:740px){.workspace .opds-card{grid-template-columns:48px minmax(0,1fr);padding:9px;gap:9px}.workspace .opds-actions{grid-column:2;justify-content:flex-start}.workspace button.opds-nav{min-height:44px}.workspace .opds-view button{min-height:44px}}
 .workspace input:not([type=checkbox]):not([type=radio]),.workspace select,
 body:not(:has(.workspace)) input:not([type=checkbox]):not([type=radio]){
  background:var(--app-field);color:var(--app-text);border-color:var(--app-control-line);

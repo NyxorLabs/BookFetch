@@ -12,6 +12,7 @@ import time
 import socket
 import ssl
 import http.client
+from server import opds_art
 from contextlib import closing
 from urllib.parse import urlsplit, urljoin, quote
 from defusedxml import ElementTree
@@ -229,6 +230,10 @@ def navigation(rel, media, href, base, title=None):
         if catalog_url(url).hostname!=catalog_url(base).hostname:
             return None
         result = {"url":url,"rel":"next" if "next" in rel else "previous" if "previous" in rel or "prev" in rel else "section"}
+        if any(isinstance(x,str) and (x=="author" or x.endswith("/author")) for x in rel):
+            result["kind"]="author"
+        elif any(isinstance(x,str) and (x=="series" or x.endswith("/series")) for x in rel):
+            result["kind"]="series"
         if plain(title):
             result["label"] = plain(title, 100)
         elif any(isinstance(x,str) and (x=="author" or x.endswith("/author")) for x in rel):
@@ -238,6 +243,57 @@ def navigation(rel, media, href, base, title=None):
         return result
     except (ValueError,engine.ProviderError):
         return None
+
+
+def cover_reference(links, base):
+    """Prefer a same-origin thumbnail; never follow arbitrary image hosts."""
+    candidates=[]
+    for link in links:
+        if not isinstance(link,dict):
+            continue
+        rel=link.get("rel",[])
+        rel=rel.split() if isinstance(rel,str) else rel
+        if not isinstance(rel,list):
+            continue
+        thumb=any(x in ("http://opds-spec.org/image/thumbnail","http://opds-spec.org/thumbnail","thumbnail") for x in rel)
+        full=any(x in ("http://opds-spec.org/image","http://opds-spec.org/cover","cover") for x in rel)
+        if not thumb and not full:
+            continue
+        media=link.get("type","")
+        if media and (not isinstance(media,str) or media.split(";")[0].lower() not in ("image/jpeg","image/png","image/webp","image/gif")):
+            continue
+        href=link.get("href")
+        if not isinstance(href,str):
+            continue
+        try:
+            url=urljoin(base,href)
+            if catalog_url(url).hostname==catalog_url(base).hostname:
+                candidates.append((0 if thumb else 1,url))
+        except (ValueError,engine.ProviderError):
+            continue
+    return min(candidates,key=lambda x:x[0])[1] if candidates else None
+
+
+def publication_navigation(metadata, base):
+    result=[]
+    belongs=metadata.get("belongsTo",{})
+    for kind,values in (("author",metadata.get("author",[])),
+                        ("series",belongs.get("series",[]) if isinstance(belongs,dict) else [])):
+        if isinstance(values,(str,dict)):
+            values=[values]
+        if not isinstance(values,list):
+            continue
+        for value in values[:20]:
+            if not isinstance(value,dict) or not isinstance(value.get("links"),list):
+                continue
+            for link in value["links"][:20]:
+                if not isinstance(link,dict):
+                    continue
+                n=navigation(link.get("rel",[]),link.get("type",""),link.get("href"),base,value.get("name"))
+                if n:
+                    n["kind"]=kind
+                    result.append(n)
+    return result
 
 
 def parse_feed(data, base):
@@ -258,7 +314,14 @@ def parse_feed(data, base):
                     authors=[authors]
                 names=[plain(a.get("name") if isinstance(a,dict) else a) for a in authors]
                 links=[acquisition(l.get("rel"),l.get("type"),l.get("href"),base) for l in p.get("links",[])]
-                items.append({"title":plain(m.get("title")) or "Без названия","authors":", ".join(filter(None,names))[:500],"description":plain(m.get("description"),1000),"files":[l for l in links if l],"navigation":[]})
+                item={"title":plain(m.get("title")) or "Без названия","authors":", ".join(filter(None,names))[:500],"description":plain(m.get("description"),1000),"files":[l for l in links if l],"navigation":publication_navigation(m,base)}
+                images=p.get("images",[])
+                if isinstance(images,list):
+                    # OPDS 2 images need not carry rel; their order is significant.
+                    image=cover_reference([{**x,"rel":x.get("rel") or "cover"} for x in images if isinstance(x,dict)],base)
+                    if image:
+                        item["cover_reference"]=image
+                items.append(item)
             for l in nav[:max(0,MAX_ITEMS-len(items))]:
                 n=navigation(l.get("rel",[]),l.get("type","application/opds+json"),l.get("href"),base)
                 if n:
@@ -274,7 +337,11 @@ def parse_feed(data, base):
             links=[acquisition(l.get("rel"),l.get("type"),l.get("href"),base) for l in e.findall(ATOM+"link")]
             nav=[navigation(l.get("rel",""),l.get("type",""),l.get("href"),base,l.get("title")) for l in e.findall(ATOM+"link")]
             names=[plain(a.findtext(ATOM+"name")) for a in e.findall(ATOM+"author")]
-            items.append({"title":plain(e.findtext(ATOM+"title")) or "Без названия","authors":", ".join(filter(None,names))[:500],"description":plain(e.findtext(ATOM+"summary"),1000),"files":[l for l in links if l],"navigation":[n for n in nav if n]})
+            item={"title":plain(e.findtext(ATOM+"title")) or "Без названия","authors":", ".join(filter(None,names))[:500],"description":plain(e.findtext(ATOM+"summary"),1000),"files":[l for l in links if l],"navigation":[n for n in nav if n]}
+            image=cover_reference([l.attrib for l in e.findall(ATOM+"link")],base)
+            if image:
+                item["cover_reference"]=image
+            items.append(item)
         pages=[navigation(l.get("rel",""),l.get("type","application/atom+xml"),l.get("href"),base) for l in root.findall(ATOM+"link")]
         return {"protocol":"OPDS 1.x","items":items,"pages":[n for n in pages if n and n["rel"]!="section"],"truncated":len(entries)>MAX_ITEMS}
     except Exception:
@@ -394,6 +461,10 @@ def browse(catalog, query, fetcher=fetch_feed, token=None):
             item["files"]=[f for f in item["files"] if catalog_url(f["url"]).hostname==catalog_url(catalog["url"]).hostname]
             for f in item["files"]:
                 f["catalog_id"]=catalog["id"]
+    for item in result["items"]:
+        url=item.pop("cover_reference",None)
+        if url:
+            item["cover_token"]=opds_art.issue(catalog,url)
     for n in result["pages"]+[n for item in result["items"] for n in item["navigation"]]:
         n["token"]=make_token(catalog["id"],n.pop("url"))
     return result

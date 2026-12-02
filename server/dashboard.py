@@ -7,7 +7,7 @@ DASHBOARD = workspace_start() + """<main><p id="msg" role="status" aria-live="po
 <label for="url">Ссылка HTTPS (токены и произвольные параметры запрещены)</label><input id="url" type="url" required maxlength="2048" placeholder="https://…" style="width:95%">
 <label for="title">Название (необязательно)</label><input id="title" maxlength="300" style="width:95%">
 <label for="provider">Источник</label><select id="provider"><option value="pending">Тестовая очередь</option><option value="direct" disabled>Прямая загрузка EPUB/CBZ</option><option value="yandex" disabled>Яндекс Книги — EPUB/CBZ</option></select><p id="providers"></p><label id="yandex-confirm" hidden><input type="checkbox" id="export-authorized"> У меня есть разрешение сохранять эту книгу отдельным файлом</label><label for="format">Формат</label><select id="format"><option value="epub">EPUB</option><option value="m4a">M4A — главы</option><option value="mp3">MP3 — главы</option><option value="m4b">M4B</option><option value="cbz">CBZ</option></select><div><button class="primary">Добавить в очередь</button></div></form></details></div>
-<div id="tab-search" hidden><section><h3>OPDS-каталоги</h3><label for="catalog">Каталог</label><select id="catalog"></select><form id="search"><label for="query">Название или автор</label><div class="inputrow"><input id="query" maxlength="200"><button type="submit" class="primary">Найти</button><button type="button" id="browse">Открыть каталог</button></div></form><p id="catalogmsg" role="status"></p><button type="button" id="catalogback" disabled>Назад</button><div id="books"></div><div id="catalogpages"></div></section>
+<div id="tab-search" hidden><section><h3>OPDS-каталоги</h3><label for="catalog">Каталог</label><select id="catalog"></select><form id="search"><label for="query">Название или автор</label><div class="inputrow"><input id="query" maxlength="200"><button type="submit" class="primary">Найти</button><button type="button" id="browse">Открыть каталог</button></div></form><div class="opds-toolbar"><p id="catalogmsg" role="status"></p><div class="opds-view" role="group" aria-label="Вид результатов"><button type="button" id="opds-list" aria-pressed="true">Список</button><button type="button" id="opds-grid" aria-pressed="false">Плитка</button></div></div><button type="button" id="catalogback" disabled>Назад</button><div id="books" data-view="list"></div><div id="catalogpages"></div></section>
 </div>
 <div id="tab-downloads" hidden></div>
 <div id="jobpanel" class="panel" hidden><div class="jobtools"><h3 id="jobheading">Все задания</h3><button type="button" class="primary" data-goto="yandex">＋ Добавить</button></div><div id="jobsummary" class="stats"></div><div class="filterrow"><label for="filter">Статус</label><select id="filter"><option value="">Все</option><option value="queued">Ожидают</option><option value="paused">На паузе</option><option value="canceled">Отменённые</option><option value="running">Загружаются</option><option value="completed">Готовые</option><option value="failed">Ошибки</option></select>
@@ -377,16 +377,34 @@ $('savecatalogs').onclick=async()=>{const b=$('savecatalogs');if(searching)retur
 api('/api/v1/settings/catalogs').then(d=>{configRows=d.items;renderSettings();$('savecatalogs').disabled=false}).catch(e=>$('settingsmsg').textContent=e.message);
 refreshCatalogOptions().catch(e=>$('catalogmsg').textContent=e.message);
 let searching=false, current=null, history=[];
-function navButton(label, token, parent){const b=document.createElement('button');b.textContent=label;b.onclick=()=>loadCatalog({id:current.id,q:'',token},'push');parent.append(b,document.createTextNode(' '))}
+function navButton(label, token, parent, compact=false){const b=document.createElement('button');b.type='button';b.textContent=label;if(compact)b.className='opds-nav';b.onclick=()=>loadCatalog({id:current.id,q:'',token},'push');parent.append(b)}
+function opdsView(mode,save=true){mode=mode==='grid'?'grid':'list';$('books').dataset.view=mode;$('opds-list').setAttribute('aria-pressed',String(mode==='list'));$('opds-grid').setAttribute('aria-pressed',String(mode==='grid'));if(save)try{localStorage.setItem('bookfetch-opds-view',mode)}catch{}}
+let savedOpdsView='list';try{savedOpdsView=localStorage.getItem('bookfetch-opds-view')||'list'}catch{}opdsView(savedOpdsView,false);
+$('opds-list').onclick=()=>opdsView('list');$('opds-grid').onclick=()=>opdsView('grid');
+function opdsNavKind(n){if(n.kind==='author'||n.kind==='series')return n.kind;const label=n.label||'';if(/^Все книги автора(?:\s|$)/i.test(label)||label==='Автор')return 'author';if(/^Все книги серии(?:\s|$)/i.test(label)||label==='Серия')return 'series';return ''}
+function opdsCard(book,catalogId){
+ const box=document.createElement('article');box.className='opds-card';
+ const cover=document.createElement('span');cover.className='opds-cover';cover.setAttribute('aria-hidden','true');cover.textContent=book.files.length?'▧':'▤';
+ if(book.cover_token){const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove(),{once:true});img.src='/api/v1/catalogs/'+encodeURIComponent(catalogId)+'/cover?token='+encodeURIComponent(book.cover_token);cover.append(img)}
+ const info=document.createElement('div');info.className='opds-info';const title=document.createElement('strong');title.textContent=book.title;info.append(title);
+ const nav=book.navigation||[];const authors=nav.filter(n=>opdsNavKind(n)==='author');const series=nav.filter(n=>opdsNavKind(n)==='series');const meta=document.createElement('div');meta.className='opds-meta';
+ if(authors.length){for(const n of authors)navButton(authors.length===1&&book.authors?book.authors:(n.label||'Автор').replace(/^Все книги автора\s*/i,''),n.token,meta,true)}
+ else if(book.authors){const a=document.createElement('span');a.textContent=book.authors;meta.append(a)}
+ for(const n of series)navButton('Серия: '+(n.label||'Серия').replace(/^Все книги серии\s*/i,''),n.token,meta,true);
+ if(meta.childNodes.length)info.append(meta);
+ if(book.description){const details=document.createElement('details');details.className='opds-description';const summary=document.createElement('summary');summary.textContent='Описание';const p=document.createElement('p');p.textContent=book.description;details.append(summary,p);info.append(details)}
+ const actions=document.createElement('div');actions.className='opds-actions';
+ for(const [index,n] of nav.entries())if(!opdsNavKind(n))navButton(n.label||(nav.length>1?'Раздел '+(index+1):'Открыть раздел'),n.token,actions);
+ for(const file of book.files){const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='＋ '+file.format.toUpperCase();b.title='В очередь · '+file.format.toUpperCase();b.onclick=()=>{selectedOpds=file.catalog_id?{id:file.catalog_id,url:file.url}:null;$('url').value=file.url;$('title').value=book.title;$('format').value=file.format;$('provider').value='direct';chooseMatchingProfile(file.format);syncYandex();$('directadd').open=true;goTab('direct');BookFetchUI.status('msg','Выбран файл OPDS. Подтвердите добавление по прямой ссылке.');requestAnimationFrame(()=>$('directadd').scrollIntoView({block:'start'}));};actions.append(b)}
+ box.append(cover,info,actions);return box;
+}
 async function loadCatalog(state, mode='reset'){
 if(searching)return;searching=true;$('catalogmsg').textContent='Получение каталога…';$('catalogback').disabled=true;
 try{
 const d=await api('/api/v1/catalogs/'+encodeURIComponent(state.id)+'/books?q='+encodeURIComponent(state.q||'')+(state.token?'&page_token='+encodeURIComponent(state.token):''));
 if(mode==='reset')history=[];else if(mode==='push'&&current)history.push(current);else if(mode==='back')history.pop();current=state;
 $('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent=d.protocol+' · '+d.items.length+' записей (текущая страница)'+(d.truncated?' · показаны первые 100':'');
-for(const book of d.items){const box=document.createElement('section');const h=document.createElement('strong');h.textContent=book.title;const a=document.createElement('p');a.textContent=book.authors;const desc=document.createElement('p');desc.textContent=book.description;box.append(h,a,desc);
-for(const [index,n] of (book.navigation||[]).entries())navButton(n.label||(book.navigation.length>1?'Раздел '+(index+1):'Открыть раздел'),n.token,box);
-for(const file of book.files){const b=document.createElement('button');b.textContent='В очередь · '+file.format.toUpperCase();b.onclick=()=>{selectedOpds=file.catalog_id?{id:file.catalog_id,url:file.url}:null;$('url').value=file.url;$('title').value=book.title;$('format').value=file.format;$('provider').value='direct';chooseMatchingProfile(file.format);syncYandex();$('directadd').open=true;goTab('direct');BookFetchUI.status('msg','Выбран файл OPDS. Подтвердите добавление по прямой ссылке.');requestAnimationFrame(()=>$('directadd').scrollIntoView({block:'start'}));};box.append(b)}$('books').append(box)}
+for(const book of d.items)$('books').append(opdsCard(book,state.id));
 for(const n of d.pages||[])navButton(n.rel==='next'?'Следующая страница':'Предыдущая страница',n.token,$('catalogpages'));
 }catch(e){$('catalogmsg').textContent=e.message}finally{searching=false;$('catalogback').disabled=!history.length}}
 function searchCatalog(q){const id=$('catalog').value;if(!id){$('catalogmsg').textContent='Нет настроенных каталогов';return}loadCatalog({id,q});}
