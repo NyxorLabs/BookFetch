@@ -93,3 +93,5 @@ Beta.1 (STAB-001): freeze application features and run an offline container-to-c
 RC.1 (STAB-002): release candidate after operator acceptance of all 13 beta.1 checks. No functional or schema changes. The mandatory offline upgrade test now starts from published beta.1. Catalog package 1.0.3 separately pins the tested beta.1 digest until the release candidate is published and accepted. See [RC-001](docs/RC-001.md).
 
 Release 2.0.0: stable application version following successful RC.1 CI and operator acceptance. Publication is conditional on successful CI, including the offline upgrade regression from the published RC.1 digest. See [RELEASE-003](docs/RELEASE-003.md). The TrueNAS catalog remains a development candidate until the stable digest is published and catalog validation completes.
+
+TRUENAS-005: catalog candidate 1.0.4 pins the published stable 2.0.0 image by digest. The stable Server CI and publication succeeded, and the operator reported API 2.0.0 with database ready on the existing TrueNAS Custom App. See [TRUENAS-005](docs/TRUENAS-005.md) for catalog validation scope and outstanding submission requirements.

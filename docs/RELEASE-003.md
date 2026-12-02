@@ -22,3 +22,7 @@ The stable image tag is 2.0.0. Publication must succeed before installation. No 
 4. Finalize upstream catalog metadata/icon and submit for official review only when appropriate. Source visibility remains private unless the owner explicitly decides otherwise. No official listing or legal clearance is claimed.
 
 This commit does not create a GitHub Release, modify a live NAS, or submit a catalog pull request. The source and existing GHCR visibility are unchanged.
+
+## Publication and deployment evidence
+
+Server CI run 46807240264 completed successfully, including 115 main server tests, offline RC.1-to-2.0.0 upgrade and second container recreation. Publish job 143209577665 confirmed sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3. Stable image audit reported 392 deferred unfixed Debian high/critical findings and zero blocking findings under existing policy. The operator subsequently reported the existing TrueNAS application status: API works, 2.0.0, database ready. This confirms startup/health, not an independent full stable-version functional or data-persistence acceptance test. Catalog candidate 1.0.4 is prepared in TRUENAS-005; its CI is pending.

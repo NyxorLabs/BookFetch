@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import yaml
 
-IMAGE = "ghcr.io/nyxorlabs/bookfetch:2.0.0-beta.1@sha256:8dee0f357f2c17371578673f3cb7559d4aca35311c9ab064719f3799b6bb69d6"
+IMAGE = "ghcr.io/nyxorlabs/bookfetch:2.0.0@sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3"
 DEST = {"data": "/data", "storage": "/storage", "export": "/bookorbit-drop"}
 
 

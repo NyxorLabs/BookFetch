@@ -51,3 +51,5 @@ Beta.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-beta.1` after the existing CI 
 RC.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-rc.1` after the existing CI gates and offline upgrade regression from beta.1. Catalog 1.0.3 pins beta.1. No automatic stable promotion or catalog submission.
 
 Release 2.0.0 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0` following explicit operator continuation after RC.1 acceptance. The existing CI gates and artifact checks are unchanged; offline upgrade regression starts from RC.1. Catalog 1.0.3 continues to pin beta.1 pending the stable image digest. No latest tag, automatic NAS upgrade, source visibility change, or official catalog submission is implied.
+
+Stable 2.0.0 publication succeeded in Server CI run 46807240264, publish job 143209577665, with digest sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3. Catalog candidate 1.0.4 pins that digest; this catalog-only commit leaves application VERSION unchanged and must not republish the stable tag.

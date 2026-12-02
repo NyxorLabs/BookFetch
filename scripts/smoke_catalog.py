@@ -58,7 +58,7 @@ def main():
     def dc(*args, **kwargs):
         return run(*compose, *args, **kwargs)
 
-    def wait_healthy(expected_version="2.0.0-beta.1"):
+    def wait_healthy(expected_version="2.0.0"):
         port = values["network"]["web_port"]["port_number"]
         url = f"http://127.0.0.1:{port}/api/v1/health"
         for _ in range(90):
@@ -111,14 +111,14 @@ def main():
         if compose_path.stem == "basic-values":
             previous = compose_path.with_suffix(".previous.yaml")
             previous.write_text(yaml.safe_dump({"services": {"bookfetch": {
-                "image": "ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.37@sha256:dd1e96f2c92178159e6568da8f32ccbccd2d191077070642565c131d4d5ffdf1"}}}), encoding="utf-8")
+                "image": "ghcr.io/nyxorlabs/bookfetch:2.0.0-beta.1@sha256:8dee0f357f2c17371578673f3cb7559d4aca35311c9ab064719f3799b6bb69d6"}}}), encoding="utf-8")
             dc("-f", str(previous), "up", "-d")
-            wait_healthy("2.0.0-alpha.37")
+            wait_healthy("2.0.0-beta.1")
             first = verify_access(True)
             dc("up", "-d", "--force-recreate", "--no-deps", "bookfetch")
             wait_healthy()
             assert verify_access(False) == first, "Database inode changed across upgrade"
-            print("PASS catalog upgrade alpha.37 -> beta.1; database and files persisted")
+            print("PASS catalog upgrade beta.1 -> 2.0.0; database and files persisted")
         else:
             dc("up", "-d")
             wait_healthy()

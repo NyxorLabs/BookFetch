@@ -12,4 +12,6 @@ OAuth Client ID, optional Client Secret and optional Callback URL can be configu
 
 Do not expose HTTP directly to the internet. Use a trusted network or HTTPS reverse proxy. Export is disabled by default.
 
-Development package: metadata, icon CDN URL and on-target testing remain pending. Not an official catalog entry.
+This catalog candidate packages BookFetch 2.0.0, pinned to the published image digest. For an existing installation, back up application data and retain the same storage mappings, runtime user/group and OAuth configuration during an update. Do not initialize a new database when upgrading.
+
+Development package: metadata, icon CDN URL and native TrueNAS catalog installation testing remain pending. Not an official catalog entry.
