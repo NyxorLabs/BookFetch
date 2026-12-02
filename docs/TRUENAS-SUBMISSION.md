@@ -1,6 +1,10 @@
 # TrueNAS Community submission preparation
 
-## Proposed issue (not posted)
+## Submitted request
+
+[TrueNAS Apps issue #6794](https://github.com/truenas/apps/issues/6794) was opened by NyxorLabs on 2026-12-02. At the recorded check it is open with no comments. Maintainer feedback remains pending; no fork or pull request has been created.
+
+## Original prepared issue draft (for reference)
 
 Title: BookFetch — Community catalog eligibility and app addition
 
@@ -27,21 +31,23 @@ Thank you for your guidance.
 ## PR preparation checklist (not posted)
 
 - [x] Search upstream issues and PRs for BookFetch: both searches returned zero matches on 2026-12-02; repeat immediately before posting.
-- [ ] Prior discussion issue and maintainer feedback, including license and source-integration eligibility.
+- [x] Prior discussion issue opened: [#6794](https://github.com/truenas/apps/issues/6794).
+- [ ] Maintainer feedback, including license and source-integration eligibility.
 - [x] Public upstream repository, documentation, release and intended license links.
 - [x] AI assistance used; disclose in upstream PR.
 - [x] Application 2.0.0; exact published image digest recorded in RELEASE-004.
 - [x] Prior catalog tests: all managed, mixed and all external storage.
 - [x] Prior 1.0.5 port and metadata preflight passed.
-- [ ] Repeat current 1.0.6 preflight with upstream library synchronization and metadata hash verification.
+- [x] Candidate 1.0.6 preflight with upstream library synchronization and metadata hash verification: [CI 46918740400](https://github.com/NyxorLabs/BookFetch/actions/runs/46918740400).
 - [ ] Native installation status accurately reported; do not claim a catalog install from Custom App tests.
 - [x] Square logo and gallery prepared: [icon](assets/bookfetch-catalog-icon.svg), [screenshots](screenshots/README.md).
 - [ ] Supply reviewer with logo attachment or link; obtain real CDN link and rerun full validation; no synthetic URL.
 - [ ] Copy only the app definition into the upstream fork's ix-dev/community directory, excluding generated library/render outputs and internal review documents.
 - [ ] Set initial upstream package version in agreement with maintainers; the internal candidate numbering is not necessarily the initial store version.
 - [ ] Review upstream automated update policy and digest handling.
-- [ ] Owner review before posting externally; no credentials, private links or logs containing secrets.
+- [x] Owner submitted the app request externally; no credentials or private deployment information in the submitted text.
+- [ ] Review any future PR before posting.
 
 Upstream references: https://github.com/truenas/apps/blob/master/CONTRIBUTIONS.md and https://github.com/truenas/apps/blob/master/.github/PULL_REQUEST_TEMPLATE/app_addition.md.
 
-The owner has authorized public distribution of BookFetch itself. Upstream eligibility, review and acceptance are not implied. This draft has not been posted.
+The owner has authorized public distribution of BookFetch itself. Upstream eligibility, review and acceptance are not implied. The actual submitted request is linked above; the prepared text is retained for reference.

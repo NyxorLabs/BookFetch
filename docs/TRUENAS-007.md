@@ -9,3 +9,7 @@ The candidate changes only its changelog URL to the public stable GitHub release
 The [submission draft](TRUENAS-SUBMISSION.md) now reflects the public repository, noncommercial license and actual tested scope. The official contribution guide asks contributors to discuss additions via issues before a draft PR. The official PR template requests AI disclosure and assets for reviewer CDN upload. The noncommercial license is source-available, not OSI open source; ask maintainers about eligibility rather than assuming it. The upstream issue, fork and PR are not created by this change.
 
 Pending: CI for 1.0.6, owner approval of the external issue, upstream feedback, reviewer CDN asset assignment, native TrueNAS catalog installation and actual catalog acceptance. Do not copy generated metadata or the synthetic URL into an upstream submission. No new application image, release tag or production NAS changes.
+
+## Verified result and submitted issue
+
+Catalog CI [46918740400](https://github.com/NyxorLabs/BookFetch/actions/runs/46918740400), Server CI 46918740154 and history audit 46918740144 passed. The owner submitted [TrueNAS Apps issue #6794](https://github.com/truenas/apps/issues/6794). It was open with zero comments at the 2026-12-02 check. Upstream eligibility and feedback, real CDN assets, native catalog installation and actual acceptance remain pending. The published stable alias does not change the versioned catalog image.

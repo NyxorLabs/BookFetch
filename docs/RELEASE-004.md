@@ -32,6 +32,9 @@ No automatic migration from the predecessor application. Use separate storage fo
 | [Catalog 1.0.5 CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46809932543) | Passed upstream port and metadata preflight with synthetic icon URL |
 | [DOCS-004 Server CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46852775432) | Passed after screenshot integration |
 | [Standalone installation examples](https://github.com/NyxorLabs/BookFetch/actions/runs/46852775316) | Passed all three published-image scenarios |
+| [Catalog 1.0.6 CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46918740400) | Passed upstream library hash, metadata, port and three Docker runtime scenarios |
+| [Stable latest alias](https://github.com/NyxorLabs/BookFetch/actions/runs/46926213511) | Verified same manifest digest as 2.0.0 |
+| [TrueNAS app request #6794](https://github.com/truenas/apps/issues/6794) | Submitted; maintainer response pending |
 | Native TrueNAS catalog install / upstream approval | Not yet verified |
 
 The published image was built from commit `d0626cbc8be4e6920c8b6f0fa335434b755d3f21`. The initial 1.0.4 catalog candidate was pinned at `7e613f9aae06032effe0ea8cc2fa22e08e859a6d`. These are distinct revisions; catalog-only and documentation commits do not replace the image tag.
