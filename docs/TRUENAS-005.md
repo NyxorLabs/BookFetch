@@ -21,3 +21,7 @@ The previous application version remains unchanged in server/app.py; Server CI s
 ## Next steps
 
 After successful CI, prepare the GitHub release and user documentation. Before submitting to the official community catalog, finalize metadata and icon URL, validate current upstream requirements and run native catalog installation acceptance if available. The catalog is not yet listed or accepted. The repository remains private until the owner explicitly approves a visibility change.
+
+## CI result
+
+Run [46808214428](https://github.com/NyxorLabs/BookFetch/actions/runs/46808214428) completed successfully: anonymous pull, pinned upstream renderer, three rendered storage configurations and runtime smoke tests passed. Server CI [46808214429](https://github.com/NyxorLabs/BookFetch/actions/runs/46808214429) passed; publication was skipped as expected for an unchanged application version. Native catalog installation and upstream acceptance remain unverified.

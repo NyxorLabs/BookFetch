@@ -9,7 +9,15 @@
 
 Self-hosted server for organizing authorized book downloads and exporting EPUB, CBZ and audio results to your own storage. Includes a web interface, queue, pause/resume, OPDS browsing and configurable export paths. Not affiliated with Yandex or Bookmate.
 
-**Private development candidate — not a public release.** See SOURCE-MANIFEST.json for the original revision and Git blob hashes. The historical CLI is deliberately excluded. Distribution rights and provider authorization remain to be confirmed before standalone publication. The MIT notice for the attributed search contribution is retained in server/LICENSE-yandex-book-api.txt. Historical provenance: Rennats/YaBooks_downloader and kettle017/RU_Bookmate_downloader.
+**Stable application 2.0.0 — private source repository.** See SOURCE-MANIFEST.json for the original revision and Git blob hashes. The historical CLI is deliberately excluded. Distribution rights and provider authorization remain open review conditions. The MIT notice for the attributed search contribution is retained in server/LICENSE-yandex-book-api.txt. Historical provenance: Rennats/YaBooks_downloader and kettle017/RU_Bookmate_downloader.
+
+## Stable 2.0.0 / Стабильная версия
+
+- Published image: `ghcr.io/nyxorlabs/bookfetch:2.0.0` ([publication CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46807240264)).
+- Verified registry digest: `sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3`.
+- [Installation and updates / Установка и обновление](docs/DEPLOY-002.md) · [Release notes / Примечания к выпуску](docs/RELEASE-004.md).
+- [TrueNAS Custom App YAML](deploy/truenas.yaml). Community catalog candidate 1.0.4 passed Docker-based catalog CI; it is not an official store listing.
+- Only use sources and content for which you have the required authorization. The stable version is a technical milestone, not a rights clearance or a vulnerability-free claim.
 
 ## Local development
 
@@ -22,17 +30,17 @@ python3 -m venv .venv
 docker compose build
 ```
 
-Deployment: see [fresh installation instructions](docs/DEPLOY-002.md), [TrueNAS template](deploy/truenas.yaml) and [update recovery](docs/DEPLOY-001.md). Do not use the target image reference until a build has been tested and published. For a fresh Compose installation configure .env locally from .env.example, create writable host storage, and run docker compose up -d --no-build. Setup code: docker compose exec bookfetch python -m server.admin setup-code.
+Deployment: see [fresh installation instructions](docs/DEPLOY-002.md), [TrueNAS template](deploy/truenas.yaml) and [update recovery](docs/DEPLOY-001.md). The stable image referenced by the current templates has been tested and published. For a fresh Compose installation configure .env locally from .env.example, create writable host storage, and run docker compose up -d --no-build. Setup code: docker compose exec bookfetch python -m server.admin setup-code.
 
 ## Русский
 
-BookFetch — сервер для разрешённых загрузок книг, аудиокниг и комиксов. Начиная с alpha.35.3 BookFetch устанавливается как новое приложение с собственной базой bookfetch.sqlite3 и cookie bookfetch_session. Старые каталоги данных YaBooks не поддерживаются; автоматической миграции нет. Подготовка отдельного репозитория не является подтверждением права на распространение кода или материалов. До публикации образа не переключайте действующий сервер. Инструкция новой установки — docs/DEPLOY-002.md.
+BookFetch — сервер для разрешённых загрузок книг, аудиокниг и комиксов. Начиная с alpha.35.3 BookFetch устанавливается как новое приложение с собственной базой bookfetch.sqlite3 и cookie bookfetch_session. Старые каталоги данных YaBooks не поддерживаются; автоматической миграции нет. Подготовка отдельного репозитория не является подтверждением права на распространение кода или материалов. Стабильный образ 2.0.0 опубликован; перед обновлением существующего BookFetch создайте резервную копию. Инструкция новой установки — docs/DEPLOY-002.md.
 
 ## Licensing / Лицензия
 
-The intended license for material whose rights have been cleared is [PolyForm Noncommercial License 1.0.0](LICENSE). This is a source-available, noncommercial project, not an OSI open-source release. See [NOTICE](NOTICE.md) for the licensing scope, [authors and acknowledgements](AUTHORS.md), [third-party notices](THIRD_PARTY_LICENSES.md), and [release clearance checklist](docs/LICENSING.md). Third-party MIT rights are unchanged. Public distribution and GHCR publishing remain disabled pending rights review.
+The intended license for material whose rights have been cleared is [PolyForm Noncommercial License 1.0.0](LICENSE). This is a source-available, noncommercial project, not an OSI open-source release. See [NOTICE](NOTICE.md) for the licensing scope, [authors and acknowledgements](AUTHORS.md), [third-party notices](THIRD_PARTY_LICENSES.md), and [release clearance checklist](docs/LICENSING.md). Third-party MIT rights are unchanged. Owner-authorized versioned GHCR publishing is enabled; source visibility remains private and outstanding rights review conditions remain open.
 
-Целевая лицензия для собственного кода с подтверждёнными правами — PolyForm Noncommercial 1.0.0. Сторонние лицензии сохраняются. Публичный выпуск пока не разрешён.
+Целевая лицензия для собственного кода с подтверждёнными правами — PolyForm Noncommercial 1.0.0. Сторонние лицензии сохраняются. Публикация версионных образов включена по решению владельца; репозиторий закрытый, правовые вопросы остаются открытыми.
 
 ## Development history
 
@@ -95,3 +103,5 @@ RC.1 (STAB-002): release candidate after operator acceptance of all 13 beta.1 ch
 Release 2.0.0: stable application version following successful RC.1 CI and operator acceptance. Publication is conditional on successful CI, including the offline upgrade regression from the published RC.1 digest. See [RELEASE-003](docs/RELEASE-003.md). The TrueNAS catalog remains a development candidate until the stable digest is published and catalog validation completes.
 
 TRUENAS-005: catalog candidate 1.0.4 pins the published stable 2.0.0 image by digest. The stable Server CI and publication succeeded, and the operator reported API 2.0.0 with database ready on the existing TrueNAS Custom App. See [TRUENAS-005](docs/TRUENAS-005.md) for catalog validation scope and outstanding submission requirements.
+
+RELEASE-004: stable release notes and refreshed installation guidance; catalog 1.0.4 CI passed. See [RELEASE-004](docs/RELEASE-004.md). A GitHub Release draft is a separate maintainer action; no new application version or registry publication is triggered by these notes.
