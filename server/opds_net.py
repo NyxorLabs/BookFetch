@@ -1,0 +1,327 @@
+"""Bounded metadata operations; independent of the book download transport."""
+import concurrent.futures
+import contextvars
+import email.utils
+import http.client
+import ipaddress
+import logging
+import math
+import random
+import secrets
+import socket
+import ssl
+import threading
+import time
+from contextlib import contextmanager
+
+from server import engine
+
+BUDGET = 25
+MAX_FEED = 2 * 1024 * 1024
+LOG = logging.getLogger(__name__)
+_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="opds")
+_DNS = concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="opds-dns")
+_DNS_SLOTS = threading.BoundedSemaphore(8)
+_LOCK = threading.Lock()
+_ACTIVE = {}
+_COOLDOWN = {}
+_CURRENT = contextvars.ContextVar("opds_operation", default=None)
+TRANSIENT = frozenset(("dns_temporary","connect_timeout","connection_failed","tls_timeout",
+                       "catalog_response_timeout","catalog_read_timeout","catalog_network_error",
+                       "catalog_http_502","catalog_http_503","catalog_http_504"))
+
+
+class Error(engine.ProviderError):
+    def __init__(self, code, phase=None, upstream_status=None, retry_after=None):
+        super().__init__(code)
+        self.phase = phase
+        self.upstream_status = upstream_status
+        self.retry_after = retry_after
+        self.request_id = None
+
+
+class Operation:
+    def __init__(self, host):
+        self.host = host
+        self.deadline = time.monotonic() + BUDGET
+        self.phase = "admission"
+        self.retries = 1
+        self.request_id = secrets.token_hex(8)
+        self.cancelled = threading.Event()
+
+    def remaining(self):
+        left = self.deadline - time.monotonic()
+        if self.cancelled.is_set() or left <= 0:
+            raise Error("catalog_deadline", self.phase)
+        return left
+
+    def timeout(self, phase, limit):
+        self.phase = phase
+        return min(limit, self.remaining())
+
+
+def retry_seconds(value, now=None):
+    if not isinstance(value, str) or len(value) > 128:
+        return None
+    if value.isascii() and value.isdecimal():
+        return int(value)
+    try:
+        date = email.utils.parsedate_to_datetime(value)
+        if date.tzinfo is None:
+            return None
+        return max(0, math.ceil(date.timestamp() - (time.time() if now is None else now)))
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def pause_origin(host, seconds):
+    with _LOCK:
+        now = time.monotonic()
+        for key in list(_COOLDOWN):
+            if _COOLDOWN[key] <= now:
+                del _COOLDOWN[key]
+        # Never evict an active cooldown to make space. Fail closed if saturated.
+        if len(_COOLDOWN) >= 256 and host not in _COOLDOWN:
+            _COOLDOWN["*"] = max(_COOLDOWN.get("*", 0), now + seconds)
+        else:
+            _COOLDOWN[host] = max(_COOLDOWN.get(host, 0), now + seconds)
+
+
+def check_pause(host):
+    with _LOCK:
+        seconds = math.ceil(max(_COOLDOWN.get(host, 0), _COOLDOWN.get("*", 0)) - time.monotonic())
+    if seconds > 0:
+        raise Error("catalog_cooldown", "admission", retry_after=seconds)
+
+
+def acquire(host, kind):
+    check_pause(host)
+    with _LOCK:
+        key = (host, kind)
+        if sum(_ACTIVE.values()) >= 8 or _ACTIVE.get(key, 0) >= (2 if kind == "metadata" else 1):
+            raise Error("catalog_busy", "admission")
+        _ACTIVE[key] = _ACTIVE.get(key, 0) + 1
+    return key
+
+
+def release(key):
+    with _LOCK:
+        _ACTIVE[key] -= 1
+        if not _ACTIVE[key]:
+            del _ACTIVE[key]
+
+
+def run(host, work):
+    """Bound the caller even when the OS resolver is stalled. Slots remain held
+    until worker exit; a timed-out request cannot start another outbound GET."""
+    if _CURRENT.get() is not None:
+        return work()
+    op = Operation(host)
+    key = acquire(host, "metadata")
+
+    def worker():
+        token = _CURRENT.set(op)
+        try:
+            op.remaining()
+            return work()
+        finally:
+            _CURRENT.reset(token)
+            release(key)
+
+    try:
+        future = _POOL.submit(worker)
+    except BaseException:
+        release(key)
+        raise
+    try:
+        return future.result(timeout=op.remaining())
+    except concurrent.futures.TimeoutError:
+        op.cancelled.set()
+        error = Error("catalog_deadline", op.phase)
+        error.request_id = op.request_id
+        raise error from None
+    except Error as error:
+        error.request_id = op.request_id
+        raise
+
+
+def resolve(host, op):
+    timeout = op.timeout("dns", 3)
+    if not _DNS_SLOTS.acquire(blocking=False):
+        raise Error("catalog_busy", "dns")
+    try:
+        future = _DNS.submit(socket.getaddrinfo, host, 443, 0, socket.SOCK_STREAM)
+    except BaseException:
+        _DNS_SLOTS.release()
+        raise
+    future.add_done_callback(lambda _: _DNS_SLOTS.release())
+    try:
+        addresses = future.result(timeout=timeout)
+    except concurrent.futures.TimeoutError:
+        raise Error("dns_temporary", "dns") from None
+    except socket.gaierror as error:
+        raise Error("dns_temporary" if error.errno == socket.EAI_AGAIN else "dns_failed", "dns") from None
+    # Same fail-closed public-address policy as engine.PinnedHTTPS.
+    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global or
+                            ipaddress.ip_address(a[4][0]).is_multicast for a in addresses):
+        raise Error("non_public_address", "dns")
+    op.remaining()
+    return addresses
+
+
+@contextmanager
+def phase_socket(sock, op, phase, limit):
+    """Absolute per-phase cap, even for trickling HTTP headers/body."""
+    timeout = op.timeout(phase, limit)
+    expired = threading.Event()
+
+    def interrupt():
+        expired.set()
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+    sock.settimeout(timeout)
+    timer = threading.Timer(timeout, interrupt)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    except Exception:
+        if expired.is_set():
+            raise Error("catalog_deadline" if time.monotonic() >= op.deadline else
+                        {"headers":"catalog_response_timeout","body":"catalog_read_timeout"}[phase], phase) from None
+        raise
+    finally:
+        timer.cancel()
+    if expired.is_set():
+        raise Error({"headers":"catalog_response_timeout","body":"catalog_read_timeout"}[phase], phase)
+    op.remaining()
+
+
+def connect(host, op):
+    addresses = resolve(host, op)
+    last = Error("connection_failed", "tcp")
+    tcp_deadline = time.monotonic() + 4
+    for family, kind, proto, _, address in addresses:
+        op.phase = "tcp"
+        left = min(op.remaining(), tcp_deadline - time.monotonic())
+        if left <= 0:
+            raise last
+        raw = socket.socket(family, kind, proto)
+        tls = None
+        try:
+            raw.settimeout(left)
+            raw.connect(address)
+            raw.settimeout(op.timeout("tls", 6))
+            tls = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+            op.remaining()
+            return tls
+        except ssl.SSLCertVerificationError:
+            raise Error("tls_verify_failed", "tls") from None
+        except ssl.SSLError:
+            raise Error("tls_failed", "tls") from None
+        except TimeoutError:
+            if op.phase == "tls":
+                raise Error("tls_timeout", "tls") from None
+            last = Error("connect_timeout", "tcp")
+        except OSError:
+            if op.phase == "tls":
+                raise Error("tls_failed", "tls") from None
+            last = Error("connection_failed", "tcp")
+        finally:
+            if tls is None:
+                raw.close()
+    raise last
+
+
+def once(url, auth=None):
+    from server import opds
+    u = opds.catalog_url(url)
+    op = _CURRENT.get()
+    if op is None:
+        return run(u.hostname, lambda: once(url, auth))
+    if u.hostname != op.host:
+        raise Error("invalid_catalog_url", "admission")
+    check_pause(u.hostname)
+    op.remaining()
+    conn = http.client.HTTPSConnection(u.hostname)
+    sock = None
+    try:
+        sock = connect(u.hostname, op)
+        conn.sock = sock
+        with phase_socket(sock, op, "headers", 10):
+            conn.request("GET", (u.path or "/") + ("?" + u.query if u.query else ""),
+                         headers={"Accept":"application/atom+xml, application/opds+json, application/json, application/opensearchdescription+xml",
+                                  "Accept-Encoding":"identity","User-Agent":"BookFetch-OPDS/1", **(auth or {})})
+            response = conn.getresponse()
+        with response:
+            if response.status != 200:
+                delay = retry_seconds(response.getheader("Retry-After")) if response.status in (429,503) else None
+                if response.status == 429 and delay is None:
+                    delay = 60
+                if delay is not None:
+                    pause_origin(u.hostname, delay)
+                raise Error("catalog_http_" + str(response.status), "headers", response.status, delay)
+            if response.getheader("Content-Encoding","identity").lower() != "identity":
+                raise Error("catalog_encoding", "body")
+            data = bytearray()
+            while True:
+                # The per-read cap is 5s; the operation deadline is also enforced.
+                with phase_socket(sock, op, "body", 5):
+                    block = response.read1(min(65536, MAX_FEED + 1 - len(data)))
+                if not block:
+                    break
+                data.extend(block)
+                if len(data) > MAX_FEED:
+                    raise Error("catalog_size_limit", "body")
+            return bytes(data)
+    except TimeoutError:
+        raise Error("catalog_response_timeout" if op.phase == "headers" else "catalog_read_timeout", op.phase) from None
+    except ssl.SSLError:
+        raise Error("tls_failed", op.phase) from None
+    except http.client.HTTPException:
+        raise Error("http_protocol_error", op.phase) from None
+    except OSError:
+        raise Error("catalog_network_error", op.phase) from None
+    finally:
+        conn.close()
+        if sock is not None:
+            sock.close()
+
+
+def fetch(url, headers, attempt):
+    from server import opds
+    host = opds.catalog_url(url).hostname
+    op = _CURRENT.get()
+    if op is None:
+        return run(host, lambda: fetch(url, headers, attempt))
+    while True:
+        op.remaining()
+        check_pause(host)
+        try:
+            return attempt(url, headers) if headers else attempt(url)
+        except engine.ProviderError as error:
+            code = str(error)
+            LOG.warning("OPDS host=%s request=%s phase=%s code=%s", host, op.request_id,
+                        getattr(error, "phase", None) or op.phase, code)
+            if code not in TRANSIENT or not op.retries:
+                raise
+            delay = max(random.uniform(.5, 1.5), getattr(error, "retry_after", None) or 0)
+            if delay + 2 >= op.remaining():
+                raise
+            op.retries -= 1
+            time.sleep(delay)
+            # A concurrent 429/503 can extend the pause; never bypass it.
+            check_pause(host)
+
+
+def diagnostic(error):
+    code = str(error)
+    status = getattr(error, "upstream_status", None)
+    if status is None and code.startswith("catalog_http_") and code[13:].isdigit():
+        status = int(code[13:])
+    return {"code":code,"phase":getattr(error,"phase",None),
+            "upstream_status":status,"retry_after":getattr(error,"retry_after",None),
+            "request_id":getattr(error,"request_id",None) or secrets.token_hex(8),"stale":False}

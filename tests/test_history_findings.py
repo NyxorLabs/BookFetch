@@ -29,12 +29,12 @@ class HistoryFindingsTests(unittest.TestCase):
     def test_reviewed_fixture_relocation(self):
         path = "tests/test_server.py"
         entry = {"File": "/repo/" + path, "RuleID": "generic-api-key",
-                 "StartLine": 1325, "EndLine": 1325, "Commit": ""}
+                 "StartLine": 1328, "EndLine": 1328, "Commit": ""}
         def original(p, commit, line):
             self.assertEqual((p, commit, line), (path, REVIEWED[path][0], 1289))
             return b"fixture"
         def current(p, line):
-            self.assertEqual((p, line), (path, 1325))
+            self.assertEqual((p, line), (path, 1328))
             return b"fixture"
         self.assertEqual(classify("dir", [entry], original, current), (1, 0))
         self.assertEqual(classify("dir", [entry, entry], original, current), (1, 1))

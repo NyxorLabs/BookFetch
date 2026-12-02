@@ -810,33 +810,36 @@ class ServerTests(unittest.TestCase):
 
 
     def test_catalog_network_retry_and_diagnostics(self):
-        from server import opds, engine
+        from server import opds, opds_net, engine
         from unittest.mock import patch
         url="https://example.org/opds"
-        with patch.object(opds,"fetch_feed_once",side_effect=[engine.ProviderError("connect_timeout"),b"feed"]) as fetch, patch.object(opds.time,"sleep") as sleep:
+        with patch.object(opds,"fetch_feed_once",side_effect=[opds_net.Error("connect_timeout","tcp"),b"feed"]) as fetch, patch.object(opds_net.time,"sleep") as sleep, patch.object(opds_net.random,"uniform",return_value=1):
             self.assertEqual(opds.fetch_feed(url),b"feed")
             self.assertEqual(fetch.call_count,2)
-            sleep.assert_called_once_with(2)
-        for code,count in (("connect_timeout",2),("tls_failed",1),("non_public_address",1),("catalog_http_429",1)):
-            with patch.object(opds,"fetch_feed_once",side_effect=engine.ProviderError(code)) as fetch, patch.object(opds.time,"sleep"):
+            sleep.assert_called_once_with(1)
+        for code,count in (("connect_timeout",2),("tls_failed",1),("tls_verify_failed",1),("non_public_address",1),("catalog_http_429",1),("catalog_http_500",1)):
+            with patch.object(opds,"fetch_feed_once",side_effect=opds_net.Error(code)) as fetch, patch.object(opds_net.time,"sleep"):
                 with self.assertRaisesRegex(engine.ProviderError,"^"+code+"$"):
                     opds.fetch_feed(url)
                 self.assertEqual(fetch.call_count,count)
-        with patch.object(engine,"PinnedHTTPS") as factory:
-            conn=factory.return_value
-            conn.getresponse.side_effect=TimeoutError()
-            with self.assertRaisesRegex(engine.ProviderError,"^catalog_response_timeout$"):
-                opds.fetch_feed_once(url)
-            factory.assert_called_once_with("example.org",timeout=20)
-            conn.sock.settimeout.assert_called_once_with(45)
-            conn.close.assert_called_once()
-        with patch.object(engine,"PinnedHTTPS") as factory:
-            response=factory.return_value.getresponse.return_value.__enter__.return_value
-            response.status=200
-            response.getheader.return_value="identity"
-            response.read.side_effect=TimeoutError()
-            with self.assertRaisesRegex(engine.ProviderError,"^catalog_read_timeout$"):
-                opds.fetch_feed_once(url)
+        with patch.object(opds,"fetch_feed_once",side_effect=[opds_net.Error("catalog_http_502","headers",502),b"root",opds_net.Error("catalog_http_503","headers",503)]) as fetch, patch.object(opds_net.time,"sleep"):
+            def operation():
+                opds.fetch_feed(url)
+                opds.fetch_feed(url)
+            with self.assertRaisesRegex(engine.ProviderError,"catalog_http_503"):
+                opds_net.run("example.org",operation)
+            self.assertEqual(fetch.call_count,3)
+        self.assertEqual(opds_net.retry_seconds("60"),60)
+        self.assertEqual(opds_net.retry_seconds("Thu, 01 Jan 1970 00:01:00 GMT",now=0),60)
+        self.assertIsNone(opds_net.retry_seconds("bad"))
+        opds_net.pause_origin("cooldown.example",60)
+        with patch.object(opds,"fetch_feed_once") as fetch:
+            with self.assertRaisesRegex(engine.ProviderError,"catalog_cooldown"):
+                opds.fetch_feed("https://cooldown.example/opds")
+            fetch.assert_not_called()
+        d=opds_net.diagnostic(opds_net.Error("catalog_http_502","headers",502))
+        self.assertEqual((d["code"],d["phase"],d["upstream_status"]),("catalog_http_502","headers",502))
+        self.assertFalse(d["stale"])
 
 
     def test_epub_metadata_and_existing_file(self):

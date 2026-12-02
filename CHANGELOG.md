@@ -2,6 +2,11 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.3 — OPDS reliability
+
+- Ограничение ожидания метаданных OPDS, единый бюджет повторов, обработка Retry-After, диагностика фаз и повтор последнего запроса.
+- Bounded OPDS metadata operations, structured upstream errors, retry budget and preserved previous results with an explicit timestamp.
+
 ## 2.0.2 — Compact OPDS results
 
 - Компактный список, переключатель «Список / Плитка», запоминание вида, переходы по автору и серии, сворачиваемые описания и кнопки форматов.

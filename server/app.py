@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -956,6 +956,21 @@ history.replaceState(null,'',location.pathname);
         except engine.ProviderError as exc:
             raise HTTPException(422,str(exc)) from None
 
+    def opds_failure(exc, external=False):
+        from server import opds_net
+        d=opds_net.diagnostic(exc)
+        code=d["code"]
+        status=502
+        if not external:
+            if code in ("catalog_busy","catalog_cooldown","catalog_http_429"):
+                status=503
+            elif code=="catalog_deadline" or code.endswith("_timeout"):
+                status=504
+        headers={}
+        if d["retry_after"] is not None:
+            headers["Retry-After"]=str(d["retry_after"])
+        return JSONResponse({"detail":code,"opds":d},status_code=status,headers=headers)
+
     @app.post("/api/v1/settings/catalogs/{catalog_id}/test")
     def test_catalog(request: Request,catalog_id: str):
         require(request)
@@ -964,9 +979,10 @@ history.replaceState(null,'',location.pathname);
         if catalog is None:
             raise HTTPException(404,"Catalog not found")
         try:
-            return opds.check_connection(catalog)
+            from server import opds_net
+            return opds_net.run(opds.catalog_url(catalog["url"]).hostname,lambda:opds.check_connection(catalog))
         except engine.ProviderError as exc:
-            raise HTTPException(502,str(exc)) from None
+            return opds_failure(exc)
 
     @app.get("/api/v1/catalogs")
     def catalog_list(request: Request):
@@ -1002,13 +1018,15 @@ history.replaceState(null,'',location.pathname);
             catalog = opds.saved_catalogs(db_path).get(catalog_id)
             if catalog is None or (external and opds.authenticated(catalog)):
                 raise HTTPException(404, "Catalog not found")
-            result=opds.browse(catalog,q.strip(),token=page_token)
+            from server import opds_net
+            result=opds_net.run(opds.catalog_url(catalog["url"]).hostname,
+                                lambda:opds.browse(catalog,q.strip(),token=page_token))
             if external:
                 for item in result["items"]:
                     item.pop("cover_token",None)
             return result
         except engine.ProviderError as exc:
-            raise HTTPException(502,str(exc)) from None
+            return opds_failure(exc,external)
 
     async def user_body(request):
         data=bytearray()

@@ -12,7 +12,7 @@ import time
 import socket
 import ssl
 import http.client
-from server import opds_art
+from server import opds_art, opds_net
 from contextlib import closing
 from urllib.parse import urlsplit, urljoin, quote
 from defusedxml import ElementTree
@@ -22,9 +22,6 @@ from server import engine
 MAX_FEED = 2 * 1024 * 1024
 MAX_ITEMS = 100
 LOG = logging.getLogger(__name__)
-CATALOG_CONNECT_TIMEOUT = 20
-CATALOG_READ_TIMEOUT = 45
-TRANSIENT_ERRORS = frozenset({'connect_timeout','connection_failed','dns_failed','catalog_response_timeout','catalog_read_timeout','catalog_network_error','catalog_http_502','catalog_http_503','catalog_http_504'})
 _NAV_KEY = secrets.token_bytes(32)
 ATOM = "{http://www.w3.org/2005/Atom}"
 TYPES = {"application/epub+zip": "epub", "application/vnd.comicbook+zip": "cbz", "application/x-cbz": "cbz"}
@@ -145,50 +142,11 @@ def save_catalogs(path, raw):
 
 
 def fetch_feed(url,headers=None):
-    host = catalog_url(url).hostname
-    for attempt in range(2):
-        try:
-            return fetch_feed_once(url,headers) if headers else fetch_feed_once(url)
-        except engine.ProviderError as exc:
-            LOG.warning("OPDS host=%s attempt=%s code=%s", host, attempt+1, str(exc))
-            if attempt or str(exc) not in TRANSIENT_ERRORS:
-                raise
-            time.sleep(2)
+    return opds_net.fetch(url,headers,fetch_feed_once)
 
 
 def fetch_feed_once(url,auth=None):
-    u = catalog_url(url)
-    conn = engine.PinnedHTTPS(u.hostname,timeout=CATALOG_CONNECT_TIMEOUT)
-    stage = "connect"
-    try:
-        conn.request("GET",(u.path or "/")+("?" + u.query if u.query else ""),headers={"Accept":"application/atom+xml, application/opds+json, application/json, application/opensearchdescription+xml","Accept-Encoding":"identity","User-Agent":"BookFetch-OPDS/1",**(auth or {})})
-        stage = 'response'
-        if conn.sock is not None:
-            conn.sock.settimeout(CATALOG_READ_TIMEOUT)
-        with conn.getresponse() as response:
-            stage = 'read'
-            if response.status!=200:
-                raise engine.ProviderError("catalog_http_"+str(response.status))
-            if response.getheader("Content-Encoding","identity").lower()!="identity":
-                raise engine.ProviderError("catalog_encoding")
-            data=response.read(MAX_FEED+1)
-            if len(data)>MAX_FEED:
-                raise engine.ProviderError("catalog_size_limit")
-            return data
-    except engine.ProviderError:
-        raise
-    except TimeoutError:
-        raise engine.ProviderError("connect_timeout" if stage=="connect" else "catalog_"+stage+"_timeout") from None
-    except ssl.SSLError:
-        raise engine.ProviderError("tls_failed") from None
-    except socket.gaierror:
-        raise engine.ProviderError("dns_failed") from None
-    except http.client.HTTPException:
-        raise engine.ProviderError("http_protocol_error") from None
-    except OSError:
-        raise engine.ProviderError("catalog_network_error") from None
-    finally:
-        conn.close()
+    return opds_net.once(url,auth)
 
 
 def plain(value, limit=300):
