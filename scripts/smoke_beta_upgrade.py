@@ -18,6 +18,11 @@ import urllib.error
 import urllib.request
 import zipfile
 
+if __package__:
+    from .registry_retry import run_docker
+else:
+    from registry_retry import run_docker
+
 PREVIOUS = "ghcr.io/nyxorlabs/bookfetch:2.0.3@sha256:1b1721c56515c90bfb4cd96bd129fcaf2debe2e6aae28dbae2272b8b480083a2"
 PREVIOUS_VERSION = "2.0.3"
 BASE = "http://127.0.0.1:8788"
@@ -203,7 +208,7 @@ def main():
                 "-v", str(root / "export") + ":/bookorbit-drop", image)
             run("docker", "exec", "-i", name, "python", "-", mode, version, input=code)
         try:
-            run("docker", "pull", PREVIOUS)
+            run_docker("pull", PREVIOUS)
             version = subprocess.check_output(["docker", "image", "inspect", "bookfetch-ci",
                 "--format", '{{index .Config.Labels "org.opencontainers.image.version"}}'], text=True).strip()
             start(PREVIOUS, "seed", PREVIOUS_VERSION)

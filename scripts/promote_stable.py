@@ -2,7 +2,10 @@
 import argparse
 import json
 import re
-import subprocess
+if __package__:
+    from .registry_retry import run_docker, PERMANENT, transient
+else:
+    from registry_retry import run_docker, PERMANENT, transient
 
 REPOSITORY = "ghcr.io/nyxorlabs/bookfetch"
 STABLE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
@@ -31,21 +34,18 @@ def decision(candidate, candidate_digest, current, current_digest):
 
 
 def docker(*args):
-    return subprocess.check_output(["docker", *args], text=True).strip()
+    return run_docker(*args).stdout.strip()
 
 
 def registry_digest(ref, missing_ok=False):
-    result = subprocess.run(
-        ["docker", "buildx", "imagetools", "inspect", ref,
-         "--format", "{{.Manifest.Digest}}"],
-        capture_output=True, text=True,
-    )
+    result = run_docker("buildx", "imagetools", "inspect", ref,
+                        "--format", "{{.Manifest.Digest}}", check=False)
     if result.returncode:
         error = result.stderr.lower()
         if missing_ok and (
             "manifest unknown" in error or "no such manifest" in error
             or f"{ref.lower()}: not found" in error
-        ) and not any(x in error for x in ("unauthorized", "denied", "timeout", "too many requests")):
+        ) and not PERMANENT.search(error) and not transient(error):
             return None
         raise RuntimeError("Registry lookup failed for " + ref)
     digest = result.stdout.strip()

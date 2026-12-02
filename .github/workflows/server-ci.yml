@@ -65,6 +65,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_release_version.py -v
           python -m unittest discover -s tests -p test_promote_stable.py -v
+          python -m unittest discover -s tests -p test_registry_retry.py -v
       - name: Detect new version on main
         id: release_version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -260,21 +261,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           image=ghcr.io/nyxorlabs/bookfetch:2.0.4
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          python3 scripts/registry_retry.py login
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
-          if docker manifest inspect "$image" > "$RUNNER_TEMP/existing-manifest.json" 2> "$RUNNER_TEMP/manifest-error.txt"; then
-            echo "Version tag already exists; verifying it without overwriting."
-            docker pull "$image"
-            test "$(docker image inspect "$image" --format '{{.Id}}')" = "$(cat review/image-id.txt)"
-          else
-            if ! grep -Ei 'manifest unknown|name unknown|no such manifest|manifest.*not found' "$RUNNER_TEMP/manifest-error.txt"; then
-              cat "$RUNNER_TEMP/manifest-error.txt" >&2
-              exit 1
-            fi
-            docker push "$image"
-            docker pull "$image"
-            test "$(docker image inspect "$image" --format '{{.Id}}')" = "$(cat review/image-id.txt)"
-          fi
+          python3 scripts/registry_retry.py publish "$image" "$(cat review/image-id.txt)"
           docker image inspect "$image" --format '{{json .RepoDigests}}' | tee review/published-digests.json
           printf '%s\n' "$image" > review/published-tag.txt
       - name: Promote published stable image to latest
@@ -284,7 +273,7 @@ jobs:
           set -Eeuo pipefail
           image=$(cat review/published-tag.txt)
           version=${image##*:}
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          python3 scripts/registry_retry.py login
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
           python3 scripts/promote_stable.py "$version" "$GITHUB_SHA" --expected-id "$(cat review/image-id.txt)"
       - name: Retain publication receipt
