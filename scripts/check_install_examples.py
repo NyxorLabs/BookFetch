@@ -1,4 +1,5 @@
 """Validate and smoke-test the documented standalone examples using the published image."""
+import argparse
 import json
 import re
 import shutil
@@ -79,11 +80,17 @@ with sqlite3.connect(p) as db:
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--static-only', action='store_true')
+    args = parser.parse_args()
     standard = (ROOT / "deploy/examples/standard.yaml").read_text()
     for name in ("README.md", "README.en.md"):
         content = (ROOT / name).read_text()
         match = re.search(r"```yaml\n(services:\n[\s\S]*?)\n```", content)
         assert match and match.group(1).rstrip() == standard.rstrip(), name
+    if args.static_only:
+        print("README Compose snippets match the tracked standard example.")
+        return
     run(["docker", "pull", PIN])
     run(["docker", "tag", PIN, IMAGE])
     for name, flags in EXAMPLES.items():

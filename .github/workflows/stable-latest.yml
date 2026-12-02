@@ -1,9 +1,5 @@
-name: Initialize stable latest tag
+name: Recover stable 2.0.0 latest tag
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/stable-latest.yml'
   workflow_dispatch:
 permissions:
   contents: read

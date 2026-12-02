@@ -4,16 +4,12 @@ on:
     branches: [main]
     paths:
       - 'deploy/examples/**'
-      - 'README.md'
-      - 'README.en.md'
       - 'scripts/check_install_examples.py'
       - '.github/workflows/install-examples.yml'
   pull_request:
     branches: [main]
     paths:
       - 'deploy/examples/**'
-      - 'README.md'
-      - 'README.en.md'
       - 'scripts/check_install_examples.py'
       - '.github/workflows/install-examples.yml'
   workflow_dispatch:

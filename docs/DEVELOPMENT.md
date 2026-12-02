@@ -25,3 +25,7 @@ For deployment use the [installation guide](DEPLOY-002.md). Do not use productio
 ## Runtime dependency pins
 
 `requirements-server.txt` declares direct dependencies and their bounds; `requirements-server-lock.txt` records the exact runtime package versions. Docker installs the direct requirements under those constraints. The test manifest explicitly includes the pinned list so GitHub's Python dependency graph can discover the concrete versions. Keep the two manifests compatible. CI compares the actual image inventory with the pinned list and audits the image and Python dependencies. A manifest-format change alone does not publish an application version.
+
+## CI-001 — validation routing
+
+Server CI remains triggered on every main push and pull request. A lightweight full-history checkout computes the complete Git diff (without rename folding), and skips the heavy build only if all changed paths belong to explicitly documented non-runtime categories. Unknown paths, invalid/missing revisions, empty diffs, release or workflow changes and manual or scheduled runs select full validation. Lightweight runs retain branding and README Compose-snippet equality checks. Installation example runtime tests run on actual example or checker changes, and catalog tests retain their existing specialized triggers. The full history audit still runs on every main push. Full Server CI is scheduled for Mondays at 03:23 UTC and remains manually runnable. Scheduled runs do not publish. No mandatory publication checks have been removed.

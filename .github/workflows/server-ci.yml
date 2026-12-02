@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: '23 3 * * 1'
   workflow_dispatch:
     inputs:
       publish_candidate:
@@ -20,7 +22,32 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test validation routing
+        run: python3 -m unittest discover -s tests -p test_ci_scope.py -v
+      - name: Select validation scope
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/ci_scope.py
+      - name: Lightweight checks
+        if: steps.scope.outputs.full == 'false'
+        run: |
+          python3 -m unittest discover -s tests -p test_brand_audit.py -v
+          python3 scripts/check_brand.py
+          python3 scripts/check_install_examples.py --static-only
   test:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     outputs:
       new_version: ${{ steps.release_version.outputs.new_version }}
     runs-on: ubuntu-latest
