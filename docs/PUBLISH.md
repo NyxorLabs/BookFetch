@@ -45,3 +45,5 @@ Alpha.39.3 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.39.3` via automatic 
 Alpha.40 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.40` via automatic publication after successful CI.
 
 Alpha.40.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-alpha.40.1` via automatic publication after successful CI.
+
+Beta.1 targets `ghcr.io/nyxorlabs/bookfetch:2.0.0-beta.1` after the existing CI gates and new offline upgrade regression. Catalog 1.0.2 continues to pin alpha.40.1 pending separate validation.
