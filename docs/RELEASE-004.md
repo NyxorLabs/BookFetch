@@ -28,7 +28,7 @@ No automatic migration from the predecessor application. Use separate storage fo
 | Offline RC.1 upgrade and second recreation | Passed with synthetic data |
 | [Catalog 1.0.4 CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46808214428) | Passed anonymous pull, render and runtime smoke |
 | [Same-version Server CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46808214429) | Passed, publication skipped |
-| [Existing TrueNAS Custom App](TRUENAS-009.md) | Operator terminal evidence: healthy, exact stable digest and revision, SQLite quick_check ok, three writable mount access checks |
+| [Existing TrueNAS Custom App](TRUENAS-009.md) | Operator terminal evidence: healthy, exact stable digest and revision, SQLite quick_check ok, three writable mount access checks; operator confirmed all eight functional checks |
 | [Catalog 1.0.5 CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46809932543) | Passed upstream port and metadata preflight with synthetic icon URL |
 | [DOCS-004 Server CI](https://github.com/NyxorLabs/BookFetch/actions/runs/46852775432) | Passed after screenshot integration |
 | [Standalone installation examples](https://github.com/NyxorLabs/BookFetch/actions/runs/46852775316) | Passed all three published-image scenarios |
@@ -41,7 +41,7 @@ The published image was built from commit `d0626cbc8be4e6920c8b6f0fa335434b755d3
 
 ## Known limitations and licensing
 
-The stable image has zero blocking vulnerabilities under the existing CI policy, but 392 unfixed Debian HIGH/CRITICAL findings were deferred. This is not a vulnerability-free release. Full post-update stable acceptance on the real NAS and native catalog installation remain open. Distribution rights, provider permissions and applicable third-party source/notice obligations remain subject to owner review. See [SEC-002](SEC-002.md), [LICENSING](LICENSING.md) and [RELEASE](RELEASE.md).
+The stable image has zero blocking vulnerabilities under the existing CI policy, but 392 unfixed Debian HIGH/CRITICAL findings were deferred. This is not a vulnerability-free release. Stable Custom App technical and functional acceptance on the real NAS is complete based on operator evidence. Native catalog installation remains open. Distribution rights, provider permissions and applicable third-party source/notice obligations remain subject to owner review. See [SEC-002](SEC-002.md), [LICENSING](LICENSING.md) and [RELEASE](RELEASE.md).
 
 ## Maintainer release checklist
 

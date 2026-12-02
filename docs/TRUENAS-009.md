@@ -15,12 +15,16 @@ Operator supplied terminal output from the existing TrueNAS installation on 2026
 
 The reported image revision and digest match the stable publication receipt. The diagnostic did not perform a write probe, change data, restart the container or test a restoration. Source host paths and credentials are omitted.
 
+## Operator functional acceptance — 2026-12-02
+
+The operator explicitly reported all eight stable-version functional checks passed: authorization/login, retained users and settings, electronic book download, audiobook download, pause/resume, BookOrbit export, Android interface, and data persistence after restart. These are operator-reported results, not independent test logs. Together with the terminal diagnostics, they complete the stable Custom App acceptance scope. No defects were reported in these checks.
+
 ## Remaining acceptance
 
 - [x] Technical inspection of the existing stable Custom App.
-- [ ] Operator confirmation of stable-version login and retained users/settings.
-- [ ] Authorized EPUB and audio download, pause/resume and BookOrbit export.
-- [ ] Android interface and persistence after an operator-chosen safe restart.
+- [x] Operator confirmation of stable-version login and retained users/settings.
+- [x] Electronic and audio download, pause/resume and BookOrbit export.
+- [x] Android interface and persistence after restart.
 - [ ] Native catalog installation (distinct from Custom App and Docker CI).
 - [ ] Maintainer response and actual catalog acceptance.
 
