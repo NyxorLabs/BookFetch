@@ -39,7 +39,8 @@ Thank you for your guidance.
 - [x] Prior catalog tests: all managed, mixed and all external storage.
 - [x] Prior 1.0.5 port and metadata preflight passed.
 - [x] Candidate 1.0.6 preflight with upstream library synchronization and metadata hash verification: [CI 46918740400](https://github.com/NyxorLabs/BookFetch/actions/runs/46918740400).
-- [ ] Native installation status accurately reported; do not claim a catalog install from Custom App tests.
+- [x] Existing stable Custom App technical diagnostics recorded in [TRUENAS-009](TRUENAS-009.md).
+- [ ] Native catalog installation remains unverified; do not equate Custom App diagnostics with catalog acceptance.
 - [x] Square logo and gallery prepared: [icon](assets/bookfetch-catalog-icon.svg), [screenshots](screenshots/README.md).
 - [ ] Supply reviewer with logo attachment or link; obtain real CDN link and rerun full validation; no synthetic URL.
 - [ ] Copy only the app definition into the upstream fork's ix-dev/community directory, excluding generated library/render outputs and internal review documents.
