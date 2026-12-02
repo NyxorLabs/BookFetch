@@ -299,7 +299,7 @@ def once(url, auth=None):
     from server import opds
     key,cap=opds_cache.feed_key(url,auth)
     data,ttl=response_data(url,auth,cache_cap=cap)
-    if ttl:
+    if key is not None and ttl:
         try:
             # Cache only parsed, valid feeds or actual OpenSearch XML.
             if key[1]=="discovery":
