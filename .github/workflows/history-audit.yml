@@ -36,6 +36,7 @@ jobs:
             fi
             rc=0
             docker run --rm --network none --read-only --cap-drop ALL \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
               --security-opt no-new-privileges \
               --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m \
               -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
