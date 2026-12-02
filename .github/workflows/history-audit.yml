@@ -55,3 +55,6 @@ jobs:
             esac
           done
           exit "$failed"
+
+      - name: Inventory privacy-review candidates (counts only)
+        run: python3 scripts/public_privacy_review.py

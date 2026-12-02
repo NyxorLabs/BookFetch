@@ -47,6 +47,8 @@ The stable image has zero blocking vulnerabilities under the existing CI policy,
 - [x] Prepare stable notes and installation guide.
 - [x] Verify final documentation and installation examples CI.
 - [x] Prepare [user-facing release draft](RELEASE-NOTES-2.0.0.md) and [changelog](../CHANGELOG.md).
-- [ ] Create GitHub Release draft for `v2.0.0` using the user-facing release draft; explicitly select the published image source revision.
+- [x] Create GitHub Release draft for `v2.0.0` using the user-facing release draft; explicitly select the published image source revision.
+- [x] Verify draft target matches published image source; draft ID 466336902, repository private.
+- [x] Review Git history secret audit: run 46898511826, zero unexpected findings after exact false-positive classification.
 - [ ] Owner review of draft before publishing; do not change repository visibility.
 - [ ] Finalize metadata and validate native catalog installation before upstream submission.

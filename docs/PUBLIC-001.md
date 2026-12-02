@@ -15,7 +15,7 @@ Gitleaks documentation: https://github.com/gitleaks/gitleaks ; image versions: h
 
 ## Before changing visibility
 
-- [ ] Review the history audit result. A clean result means no configured-rule findings, not proof that no secrets exist. Review any findings privately, rotate real exposed credentials and assess history cleanup before release. Never paste secrets into a public report.
+- [x] Review the history audit result. A clean result means no configured-rule findings, not proof that no secrets exist. Review any findings privately, rotate real exposed credentials and assess history cleanup before release. Never paste secrets into a public report.
 - [ ] Manually inspect personal details in historical documents, screenshots, commit author metadata and repository settings. Automated secret detection is not a personal-data or OCR audit. The workflow does not cover deleted/unreachable objects, forks, private local clones, Actions artifacts or external services.
 - [ ] Review existing internal documents and any artifacts for information inappropriate for public access; preserve required notices and provenance. Deleting a tracked file does not erase its history.
 - [ ] Owner review of rights, provider permissions, license scope, corresponding source/notice obligations and residual security findings for the exact published image.
@@ -27,8 +27,23 @@ No application version, image, NAS deployment, tag, repository visibility or Git
 
 ## PUBLIC-002 — reviewed false positives
 
-Owner's independent local scan and CI both detected possible secrets. The local scan reported 18 findings per mode: 15 Git blob identifiers in provenance-snapshots.json, two Git blob identifiers in SOURCE-MANIFEST.json and one synthetic test token in tests/test_server.py used with mocked HTTP transport. All 18 historical locations and current lines were checked, with identical matched lines. No actual credential was identified among these findings. The scanner still runs its original rules; the report classifier accepts only the documented exact rule, file, line and original commit, or an unchanged current line verified against that historical commit. Duplicate findings and any other matches fail CI. Reports remain temporary and private. No history rewrite is warranted for these findings. A new successful CI run is required; broader personal-data, screenshot, rights and security settings checks remain open.
+Owner's independent local scan and CI both detected possible secrets. The local scan reported 18 findings per mode: 15 Git blob identifiers in provenance-snapshots.json, two Git blob identifiers in SOURCE-MANIFEST.json and one synthetic test token in tests/test_server.py used with mocked HTTP transport. All 18 historical locations and current lines were checked, with identical matched lines. No actual credential was identified among these findings. The scanner still runs its original rules; the report classifier accepts only the documented exact rule, file, line and original commit, or an unchanged current line verified against that historical commit. Duplicate findings and any other matches fail CI. Reports remain temporary and private. No history rewrite is warranted for these findings. The repeat CI passed; broader personal-data, rights and security settings checks remain open.
 
 ### PUBLIC-002 CI follow-up
 
 Run 46898291449 failed because both scanner commands exited 1 rather than the configured detection status 23. The initial local scan succeeded under root; the hosted runner owns the private report directory. The likely problem is a write permission mismatch with the container user after dropping capabilities. Run the scanner using the hosted runner UID/GID and a writable temporary HOME. The scanner still has no network, a read-only repository mount, all capabilities dropped and private temporary reports. A repeat run is needed to verify the diagnosis; no raw scanner logs are exposed.
+
+
+### PUBLIC-002 verified result
+
+Run 46898511826 scanned 50 reachable commits and two local refs. Both Git and directory scans reported 18 raw findings, 18 reviewed false positives and zero unexpected findings. Server CI 46898511789 passed. This is limited to the configured scanner rules and reachable history, not a general guarantee of absence of secrets.
+
+## PUBLIC-003 — privacy review
+
+At the reviewed revision b9f0208454d5724a3ef845f04ecaa2f8c4840e7d, the 50 reachable commits contain two distinct non-noreply author/committer addresses. All 50 have at least one such address. The owner must decide whether to retain this public authorship metadata. Enabling GitHub email privacy for future commits does not change existing objects. A history rewrite would change source commit identities, including the stable image's recorded source revision and exact reviewed Gitleaks references. Do not rewrite or publish without an explicit decision.
+
+33 current documentation/configuration files were screened for private IPv4 addresses, known personal domains, email addresses and deployment paths. No private IP addresses, personal domains or email addresses were found in this subset. Example NAS paths are present and documented as configurable. This was a targeted pattern review, not exhaustive historical content review.
+
+All 13 screenshot Git blob identifiers match the prepared original cropped screenshot archive. The visible application content does not show browser addresses, desktop taskbars, DevTools, credential values or private account identities other than the generic admin login. Sample book titles/covers, container paths and settings are visible. Owner approval of public use and applicable artwork rights remain necessary. PNG metadata inspection found ICC profiles only in these files.
+
+The supplementary privacy inventory scans reachable unique UTF-8 Git blobs and commit author/committer metadata, reporting candidate categories and counts only in CI. It is advisory: false positives in test fixtures, example paths and third-party notices are expected. It does not inspect binary content, determine personal identity, or replace manual review. For a private local review, run python3 scripts/public_privacy_review.py --locations from a full checkout; optionally add --term for locally known private strings. Keep the report private. No history or settings have been changed.
