@@ -1,0 +1,117 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="server/bookfetch-logo-dark.svg">
+    <img alt="BookFetch by NyxorLabs" src="server/bookfetch-logo-light.svg" width="520">
+  </picture>
+
+  <h3>Find. Download. Deliver.</h3>
+
+  <a href="docs/RELEASE-004.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-5123f5"></a>
+  <a href="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml"><img alt="Server CI" src="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml/badge.svg"></a>
+  <a href="https://github.com/NyxorLabs/BookFetch/pkgs/container/bookfetch"><img alt="Docker GHCR" src="https://img.shields.io/badge/Docker-GHCR-2496ed?logo=docker&logoColor=white"></a>
+  <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
+
+  <p><a href="README.md">Русский</a> · <b>English</b></p>
+  <p><a href="#installation">Installation</a> · <a href="#features">Features</a> · <a href="#documentation">Documentation</a></p>
+</div>
+
+## About BookFetch
+
+**BookFetch** is a self-hosted application for finding books, managing downloads and exporting ebooks, audiobooks and comics to your own library. Manage it from a desktop or mobile browser. Your files and application data stay on your server.
+
+## Features
+
+| | |
+| --- | --- |
+| 📚 **Discovery** | Search configured sources, browse OPDS catalogs and add series. |
+| ⬇️ **Downloads** | Queue, progress, pause/resume and history. |
+| 🎧 **Audiobooks** | Audio processing profiles, format selection and export settings. |
+| 📖 **Ebooks and comics** | EPUB and CBZ handling. |
+| 📂 **Storage** | Configurable data, download and export directories. |
+| 🔗 **BookOrbit** | Optional handoff to an import directory. |
+| 👥 **Accounts** | Local administrator and reader accounts. |
+| 🌗 **Web UI** | Responsive navigation and light/dark themes. |
+
+## Installation
+
+**Stable version: 2.0.0.** Published Linux/amd64 container for Docker or TrueNAS SCALE 25.10+. No GPU is required for normal operation.
+
+### Docker Compose
+
+Create a fresh dedicated directory. Do not run these commands against an existing library.
+
+```bash
+mkdir bookfetch
+cd bookfetch
+sudo install -d -m 770 -o 568 -g 3000 data storage export
+```
+
+Create `compose.yaml`:
+
+```yaml
+services:
+  bookfetch:
+    image: ghcr.io/nyxorlabs/bookfetch:2.0.0
+    restart: unless-stopped
+    user: "568:3000"
+    ports:
+      - "127.0.0.1:8788:8788"
+    volumes:
+      - ./data:/data
+      - ./storage:/storage
+      - ./export:/bookorbit-drop
+    environment:
+      BOOKFETCH_EXPORT_ENABLED: "0"
+      BOOKFETCH_SECURE_COOKIE: "0"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+```
+
+Start the app and obtain a one-time setup code:
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose exec bookfetch python -m server.admin setup-code
+```
+
+Open **http://localhost:8788** on the server and create the administrator. To access it from another device, bind to a trusted LAN address instead of 127.0.0.1 or use an HTTPS reverse proxy. Do not expose plain HTTP directly to the internet.
+
+### TrueNAS SCALE
+
+In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/DEPLOY-002.md) (Russian).
+
+The TrueNAS Community package is under preparation and is not an official store listing yet.
+
+### Updates
+
+Stop the application and make a consistent backup of its data and configuration before changing image versions. Preserve storage mappings and runtime identity. See the [upgrade guide](docs/DEPLOY-002.md) (Russian). Automatic migration from the predecessor app is not supported.
+
+## BookOrbit integration
+
+Mount a dedicated import directory at `/bookorbit-drop`, enable export in the container configuration and select the destinations in BookFetch settings. Both applications need appropriate filesystem permissions.
+
+## Documentation
+
+| Guide | Purpose |
+| --- | --- |
+| [Installation and updates](docs/DEPLOY-002.md) (Russian) | Docker, TrueNAS, backups |
+| [OAuth configuration](docs/AUTH-003.md) | Authorized OAuth client setup |
+| [Release 2.0.0](docs/RELEASE-004.md) | Features, testing and known limitations |
+| [Development history](docs/DEVELOPMENT-HISTORY.md) | Alpha, Beta, RC and stable milestones |
+| [Development](docs/DEVELOPMENT.md) | Local build, testing and publication |
+| [Security](docs/SEC-002.md) | Dependency and image checks |
+| [TrueNAS Community](docs/TRUENAS-006.md) | Catalog preparation status |
+
+## Authors and licensing
+
+Maintained by **NyxorLabs**. Thanks to the authors of predecessor projects and third-party contributions; see [authors and acknowledgements](AUTHORS.md).
+
+The intended license for rights-cleared first-party code is [PolyForm Noncommercial 1.0.0](LICENSE). Third-party licenses remain unchanged. See [NOTICE](NOTICE.md), [third-party notices](THIRD_PARTY_LICENSES.md) and [licensing review](docs/LICENSING.md).
+
+The source repository is currently private; the 2.0.0 image is published. Outstanding rights and residual security risks are documented in the release notes. BookFetch is not affiliated with Yandex or Bookmate. Use only sources and content you are authorized to access and copy.

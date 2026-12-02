@@ -19,11 +19,6 @@
   "NOTICE.md": [
     "Historical predecessors: kettle017/RU_Bookmate_downloader and Rennats/YaBooks_downloader. Their repository-wide licenses were not identified in the provenance review. Technical independence from their CLI has been tested; source inspection was used, not clean-room development. No permission is inferred from attribution or the existence of a GitHub fork. Review remaining provenance and obtain permission where necessary before independent public distribution."
   ],
-  "README.md": [
-    "**Stable application 2.0.0 — private source repository.** See SOURCE-MANIFEST.json for the original revision and Git blob hashes. The historical CLI is deliberately excluded. Distribution rights and provider authorization remain open review conditions. The MIT notice for the attributed search contribution is retained in server/LICENSE-yandex-book-api.txt. Historical provenance: Rennats/YaBooks_downloader and kettle017/RU_Bookmate_downloader.",
-    "BookFetch — сервер для разрешённых загрузок книг, аудиокниг и комиксов. Начиная с alpha.35.3 BookFetch устанавливается как новое приложение с собственной базой bookfetch.sqlite3 и cookie bookfetch_session. Старые каталоги данных YaBooks не поддерживаются; автоматической миграции нет. Подготовка отдельного репозитория не является подтверждением права на распространение кода или материалов. Стабильный образ 2.0.0 опубликован; перед обновлением существующего BookFetch создайте резервную копию. Инструкция новой установки — docs/DEPLOY-002.md.",
-    "Alpha.35: canonical BOOKFETCH_* configuration with fallback to YABOOKS_*; canonical values take precedence, including explicit empty values. Persistent database, session cookie, instance lock and update journal names remain unchanged in this first compatibility stage. Do not rename those files manually. See [internal rebranding](docs/BRAND-004.md)."
-  ],
   "scripts/check_server_boundary.py": [
     "LEGACY = {\"src\", \"YaBooks_downloader\"}",
     "        assert not (target / \"YaBooks_downloader.py\").exists()"
@@ -54,5 +49,8 @@
   ],
   "docs/provenance-comparison.json": [
     "      \"path\": \"YaBooks_downloader.py\""
+  ],
+  "docs/DEVELOPMENT-HISTORY.md": [
+    "Alpha.35: canonical BOOKFETCH_* configuration with fallback to YABOOKS_*; canonical values take precedence, including explicit empty values. Persistent database, session cookie, instance lock and update journal names remain unchanged in this first compatibility stage. Do not rename those files manually. See [internal rebranding](BRAND-004.md)."
   ]
 }

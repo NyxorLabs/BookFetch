@@ -18,3 +18,7 @@ The catalog README uses simple paragraphs and bold inline setup command rather t
 - Search for duplicate upstream issues/PRs, open an issue before a draft PR, and disclose AI assistance in the upstream PR template. No public issue, fork, PR, source visibility change, or new image publication is performed here.
 
 See [SUBMISSION](TRUENAS-SUBMISSION.md) for a draft discussion and PR checklist. This is a technical preflight, not official catalog acceptance.
+
+## CI result
+
+[Catalog run 46809932543](https://github.com/NyxorLabs/BookFetch/actions/runs/46809932543) passed the complete render job, including upstream port and metadata preflight plus all existing render and runtime tests. The metadata placeholder is still synthetic; real CDN assignment and upstream acceptance remain pending.
