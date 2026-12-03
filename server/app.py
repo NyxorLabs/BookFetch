@@ -16,6 +16,7 @@ from server.dashboard import render_dashboard
 from server import yandex_search
 from server.layout import UI_CSS, UI_JS
 from server import brand, i18n
+from server.settings_ui_i18n import render_settings_ui
 from server.user_ui import render_users, render_admin_setup
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
@@ -578,10 +579,13 @@ def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) 
             raise HTTPException(422,str(exc)) from None
 
     @app.get("/oauth/yandex/callback")
-    def callback_landing():
+    def callback_landing(request: Request):
         # The top-level cross-site GET may omit the Strict session cookie.
         # A same-origin POST after landing rechecks the local session and state.
-        return HTMLResponse("""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BookFetch — подключение аккаунта</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body><h2>Подключение аккаунта Яндекса</h2><p id="result" role="status">Завершаем авторизацию…</p><p><a href="/#settings">Вернуться в настройки</a></p><script>
+        locale = i18n.choose_locale(request.cookies.get(i18n.COOKIE), request.headers.get("accept-language", ""))
+        return HTMLResponse(render_settings_ui("""<!doctype html><html lang="@@S_LANG@@"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@@S:callback_00@@</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body><h2>@@S:callback_01@@</h2><p id="result" role="status">@@S:callback_02@@</p><p><a href="/#settings">@@S:callback_03@@</a></p><script>
+const settingsUiMessages=@@S_MESSAGES@@;
+const st=key=>settingsUiMessages[key];
 const params=new URLSearchParams(location.search);
 history.replaceState(null,'',location.pathname);
 (async()=>{const out=document.getElementById('result');try{
@@ -590,11 +594,11 @@ history.replaceState(null,'',location.pathname);
  const data= codes.length?{state:states[0],code:codes[0]}:{state:states[0],error:errors[0]};
  const r=await fetch('/api/v1/yandex/callback/finish',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  if(r.ok){location.replace('/#settings');return}
- if(r.status===401){out.textContent='Локальная сессия завершена. Войдите в BookFetch и начните авторизацию заново.';return}
- const d=await r.json();const labels={oauth_denied:'Вход отменён или отклонён',oauth_expired:'Срок входа истёк',oauth_no_attempt:'Нет активного входа',oauth_client_rejected:'OAuth-клиент отклонён',oauth_invalid_response:'Некорректный ответ авторизации',oauth_callback_not_configured:'Callback не настроен',oauth_network:'Ошибка связи с Яндексом'};
- out.textContent=Object.hasOwn(labels,d.detail)?labels[d.detail]:'Не удалось получить токен. Начните вход заново.';
-}catch{out.textContent='Не удалось завершить вход. Вернитесь в настройки и повторите авторизацию.'}})();
-</script></body></html>""")
+ if(r.status===401){out.textContent=st('callback_04');return}
+ const d=await r.json();const labels={oauth_denied:st('callback_05'),oauth_expired:st('callback_06'),oauth_no_attempt:st('callback_07'),oauth_client_rejected:st('callback_08'),oauth_invalid_response:st('callback_09'),oauth_callback_not_configured:st('callback_10'),oauth_network:st('callback_11')};
+ out.textContent=Object.hasOwn(labels,d.detail)?labels[d.detail]:st('callback_12');
+}catch{out.textContent=st('callback_13')}})();
+</script></body></html>""", locale), headers={"Cache-Control": "no-store", "Vary": "Accept-Language, Cookie"})
 
     @app.post("/api/v1/yandex/callback/finish")
     async def callback_finish(request: Request):

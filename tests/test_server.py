@@ -92,6 +92,44 @@ class ServerTests(unittest.TestCase):
                 self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
                 self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
 
+    def test_settings_dashboard_and_callback_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard
+        from server.settings_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@S", html)
+                panel = html.split('<div id="tab-settings"', 1)[1].split("</main>", 1)[0]
+                self.assertIn('lang="'+locale+'"', panel)
+                self.assertIn(MESSAGES[locale]["form_001"], panel)
+                if locale == "en":
+                    self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const settingsUiMessages=(.*),settingsUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"st\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                self.assertIn("max_attempts:c.max_attempts??2", script)
+                self.assertIn("attempt_timeout:c.attempt_timeout??60", script)
+                self.assertIn("name.value=p.name", script)
+                self.assertIn("auth_secret:c.auth_secret||''", script)
+                self.assertIn("exportPresets", script)
+        with tempfile.TemporaryDirectory() as tmp:
+            with TestClient(create_app(Path(tmp), secure_cookie=False)) as client:
+                for locale in ("ru", "en"):
+                    client.get("/login?lang="+locale)
+                    page = client.get("/oauth/yandex/callback?code=synthetic-secret&state=x")
+                    self.assertIn('<html lang="'+locale+'">', page.text)
+                    self.assertIn(MESSAGES[locale]["callback_01"], page.text)
+                    self.assertIn("credentials:'same-origin'", page.text)
+                    self.assertIn("history.replaceState", page.text)
+                    self.assertNotIn("synthetic-secret", page.text)
+                    self.assertEqual(page.headers["cache-control"], "no-store")
+
     def test_downloads_dashboard_localization(self):
         import json
         import re
