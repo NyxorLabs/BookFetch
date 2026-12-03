@@ -92,6 +92,36 @@ class ServerTests(unittest.TestCase):
                 self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
                 self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
 
+    def test_user_management_localization(self):
+        from server import i18n
+        from server.user_ui import render_users
+        import re
+        import json
+        self.assertEqual(set(i18n.USERS_MESSAGES["ru"]), set(i18n.USERS_MESSAGES["en"]))
+        for locale in i18n.SUPPORTED:
+            with self.subTest(locale=locale):
+                html = render_users(locale)
+                self.assertIn('<main class="userspage">', html)
+                self.assertIn('<h3>'+i18n.USERS_MESSAGES[locale]["create"]+'</h3>', html)
+                self.assertIn('<h3>'+i18n.USERS_MESSAGES[locale]["accounts"]+'</h3>', html)
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                catalog = json.loads(re.search(r"const messages=(.*);", script).group(1))
+                self.assertEqual(catalog, i18n.USERS_MESSAGES[locale])
+                for key in re.findall(r"\bmessages\.([a-z_]+)", script):
+                    self.assertIn(key, catalog)
+                self.assertNotRegex(script.split("const messages=", 1)[1].split(";\n", 1)[1], r"[А-Яа-яЁё]")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                self.assertEqual(client.get("/users?lang=en", follow_redirects=False).status_code, 303)
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+                page = client.get("/users?lang=en")
+                self.assertIn("<h3>Create user</h3>", page.text)
+                self.assertIn("Change administrator password", page.text)
+                self.assertIn("Delete account", page.text)
+                self.assertIn("<h3>Создать пользователя</h3>", client.get("/users?lang=ru").text)
+
     def test_shared_workspace_and_admin_account_management(self):
         from unittest.mock import patch
         from server import auth, yandex
