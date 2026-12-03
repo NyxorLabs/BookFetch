@@ -50,7 +50,8 @@ jobs:
     if: needs.scope.outputs.full == 'true'
     outputs:
       new_version: ${{ steps.release_version.outputs.new_version }}
-    runs-on: ubuntu-latest
+    # Playwright 1.56 does not support the Ubuntu 26.04 ubuntu-latest runner.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read
