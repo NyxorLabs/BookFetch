@@ -19,6 +19,36 @@ class ServerTests(unittest.TestCase):
         worker.start()
         self.addCleanup(worker.stop)
 
+    def test_login_locale_negotiation_and_persistence(self):
+        from server import i18n
+        self.assertEqual(set(i18n.LOGIN_MESSAGES["ru"]), set(i18n.LOGIN_MESSAGES["en"]))
+        self.assertEqual(i18n.choose_locale(None, "en-US,en;q=0.9,ru;q=0.4"), "en")
+        self.assertEqual(i18n.choose_locale(None, "en;q=0.2,ru-RU;q=0.9"), "ru")
+        self.assertEqual(i18n.choose_locale("ru", "en"), "ru")
+        self.assertEqual(i18n.choose_locale(None, "ru;q=0,fr"), "en")
+        self.assertEqual(i18n.choose_locale(None, "ru;q=nan,en;q=0.5"), "en")
+        self.assertEqual(i18n.choose_locale(None, ""), "ru")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                self.assertIn("Первичная настройка", client.get("/login").text)
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                english = client.get("/login", headers={"Accept-Language": "en-US"})
+                self.assertIn('<html lang="en">', english.text)
+                self.assertIn("<h2>Sign in</h2>", english.text)
+                self.assertIn("Password", english.text)
+                self.assertEqual(english.headers["cache-control"], "no-store")
+                russian = client.get("/login?lang=ru", headers={"Accept-Language": "en"})
+                self.assertIn('<html lang="ru">', russian.text)
+                self.assertEqual(client.cookies.get(i18n.COOKIE), "ru")
+                self.assertIn("<h2>Вход</h2>", client.get("/login", headers={"Accept-Language": "en"}).text)
+                invalid = client.get("/login?lang=invalid", headers={"Accept-Language": "en"})
+                self.assertIn('<html lang="ru">', invalid.text)
+                english = client.get("/login?lang=en")
+                self.assertEqual(client.cookies.get(i18n.COOKIE), "en")
+                self.assertIn('<html lang="en">', english.text)
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+
     def test_shared_workspace_and_admin_account_management(self):
         from unittest.mock import patch
         from server import auth, yandex

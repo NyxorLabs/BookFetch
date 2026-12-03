@@ -15,7 +15,7 @@ from server import auth, queue, engine, opds, metadata, covers, profiles, integr
 from server.dashboard import DASHBOARD
 from server import yandex_search
 from server.layout import UI_CSS, UI_JS
-from server import brand
+from server import brand, i18n
 from server.user_ui import USERS_ADMIN, ADMIN_SETUP
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
@@ -161,8 +161,10 @@ class DeleteJob(BaseModel):
     confirm: Literal[True]
 
 
-def page(body):
-    return HTMLResponse("""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+def page(body, locale="ru"):
+    if locale not in i18n.SUPPORTED:
+        raise ValueError("Unsupported UI locale")
+    return HTMLResponse('<!doctype html><html lang="' + locale + '">' + """<head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>""" + brand.NAME + """</title><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>:root{color-scheme:light dark;font-family:system-ui}body{max-width:720px;margin:48px auto;padding:0 20px}section{border:1px solid #8886;border-radius:12px;padding:24px}label{display:block;margin:12px 0 4px}input,button{font:inherit;padding:9px;border-radius:6px;border:1px solid #888}button{cursor:pointer;margin-top:12px}small{opacity:.7}
 body:has(.workspace){max-width:1280px;margin:24px auto}
@@ -1126,11 +1128,16 @@ history.replaceState(null,'',location.pathname);
             return RedirectResponse("/", status_code=303)
         if not auth.configured(db_path):
             return page(ADMIN_SETUP)
-        return page("""<h2>Вход</h2><form id="login"><label for="user">Логин</label><input id="user" value="admin" autocomplete="username" required maxlength="64"><label for="pw">Пароль</label><div class="login-password"><input id="pw" type="password" autocomplete="current-password" required maxlength="128"><button id="show" type="button" aria-controls="pw" aria-pressed="false">Показать</button></div><button>Войти</button></form><p id="msg" role="status"></p>
-<script>
-const pw=document.getElementById('pw'),show=document.getElementById('show');show.onclick=()=>{const visible=pw.type==='password';pw.type=visible?'text':'password';show.textContent=visible?'Скрыть':'Показать';show.setAttribute('aria-pressed',String(visible))};
-document.getElementById('login').onsubmit=async e=>{e.preventDefault();const msg=document.getElementById('msg');try{const r=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('user').value,password:pw.value})});if(r.ok){location.replace('/');return}msg.textContent=r.status===429?'Слишком много попыток. Повторите через минуту.':'Не удалось войти';}catch{msg.textContent='Сервер недоступен';}pw.value='';};
-</script>""")
+        requested = request.query_params.get("lang")
+        preference = requested if requested in i18n.SUPPORTED else request.cookies.get(i18n.COOKIE)
+        locale = i18n.choose_locale(preference, request.headers.get("accept-language", ""))
+        response = page(i18n.render_login(locale), locale)
+        response.headers["Vary"] = "Accept-Language, Cookie"
+        response.headers["Cache-Control"] = "no-store"
+        if requested in i18n.SUPPORTED:
+            response.set_cookie(i18n.COOKIE, locale, max_age=31536000,
+                                httponly=True, secure=secure, samesite="lax")
+        return response
 
     @app.get("/", include_in_schema=False)
     def home(request: Request):
