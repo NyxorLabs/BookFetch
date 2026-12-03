@@ -150,7 +150,7 @@ jobs:
           sed -e "s|/mnt/NVME/BookFetch/|$root/|g" -e 's|"8788:8788"|"127.0.0.1:18788:8788"|' deploy/truenas.yaml > "$root/compose.yaml"
           project=bookfetch-truenas-ci
           trap 'docker compose -p "$project" -f "$root/compose.yaml" down; sudo rm -rf -- "$root"' EXIT
-          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.1.0
           # Verify the bind-mount safeguard at runtime, even when Compose config
           # omits a false create_host_path value in its normalized JSON.
           sed "s|$root/data|$root/missing-data|g" "$root/compose.yaml" > "$root/missing.yaml"
@@ -166,9 +166,13 @@ jobs:
           test ! -e "$root/missing-data"
           docker compose -p "$project" -f "$root/missing.yaml" down
           docker compose -p "$project" -f "$root/compose.yaml" up -d --no-build --pull never --wait --wait-timeout 180
-          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.1.0-rc.1"'
+          curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.1.0"'
           docker compose -p "$project" -f "$root/compose.yaml" exec -T bookfetch python -c 'import os; from pathlib import Path; assert (os.getuid(),os.getgid())==(568,3000); assert all(os.access(p,os.W_OK|os.X_OK) for p in ("/data","/storage","/bookorbit-drop")); assert Path("/data/bookfetch.sqlite3").is_file()'
-      - name: Offline upgrade regression (2.0.11 to 2.1.0-rc.1)
+      - name: Offline upgrade regression (2.0.11 to 2.1.0)
+        run: python scripts/smoke_beta_upgrade.py
+      - name: Offline upgrade regression (2.1.0-rc.1 to 2.1.0)
+        env:
+          BOOKFETCH_CI_UPGRADE_FROM: '2.1.0-rc.1'
         run: python scripts/smoke_beta_upgrade.py
       - name: Test dependency inventory validation
         run: python -m unittest discover -s tests -p test_dependency_inventory.py -v
@@ -239,17 +243,17 @@ jobs:
       - name: Export tested internal candidate image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1
+          docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.1.0
           set -o pipefail
-          docker save ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1 | gzip -1 > bookfetch-2.1.0-rc.1-amd64.tar.gz
-          sha256sum bookfetch-2.1.0-rc.1-amd64.tar.gz > bookfetch-2.1.0-rc.1-amd64.tar.gz.sha256
+          docker save ghcr.io/nyxorlabs/bookfetch:2.1.0 | gzip -1 > bookfetch-2.1.0-amd64.tar.gz
+          sha256sum bookfetch-2.1.0-amd64.tar.gz > bookfetch-2.1.0-amd64.tar.gz.sha256
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: bookfetch-2.1.0-rc.1-amd64
+          name: bookfetch-2.1.0-amd64
           path: |
-            bookfetch-2.1.0-rc.1-amd64.tar.gz
-            bookfetch-2.1.0-rc.1-amd64.tar.gz.sha256
+            bookfetch-2.1.0-amd64.tar.gz
+            bookfetch-2.1.0-amd64.tar.gz.sha256
           if-no-files-found: error
           retention-days: 14
   publish:
@@ -274,7 +278,7 @@ jobs:
       - name: Retrieve tested image
         uses: actions/download-artifact@v4
         with:
-          name: bookfetch-2.1.0-rc.1-amd64
+          name: bookfetch-2.1.0-amd64
           path: candidate
       - name: Retrieve review evidence
         uses: actions/download-artifact@v4
@@ -286,9 +290,9 @@ jobs:
           set -Eeuo pipefail
           docker version
           docker info --format 'Storage driver: {{.Driver}}'
-          (cd candidate && sha256sum --check bookfetch-2.1.0-rc.1-amd64.tar.gz.sha256)
-          docker load --input candidate/bookfetch-2.1.0-rc.1-amd64.tar.gz
-          image=ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1
+          (cd candidate && sha256sum --check bookfetch-2.1.0-amd64.tar.gz.sha256)
+          docker load --input candidate/bookfetch-2.1.0-amd64.tar.gz
+          image=ghcr.io/nyxorlabs/bookfetch:2.1.0
           actual=$(docker image inspect "$image" --format '{{.Id}}')
           expected=$(cat review/image-id.txt)
           printf 'Tested image ID: %s\nLoaded image ID: %s\n' "$expected" "$actual"
@@ -302,14 +306,14 @@ jobs:
             echo "ERROR: Loaded image revision differs from the audited source" >&2
             exit 1
           fi
-          test "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "2.1.0-rc.1"
+          test "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "2.1.0"
           python -c 'import json,os,pathlib; p=pathlib.Path("review"); r=json.loads((p/"release-readiness.json").read_text()); assert r["revision"]==os.environ["GITHUB_SHA"]; assert r["image_id"]==(p/"image-id.txt").read_text().strip(); assert r["public_release_clearance"] is False; import hashlib; assert all(hashlib.sha256((p/k).read_bytes()).hexdigest()==v["sha256"] for k,v in r["evidence"].items())'
       - name: Publish exact tested version to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -Eeuo pipefail
-          image=ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1
+          image=ghcr.io/nyxorlabs/bookfetch:2.1.0
           python3 scripts/registry_retry.py login
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
           python3 scripts/registry_retry.py publish "$image" "$(cat review/image-id.txt)"
@@ -328,7 +332,7 @@ jobs:
       - name: Retain publication receipt
         uses: actions/upload-artifact@v4
         with:
-          name: bookfetch-2.1.0-rc.1-publication
+          name: bookfetch-2.1.0-publication
           path: |
             review/published-digests.json
             review/published-tag.txt

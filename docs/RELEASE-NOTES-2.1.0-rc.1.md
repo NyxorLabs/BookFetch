@@ -1,6 +1,6 @@
 # BookFetch 2.1.0-rc.1 — release candidate / кандидат релиза
 
-**Status:** published and verified by [Server CI 47076534506](https://github.com/NyxorLabs/BookFetch/actions/runs/47076534506). Release candidate, not stable. The separate history audit is being rechecked after a reviewed synthetic fixture moved; physical TrueNAS/Android acceptance is pending. Stable image: `ghcr.io/nyxorlabs/bookfetch:2.0.11`. RC will not update `latest`.
+**Status:** published and verified by [Server CI 47076534506](https://github.com/NyxorLabs/BookFetch/actions/runs/47076534506). Release candidate, not stable. The repeat history audit [47078501782](https://github.com/NyxorLabs/BookFetch/actions/runs/47078501782) passed. The owner confirmed all eight acceptance checks on TrueNAS including Android on 2026-12-03. Stable image: `ghcr.io/nyxorlabs/bookfetch:2.0.11`. RC will not update `latest`.
 
 ## Changes
 

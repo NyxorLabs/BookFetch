@@ -30,7 +30,7 @@
 | 📂 **Storage** | Configurable data, download and export directories. |
 | 🔗 **BookOrbit** | Optional handoff to an import directory. |
 | 👥 **Accounts** | Local administrator and reader accounts. |
-| 🌗 **Web UI** | Responsive navigation and light/dark themes; Russian/English in the 2.1 release candidate. |
+| 🌗 **Web UI** | Responsive navigation, light/dark themes and Russian/English in version 2.1. |
 
 ## Screenshots
 
@@ -44,11 +44,13 @@
 
 Actual 2.0.0 interface, shown in Russian. Mobile views were captured using browser viewport emulation. [All 13 screenshots](docs/screenshots/README.md).
 
-## BookFetch 2.1 release candidate
+## BookFetch 2.1 — English and Russian
 
-The `2.1.0-rc.1` source is prepared for validation. It adds Russian and English throughout the web interface, with a browser-local language preference. Select RU or EN on setup, sign-in or the header. Book titles, catalog metadata, profile names and paths are preserved. For production, keep using 2.0.11. The RC image is usable only after its successful versioned publication; it never replaces `latest`.
+Version 2.1.0 is prepared for stable publication. The release candidate passed all eight operator-reported acceptance checks on TrueNAS, including Android, language selection, persistence, OPDS and BookOrbit export. Choose RU or EN on initial setup, sign-in or the workspace header. Book titles, catalog metadata, profile names and paths are preserved.
 
-[RC notes and test/rollback instructions](docs/RELEASE-NOTES-2.1.0-rc.1.md) · [Candidate browser screenshots (temporary CI artifact)](https://github.com/NyxorLabs/BookFetch/actions/runs/47060832901/artifacts/15697636103).
+The installation examples below still use the published 2.0.11 image until 2.1.0 publication is confirmed. Do not select the new version before the registry tag exists.
+
+[2.1.0 release notes](docs/RELEASE-NOTES-2.1.0.md) · [2.1.0-rc.1 test notes](docs/RELEASE-NOTES-2.1.0-rc.1.md).
 
 ## Installation
 
@@ -115,7 +117,7 @@ Save one file as `compose.yaml` in a fresh installation directory. See the [exam
 
 In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/user-guide.en.md#installation).
 
-The first TrueNAS Community request was declined because the interface was Russian-only. The bilingual RC is being validated; BookFetch is not in the official catalog.
+The first TrueNAS Community request was declined because the interface was Russian-only. The bilingual RC passed operator acceptance; BookFetch is not in the official catalog.
 
 For Docker Compose and Portainer, `ghcr.io/nyxorlabs/bookfetch:latest` tracks the latest successfully published stable image. Use a versioned tag for reproducible deployments. Alpha, beta and RC releases never update `latest`. The TrueNAS catalog candidate remains version- and digest-pinned.
 
@@ -170,7 +172,7 @@ Mount a dedicated import directory at `/bookorbit-drop`, enable export in the co
 | [Updates and backups](docs/user-guide.en.md#updates-and-backups) | Safe upgrades and data protection |
 | [FAQ and troubleshooting](docs/user-guide.en.md#troubleshooting) | Common errors and how to diagnose them |
 
-[Technical documentation for contributors](docs/DEVELOPMENT.md) · [Development history](docs/DEVELOPMENT-HISTORY.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-NOTES-2.0.0.md)
+[Technical documentation for contributors](docs/DEVELOPMENT.md) · [Development history](docs/DEVELOPMENT-HISTORY.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-NOTES-2.1.0.md)
 
 ## Authors and licensing
 

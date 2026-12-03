@@ -19,7 +19,7 @@ Choose a [standalone Compose example](../deploy/examples/README.md) for a standa
 3. Open the web UI (default host port 8788), enter the one-time setup code and choose an administrator password. The code expires after 15 minutes. Keep it private.
 4. Sign in as `admin`. Configure storage and then authorized sources.
 
-Open Users (Пользователи) in the navigation to create separate reader accounts instead of sharing the administrator password. Accounts share the queue, files, sources and settings; they are not isolated libraries. Only the administrator manages users. Passwords must contain 6–128 characters, an uppercase and lowercase Latin letter, a digit and a special character from `!@#$%^&*-_`. Prefer a longer unique password. The stable 2.0.11 interface uses Russian labels. In 2.1 RC, choose RU or EN on setup, sign-in or the workspace header; the selection persists in the browser.
+Open Users (Пользователи) in the navigation to create separate reader accounts instead of sharing the administrator password. Accounts share the queue, files, sources and settings; they are not isolated libraries. Only the administrator manages users. Passwords must contain 6–128 characters, an uppercase and lowercase Latin letter, a digit and a special character from `!@#$%^&*-_`. Prefer a longer unique password. Version 2.1 supports RU and EN on setup, sign-in or the workspace header; the selection persists in the browser. Earlier 2.0 versions use Russian labels.
 
 ![User management](screenshots/desktop-users.png)
 

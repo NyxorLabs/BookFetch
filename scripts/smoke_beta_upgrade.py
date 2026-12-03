@@ -18,8 +18,10 @@ import urllib.error
 import urllib.request
 import zipfile
 
-PREVIOUS = "ghcr.io/nyxorlabs/bookfetch:2.0.11@sha256:52bd19167ee7a1d45a2c6ec7918ff4c15fca24637b0234ea0f6d3ae6a753ee47"
-PREVIOUS_VERSION = "2.0.11"
+PREVIOUS_IMAGES = {
+    "2.0.11": "ghcr.io/nyxorlabs/bookfetch:2.0.11@sha256:52bd19167ee7a1d45a2c6ec7918ff4c15fca24637b0234ea0f6d3ae6a753ee47",
+    "2.1.0-rc.1": "ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1@sha256:2f5e3ff59fc503f3ca6bef1afa74fddefda8a92abc0e945afa70c23de031c122",
+}
 BASE = "http://127.0.0.1:8788"
 DB = Path("/data/bookfetch.sqlite3")
 STATE = Path("/data/.beta-ci-state.json")
@@ -195,6 +197,9 @@ def main():
         from .registry_retry import run_docker
     else:
         from registry_retry import run_docker
+    previous_version = os.environ.get("BOOKFETCH_CI_UPGRADE_FROM", "2.0.11")
+    previous = PREVIOUS_IMAGES[previous_version]
+    print(f"Upgrade source: {previous}", flush=True)
     code = Path(__file__).read_bytes()
     name = "bookfetch-beta-upgrade-" + secrets.token_hex(6)
     with tempfile.TemporaryDirectory(prefix="bookfetch-beta-") as directory:
@@ -216,10 +221,10 @@ def main():
                 "-v", str(root / "export") + ":/bookorbit-drop", image)
             run("docker", "exec", "-i", name, "python", "-", mode, version, input=code)
         try:
-            run_docker("pull", PREVIOUS)
+            run_docker("pull", previous)
             version = subprocess.check_output(["docker", "image", "inspect", "bookfetch-ci",
                 "--format", '{{index .Config.Labels "org.opencontainers.image.version"}}'], text=True).strip()
-            start(PREVIOUS, "seed", PREVIOUS_VERSION)
+            start(previous, "seed", previous_version)
             remove()
             start("bookfetch-ci", "verify", version)
             remove()

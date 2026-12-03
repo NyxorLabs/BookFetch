@@ -1,11 +1,10 @@
-# Release candidate template — for testing only; stable installs use v2.0.11.
 # TrueNAS SCALE 25.10+ — Apps / Discover / Install via YAML.
 # Example host paths: create datasets or directories first and adjust to your NAS.
 # Fresh installation only: use separate data, storage and export paths.
 # Do not run two instances using the same database or host port.
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1
+    image: ghcr.io/nyxorlabs/bookfetch:2.1.0
     restart: unless-stopped
     user: "568:3000"
     ports:
