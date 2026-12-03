@@ -92,6 +92,37 @@ class ServerTests(unittest.TestCase):
                 self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
                 self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
 
+    def test_downloads_dashboard_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard
+        from server.downloads_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@D", html)
+                panel = html.split('<div id="jobpanel"', 1)[1].split('<div id="tab-settings"', 1)[0]
+                self.assertIn('lang="'+locale+'"', panel)
+                self.assertIn(MESSAGES[locale]["all_jobs"], panel)
+                if locale == "en":
+                    self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const downloadsUiMessages=(.*),downloadsUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"dt\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                self.assertIn("dt('delete_file_confirm')", script)
+                self.assertIn("dt('restart_confirm')", script)
+                self.assertIn("dt('repeat_prompt')", script)
+                self.assertIn("dt('saved_progress')", script)
+                self.assertIn("dt('size_change')", script)
+                self.assertIn("j.book_title||j.title", script)
+                self.assertIn("j.progress?.saved_only===true", script)
+                self.assertIn("d.cleanup_pending", script)
+                self.assertIn("Math.abs(pct)<0.05", script)
+
     def test_opds_and_direct_dashboard_localization(self):
         import json
         import re
@@ -3419,15 +3450,15 @@ class ServerTests(unittest.TestCase):
         self.assertIn("summary.append(heading,change)",result)
         self.assertIn("openResults.has(card.id)",DASHBOARD)
         self.assertNotIn("root.open=true",result)
-        self.assertIn("Изменение размера",result)
-        self.assertIn("Главы и длительность",result)
+        self.assertIn("dt('size_change')",result)
+        self.assertIn("dt('chapters_duration')",result)
         actions=DASHBOARD.split("function audioActions(",1)[1].split("function elapsedText(",1)[0]
         self.assertIn("actions.append(b)",actions)
         self.assertIn("actions.append(convert)",actions)
         self.assertIn("panels.append(panel)",actions)
         self.assertIn("aria-expanded",actions)
         self.assertIn("audioActions(j,actions,panels)",DASHBOARD)
-        self.assertIn("summary.textContent='Детали'",DASHBOARD)
+        self.assertIn("summary.textContent=dt('details')",DASHBOARD)
         self.assertNotIn("summary.textContent='Подробнее и действия'",DASHBOARD)
         self.assertIn("del.className='danger';actions.append(del)",DASHBOARD)
         self.assertIn("Удалить локальный скачанный файл и запись истории?",DASHBOARD)
@@ -3596,7 +3627,7 @@ class ServerTests(unittest.TestCase):
     def test_restart_action_visible_in_main_job_actions(self):
         from server.dashboard import DASHBOARD
         restart=DASHBOARD.split("const restart=document.createElement('button');",1)[1].split("if(['completed','failed','canceled']",1)[0]
-        self.assertIn("restart.textContent='Скачать заново'",restart)
+        self.assertIn("restart.textContent=dt('restart')",restart)
         self.assertIn("if(!await BookFetchUI.ask(",restart)
         self.assertIn("'/restart'",restart)
         self.assertIn("actions.insertBefore(restart,actions.lastElementChild)",restart)
