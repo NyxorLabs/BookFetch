@@ -91,7 +91,10 @@ jobs:
           python -c 'from server.dashboard import DASHBOARD; from pathlib import Path; Path("/tmp/bookfetch-dashboard.js").write_text(DASHBOARD.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
           node --check /tmp/bookfetch-dashboard.js
           node tests/test_oauth_popup.js /tmp/bookfetch-dashboard.js
-          node tests/test_opds_pagination.js /tmp/bookfetch-dashboard.js
+          node tests/test_opds_pagination.js /tmp/bookfetch-dashboard.js ru
+          python -c 'from server.dashboard import render_dashboard; from pathlib import Path; Path("/tmp/bookfetch-dashboard-en.js").write_text(render_dashboard("en").split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
+          node --check /tmp/bookfetch-dashboard-en.js
+          node tests/test_opds_pagination.js /tmp/bookfetch-dashboard-en.js en
           python -c 'from server.user_ui import USERS_ADMIN; from pathlib import Path; Path("/tmp/bookfetch-users.js").write_text(USERS_ADMIN.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
           node --check /tmp/bookfetch-users.js
           python -c 'from server.user_ui import ADMIN_SETUP; from pathlib import Path; Path("/tmp/bookfetch-setup.js").write_text(ADMIN_SETUP.split("<script>",1)[1].split("</script>",1)[0],encoding="utf-8")'
