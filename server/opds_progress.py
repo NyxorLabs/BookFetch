@@ -18,7 +18,7 @@ class Busy(Exception):
 @contextmanager
 def track(session,catalog_id,progress_id):
     key=(session,catalog_id,progress_id)
-    entry={"phase":"preparing","attempt":1,"max_attempts":2,"retries":0,"started":time.monotonic()}
+    entry={"phase":"preparing","attempt":1,"max_attempts":None,"retries":0,"started":time.monotonic()}
     with _LOCK:
         if key in _ACTIVE or len(_ACTIVE)>=LIMIT or sum(k[0]==session for k in _ACTIVE)>=SESSION_LIMIT:
             raise Busy()

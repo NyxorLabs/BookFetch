@@ -2,6 +2,12 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.7 — configurable OPDS attempts and result layout
+
+- Настраиваемое количество попыток OPDS для каждого каталога (1–3, по умолчанию 2), общий бюджет 60 секунд сохранён; увеличивающаяся задержка повторов.
+- Компактные двухколоночные карточки с обложкой слева, автором, серией, статусом обложки и действиями в едином блоке.
+- Per-catalog bounded attempt limit and compact two-column result cards.
+
 ## 2.0.6 — OPDS progress and compact results
 
 - Реальный номер попытки и фаза запроса, состояние ожидания повтора, прошедшее время; техническая диагностика сворачивается.

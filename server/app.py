@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.6"
+VERSION = "2.0.7"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -90,6 +90,7 @@ class CatalogConfig(BaseModel):
     name: str = Field(min_length=1,max_length=100)
     url: str = Field(min_length=1,max_length=4096)
     search_template: str = Field(default="",max_length=4096)
+    max_attempts: int | None = Field(default=None,ge=1,le=3,strict=True)
     auth_type: Literal["none","basic","bearer","api_key"] = "none"
     auth_user: str = Field(default="",max_length=256)
     auth_secret: str = Field(default="",max_length=2048)
@@ -985,7 +986,7 @@ history.replaceState(null,'',location.pathname);
             raise HTTPException(404,"Catalog not found")
         try:
             from server import opds_net
-            return opds_net.run(opds.catalog_url(catalog["url"]).hostname,lambda:opds.check_connection(catalog))
+            return opds_net.run(opds.catalog_url(catalog["url"]).hostname,lambda:opds.check_connection(catalog),max_attempts=catalog["max_attempts"])
         except engine.ProviderError as exc:
             return opds_failure(exc)
 
@@ -1042,7 +1043,7 @@ history.replaceState(null,'',location.pathname);
                 raise HTTPException(404, "Catalog not found")
             from server import opds_net
             result=opds_net.run(opds.catalog_url(catalog["url"]).hostname,
-                                lambda:opds.browse(catalog,q.strip(),token=page_token))
+                                lambda:opds.browse(catalog,q.strip(),token=page_token),max_attempts=catalog["max_attempts"])
             if external:
                 for item in result["items"]:
                     item.pop("cover_token",None)

@@ -188,38 +188,35 @@ body:has(.workspace){max-width:1480px;margin:0 auto;padding:0 24px}
 .workspace .opds-view button[aria-pressed="true"]{background:var(--app-accent);color:var(--app-onaccent)}
 .workspace #books{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:6px 0}
 .workspace #books[data-view="grid"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch}
-.workspace .opds-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--app-panel);min-width:0}
-.workspace .opds-cover{position:relative;display:grid;place-items:center;width:48px;height:72px;border:1px solid var(--line);border-radius:5px;background:var(--app-field);overflow:hidden;color:var(--app-muted);font-size:23px}
+.workspace .opds-card{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:start;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--app-panel);min-width:0}
+.workspace .opds-cover{position:relative;display:grid;place-items:center;width:56px;height:84px;border:1px solid var(--line);border-radius:5px;background:var(--app-field);overflow:hidden;color:var(--app-muted);font-size:23px}
 .workspace .opds-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--app-field)}
 .workspace .opds-info{min-width:0;overflow-wrap:anywhere;align-self:start;line-height:1.35}
 .workspace .opds-info>strong{display:block;line-height:1.3}
 .workspace .opds-cover-status[hidden],.workspace .opds-actions[hidden]{display:none}
-.workspace .opds-cover-status{display:block;font-size:.75rem;line-height:1.35;margin-top:3px;color:var(--app-muted)}
+.workspace .opds-cover-status{display:block;font-size:.75rem;line-height:1.25;margin-top:2px;color:var(--app-muted)}
 .workspace .opds-cover-status[data-state="error"]{color:light-dark(#a33a20,#ffb5a2)}
 .workspace .opds-cover[data-state="error"]{border-color:light-dark(#a33a20,#ffb5a2)}
 .workspace .opds-cover[data-state="loading"]{opacity:.75}
-.workspace .opds-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:3px;color:var(--app-muted);font-size:.875rem}
-.workspace button.opds-nav{background:transparent;border:0;color:var(--accent);padding:3px 2px;margin:0;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:28px;max-width:100%;font-size:.875rem;line-height:1.25}
+.workspace .opds-meta{display:grid;gap:0;margin-top:3px;color:var(--app-muted);font-size:.875rem}
+.workspace .opds-meta-line{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-width:0}
+.workspace .opds-meta-line>span{line-height:1.35}
+.workspace #books button.opds-nav{background:transparent;border:0;border-radius:4px;color:var(--accent);padding:3px 0;margin:0;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:28px;max-width:100%;font-size:.875rem;line-height:1.25}
+.workspace #books button.opds-nav:focus-visible{outline-offset:1px}
 .workspace button.opds-nav:hover:not(:disabled){text-decoration:underline}
 .workspace .opds-description{margin-top:5px;font-size:.875rem;color:var(--app-muted)}
 .workspace .opds-description p{margin:4px 0 0;white-space:pre-wrap}
-.workspace .opds-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;min-width:0}
-.workspace .opds-actions button{margin:0;white-space:normal}
-.workspace #books[data-view="grid"] .opds-card{grid-template-columns:48px minmax(0,1fr);align-content:start}
-.workspace #books[data-view="grid"] .opds-actions{grid-column:2;justify-content:flex-start}
+.workspace .opds-actions{display:flex;gap:6px;justify-content:flex-start;align-items:center;flex-wrap:wrap;min-width:0;margin-top:5px}
+.workspace #books .opds-actions button{margin:0;white-space:normal;min-height:36px;padding:5px 10px;font-size:.875rem;max-width:100%}
+.workspace #books[data-view="grid"] .opds-card{grid-template-columns:56px minmax(0,1fr);align-content:start}
+.workspace #books .opds-card[data-kind="section"] .opds-cover{height:56px}
 @media(max-width:740px){
- .workspace #books .opds-card{grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;align-content:start;align-items:start;padding:9px;gap:4px 9px}
- .workspace #books .opds-cover{grid-column:1;grid-row:1 / 3;align-self:start}
- .workspace #books .opds-info{grid-column:2;grid-row:1}
- .workspace #books .opds-actions{grid-column:2;grid-row:2;justify-content:flex-start;gap:6px}
- .workspace #books .opds-actions button{min-height:44px;padding:6px 10px;max-width:100%;font-size:.875rem}
- .workspace #books .opds-nav{min-height:44px}
- .workspace .opds-view button{min-height:44px}
+ .workspace #books .opds-card,.workspace #books[data-view="grid"] .opds-card{grid-template-columns:48px minmax(0,1fr);padding:8px;gap:8px}
+ .workspace #books .opds-cover{width:48px;height:72px}
  .workspace #books .opds-card[data-kind="section"] .opds-cover{height:48px}
+ .workspace #books .opds-actions button{min-height:40px}
+ .workspace .opds-view button{min-height:44px}
 }
-.workspace #books[data-view="grid"] .opds-cover{grid-column:1;grid-row:1 / 3;align-self:start}
-.workspace #books[data-view="grid"] .opds-info{grid-column:2;grid-row:1}
-.workspace #books[data-view="grid"] .opds-actions{grid-column:2;grid-row:2}
 .workspace input:not([type=checkbox]):not([type=radio]),.workspace select,
 body:not(:has(.workspace)) input:not([type=checkbox]):not([type=radio]){
  background:var(--app-field);color:var(--app-text);border-color:var(--app-control-line);

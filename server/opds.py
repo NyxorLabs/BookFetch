@@ -55,7 +55,10 @@ def catalogs(raw=None):
             if template:
                 if template.count("{searchTerms}")!=1 or catalog_url(template.replace("{searchTerms}","test")).hostname!=host:
                     raise ValueError()
-            config={"id":key,"name":name,"url":root,"search_template":template}
+            max_attempts=item.get("max_attempts",opds_net.DEFAULT_ATTEMPTS)
+            if type(max_attempts) is not int or not 1<=max_attempts<=opds_net.MAX_ATTEMPTS:
+                raise ValueError()
+            config={"id":key,"name":name,"url":root,"search_template":template,"max_attempts":max_attempts}
             mode=item.get("auth_type","none")
             if mode not in ("none","basic","bearer","api_key"):
                 raise ValueError()
@@ -128,6 +131,8 @@ def save_catalogs(path, raw):
         for item in raw:
             item=dict(item)
             previous=old.get(item.get("id"),{})
+            if item.get("max_attempts") is None:
+                item["max_attempts"]=previous.get("max_attempts",opds_net.DEFAULT_ATTEMPTS)
             mode=item.get("auth_type","none")
             if mode!="none" and not item.get("auth_secret"):
                 if (previous.get("auth_type")!=mode or

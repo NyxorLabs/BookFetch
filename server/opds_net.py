@@ -16,6 +16,8 @@ from contextlib import contextmanager
 
 from server import engine, opds_cache, opds_progress
 
+DEFAULT_ATTEMPTS = 2
+MAX_ATTEMPTS = 3
 BUDGET = 60
 COVER_BUDGET = 30
 DNS_TIMEOUT = 5
@@ -47,11 +49,14 @@ class Error(engine.ProviderError):
 
 
 class Operation:
-    def __init__(self, host, kind="metadata"):
+    def __init__(self, host, kind="metadata", max_attempts=DEFAULT_ATTEMPTS):
         self.host = host
         self.deadline = time.monotonic() + (COVER_BUDGET if kind=="cover" else BUDGET)
         self.phase = "admission"
-        self.retries = 0 if kind == "cover" else 1
+        if type(max_attempts) is not int or not 1<=max_attempts<=MAX_ATTEMPTS:
+            raise ValueError("Invalid OPDS attempt limit")
+        self.max_attempts = 1 if kind=="cover" else max_attempts
+        self.retries = self.max_attempts - 1
         self.retry_count = 0
         self.request_id = secrets.token_hex(8)
         self.cancelled = threading.Event()
@@ -118,12 +123,13 @@ def release(key):
             del _ACTIVE[key]
 
 
-def run(host, work, kind="metadata"):
+def run(host, work, kind="metadata", *, max_attempts=DEFAULT_ATTEMPTS):
     """Bound the caller even when the OS resolver is stalled. Slots remain held
     until worker exit; a timed-out request cannot start another outbound GET."""
     if _CURRENT.get() is not None:
         return work()
-    op = Operation(host,kind)
+    op = Operation(host,kind,max_attempts)
+    opds_progress.update(max_attempts=op.max_attempts)
     key = acquire(host,kind)
     context = contextvars.copy_context()
 
@@ -356,7 +362,7 @@ def fetch(url, headers, attempt):
                         getattr(error, "phase", None) or op.phase, code)
             if code not in TRANSIENT or not op.retries:
                 raise
-            delay = max(random.uniform(.5, 1.5), getattr(error, "retry_after", None) or 0)
+            delay = max(random.uniform(.5, 1.5)*(2**op.retry_count), getattr(error, "retry_after", None) or 0)
             if delay + 2 >= op.remaining():
                 raise
             op.retries -= 1
