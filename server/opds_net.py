@@ -14,7 +14,7 @@ import threading
 import time
 from contextlib import contextmanager
 
-from server import engine, opds_cache
+from server import engine, opds_cache, opds_progress
 
 BUDGET = 60
 COVER_BUDGET = 30
@@ -52,6 +52,7 @@ class Operation:
         self.deadline = time.monotonic() + (COVER_BUDGET if kind=="cover" else BUDGET)
         self.phase = "admission"
         self.retries = 0 if kind == "cover" else 1
+        self.retry_count = 0
         self.request_id = secrets.token_hex(8)
         self.cancelled = threading.Event()
 
@@ -63,6 +64,7 @@ class Operation:
 
     def timeout(self, phase, limit):
         self.phase = phase
+        opds_progress.update(phase=phase)
         return min(limit, self.remaining())
 
 
@@ -214,6 +216,7 @@ def connect(host, op):
     tcp_deadline = time.monotonic() + TCP_TIMEOUT
     for family, kind, proto, _, address in addresses:
         op.phase = "tcp"
+        opds_progress.update(phase="tcp")
         left = min(op.remaining(), tcp_deadline - time.monotonic())
         if left <= 0:
             raise last
@@ -341,8 +344,10 @@ def fetch(url, headers, attempt):
         key,_=opds_cache.feed_key(url,headers)
         cached=opds_cache.FEEDS.get(key)
         if cached is not None:
+            opds_progress.update(phase="cache")
             return cached
         check_pause(host)
+        opds_progress.update(phase="request",attempt=1+op.retry_count,retries=op.retry_count,next_attempt=None,retry_delay=None)
         try:
             return attempt(url, headers) if headers else attempt(url)
         except engine.ProviderError as error:
@@ -355,9 +360,11 @@ def fetch(url, headers, attempt):
             if delay + 2 >= op.remaining():
                 raise
             op.retries -= 1
+            opds_progress.update(phase="retry_wait",next_attempt=2+op.retry_count,retry_delay=math.ceil(delay),last_error=code)
             time.sleep(delay)
             # A concurrent 429/503 can extend the pause; never bypass it.
             check_pause(host)
+            op.retry_count += 1
 
 
 def diagnostic(error):

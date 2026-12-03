@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.5"
+VERSION = "2.0.6"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -959,6 +959,11 @@ history.replaceState(null,'',location.pathname);
     def opds_failure(exc, external=False):
         from server import opds_net
         d=opds_net.diagnostic(exc)
+        if not external:
+            from server import opds_progress
+            progress=opds_progress.current()
+            if progress is not None:
+                d["progress"]=progress
         code=d["code"]
         status=502
         if not external:
@@ -996,9 +1001,25 @@ history.replaceState(null,'',location.pathname);
             raise HTTPException(503, str(exc)) from None
 
     @app.get("/api/v1/catalogs/{catalog_id}/books")
-    def catalog_books(request: Request, catalog_id: str, q: str = Query("", max_length=200), page_token: str | None = Query(None, max_length=12000)):
+    def catalog_books(request: Request, catalog_id: str, q: str = Query("", max_length=200), page_token: str | None = Query(None, max_length=12000), progress_id: str | None = Query(None, pattern=r"^[a-f0-9]{32}$")):
         require(request)
-        return catalog_books_data(catalog_id,q,page_token)
+        if progress_id is None:
+            return catalog_books_data(catalog_id,q,page_token)
+        from server import opds_progress
+        try:
+            with opds_progress.track(auth.digest(request.cookies[COOKIE]),catalog_id,progress_id):
+                result=catalog_books_data(catalog_id,q,page_token)
+                if isinstance(result,dict):
+                    result["progress"]=opds_progress.current()
+                return result
+        except opds_progress.Busy:
+            raise HTTPException(503,"Too many catalog operations") from None
+
+    @app.get("/api/v1/catalogs/{catalog_id}/progress")
+    def catalog_progress(request: Request, catalog_id: str, progress_id: str = Query(..., pattern=r"^[a-f0-9]{32}$")):
+        require(request)
+        from server import opds_progress
+        return opds_progress.read(auth.digest(request.cookies[COOKIE]),catalog_id,progress_id)
 
     @app.get("/api/v1/catalogs/{catalog_id}/cover")
     def catalog_cover(request: Request,catalog_id: str,token: str=Query(...,max_length=64)):

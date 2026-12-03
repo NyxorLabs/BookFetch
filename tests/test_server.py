@@ -2934,6 +2934,55 @@ class ServerTests(unittest.TestCase):
                 opds_net.connect("example.org",operation)
             raw.close.assert_called()
 
+    def test_opds_progress_is_scoped_and_reports_real_retry(self):
+        from server import opds_progress, opds_net, opds
+        from unittest.mock import patch
+        key=("session-a","catalog","a"*32)
+        seen=[]
+        def attempt(*args):
+            seen.append(opds_progress.read(*key))
+            if len(seen)==1:
+                raise opds_net.Error("tls_timeout","tls")
+            return b"fixture"
+        def wait(_):
+            self.assertEqual(opds_progress.read(*key)["phase"],"retry_wait")
+            self.assertEqual(opds_progress.read(*key)["next_attempt"],2)
+            self.assertEqual(opds_progress.read(*key)["retries"],0)
+        with opds_progress.track(*key):
+            with self.assertRaises(opds_progress.Busy):
+                with opds_progress.track(*key):
+                    pass
+            self.assertEqual(opds_progress.read("session-b",key[1],key[2]),{"phase":"pending"})
+            self.assertEqual(opds_progress.read(key[0],"other",key[2]),{"phase":"pending"})
+            with patch.object(opds,"fetch_feed_once",side_effect=attempt), patch.object(opds_net.time,"sleep",side_effect=wait):
+                self.assertEqual(opds.fetch_feed("https://example.org/opds"),b"fixture")
+            self.assertEqual([x["attempt"] for x in seen],[1,2])
+            self.assertEqual(opds_progress.current()["retries"],1)
+        self.assertEqual(opds_progress.read(*key),{"phase":"pending"})
+
+    def test_opds_progress_endpoint_and_compact_layout(self):
+        from server import opds_progress, auth
+        from server.dashboard import DASHBOARD
+        from server.layout import UI_CSS
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with TestClient(create_app(root)) as client:
+                pid="b"*32
+                url="/api/v1/catalogs/example/progress?progress_id="+pid
+                self.assertEqual(client.get(url).status_code,401)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
+                self.assertEqual(client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD}).status_code,200)
+                key=(auth.digest(client.cookies.get(COOKIE)),"example",pid)
+                with opds_progress.track(*key):
+                    opds_progress.update(phase="tls",attempt=2,retries=1)
+                    self.assertEqual(client.get(url).json()["attempt"],2)
+                    self.assertEqual(client.get(url.replace("/example/","/other/")).json(),{"phase":"pending"})
+                self.assertEqual(client.get(url).json(),{"phase":"pending"})
+        for value in ("monitorCatalog","Повторный запрос","progress_id","Технические сведения","stopMonitor()"):
+            self.assertIn(value,DASHBOARD)
+        for value in (":not(.opds-nav)","grid-row:1 / 3",".opds-cover-status[hidden]"):
+            self.assertIn(value,UI_CSS)
+
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD
         result=DASHBOARD.split("function audioResult(",1)[1].split("function audioActions(",1)[0]

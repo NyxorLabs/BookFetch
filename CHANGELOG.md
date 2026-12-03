@@ -2,6 +2,12 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.6 — OPDS progress and compact results
+
+- Реальный номер попытки и фаза запроса, состояние ожидания повтора, прошедшее время; техническая диагностика сворачивается.
+- Исправлено перекрытие стилей ссылок автора/серии, мобильная сетка и выравнивание обложек. Состояния обложек сохранены.
+- Session-scoped live operation progress, retry reporting and compact responsive results.
+
 ## 2.0.5 — OPDS transport timeout regression
 
 - Увеличены ограниченные тайм-ауты сетевых фаз OPDS после измерений на TrueNAS. Общий бюджет метаданных 60 секунд, обложек 30 секунд; проверка TLS и пределы параллелизма сохранены.
