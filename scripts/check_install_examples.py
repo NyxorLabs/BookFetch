@@ -8,8 +8,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE = "ghcr.io/nyxorlabs/bookfetch:2.0.11"
-PIN = IMAGE + "@sha256:52bd19167ee7a1d45a2c6ec7918ff4c15fca24637b0234ea0f6d3ae6a753ee47"
+IMAGE = "ghcr.io/nyxorlabs/bookfetch:2.1.0"
+PIN = IMAGE + "@sha256:5af89d1e2342dd6b4f541b4ec2ffd65ef999c87d9f9d2477c43b4e6454229f82"
 EXAMPLES = {"standard": ("1", "0"), "opds": ("0", "0"), "bookorbit": ("1", "1")}
 
 
@@ -47,7 +47,7 @@ def check(name, flags):
             assert port["host_ip"] == "127.0.0.1" and str(port["published"]) == "8788" and port["target"] == 8788
             run(dc + ["up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180"])
             health = json.loads(output(["curl", "-fsS", "http://127.0.0.1:8788/api/v1/health"]))
-            assert (health["status"], health["database"], health["version"]) == ("ok", "ready", "2.0.11")
+            assert (health["status"], health["database"], health["version"]) == ("ok", "ready", "2.1.0")
             cid = output(dc + ["ps", "-q", "bookfetch"]).strip()
             assert output(["docker", "inspect", "--format", "{{.Image}}", cid]).strip() == output(["docker", "image", "inspect", "--format", "{{.Id}}", PIN]).strip()
             verify = """

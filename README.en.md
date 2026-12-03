@@ -6,7 +6,7 @@
 
   <h3>Find. Download. Deliver.</h3>
 
-  <a href="CHANGELOG.md"><img alt="Stable 2.0.11" src="https://img.shields.io/badge/stable-2.0.11-5123f5"></a>
+  <a href="CHANGELOG.md"><img alt="Stable 2.1.0" src="https://img.shields.io/badge/stable-2.1.0-5123f5"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml"><img alt="Server CI" src="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml/badge.svg"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/pkgs/container/bookfetch"><img alt="Docker GHCR" src="https://img.shields.io/badge/Docker-GHCR-2496ed?logo=docker&logoColor=white"></a>
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
@@ -46,15 +46,15 @@ Actual 2.0.0 interface, shown in Russian. Mobile views were captured using brows
 
 ## BookFetch 2.1 — English and Russian
 
-Version 2.1.0 is prepared for stable publication. The release candidate passed all eight operator-reported acceptance checks on TrueNAS, including Android, language selection, persistence, OPDS and BookOrbit export. Choose RU or EN on initial setup, sign-in or the workspace header. Book titles, catalog metadata, profile names and paths are preserved.
+Version 2.1.0 is published as the stable container image. The release candidate passed all eight operator-reported acceptance checks on TrueNAS, including Android, language selection, persistence, OPDS and BookOrbit export. Choose RU or EN on initial setup, sign-in or the workspace header. Book titles, catalog metadata, profile names and paths are preserved.
 
-The installation examples below still use the published 2.0.11 image until 2.1.0 publication is confirmed. Do not select the new version before the registry tag exists.
+The explicit 2.1.0 tag and latest resolve to the verified published image. Both direct upgrade paths (2.0.11 and 2.1.0-rc.1) passed final CI.
 
 [2.1.0 release notes](docs/RELEASE-NOTES-2.1.0.md) · [2.1.0-rc.1 test notes](docs/RELEASE-NOTES-2.1.0-rc.1.md).
 
 ## Installation
 
-**Stable version: 2.0.11.** Published Linux/amd64 container for Docker or TrueNAS SCALE 25.10+. No GPU is required for normal operation.
+**Stable version: 2.1.0.** Published Linux/amd64 container for Docker or TrueNAS SCALE 25.10+. No GPU is required for normal operation.
 
 ### Docker Compose
 
@@ -71,7 +71,7 @@ Create `compose.yaml`:
 ```yaml
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.11
+    image: ghcr.io/nyxorlabs/bookfetch:2.1.0
     restart: unless-stopped
     user: "568:3000"
     ports:
@@ -115,7 +115,7 @@ Save one file as `compose.yaml` in a fresh installation directory. See the [exam
 
 ### TrueNAS SCALE
 
-In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/user-guide.en.md#installation).
+In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/user-guide.en.md#installation).
 
 The first TrueNAS Community request was declined because the interface was Russian-only. The bilingual RC passed operator acceptance; BookFetch is not in the official catalog.
 
@@ -180,4 +180,4 @@ Maintained by **NyxorLabs**. Thanks to the authors of predecessor projects and t
 
 The intended license for rights-cleared first-party code is [PolyForm Noncommercial 1.0.0](LICENSE). Third-party licenses remain unchanged. See [NOTICE](NOTICE.md), [third-party notices](THIRD_PARTY_LICENSES.md) and [licensing review](docs/LICENSING.md).
 
-The source repository, stable release and 2.0.11 image are public. Outstanding rights and residual security risks are documented in the release notes. BookFetch is not affiliated with Yandex or Bookmate. Use only sources and content you are authorized to access and copy.
+The source repository and stable 2.1.0 image are public. Outstanding rights and residual security risks are documented in the release notes. BookFetch is not affiliated with Yandex or Bookmate. Use only sources and content you are authorized to access and copy.

@@ -6,7 +6,7 @@
 
   <h3>Find. Download. Deliver.</h3>
 
-  <a href="CHANGELOG.md"><img alt="Stable 2.0.11" src="https://img.shields.io/badge/stable-2.0.11-5123f5"></a>
+  <a href="CHANGELOG.md"><img alt="Stable 2.1.0" src="https://img.shields.io/badge/stable-2.1.0-5123f5"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml"><img alt="Server CI" src="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml/badge.svg"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/pkgs/container/bookfetch"><img alt="Docker GHCR" src="https://img.shields.io/badge/Docker-GHCR-2496ed?logo=docker&logoColor=white"></a>
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
@@ -46,15 +46,15 @@
 
 ## BookFetch 2.1 — русский и английский
 
-Версия 2.1.0 подготовлена к стабильной публикации. Кандидат релиза прошёл все восемь проверок владельца на TrueNAS, включая Android, смену языка, сохранение данных, OPDS и экспорт в BookOrbit. Выбирайте RU или EN при первичной настройке, входе либо в шапке приложения. Названия книг, метаданные каталогов, имена профилей и пути сохраняются.
+Версия 2.1.0 опубликована как стабильный образ контейнера. Кандидат релиза прошёл все восемь проверок владельца на TrueNAS, включая Android, смену языка, сохранение данных, OPDS и экспорт в BookOrbit. Выбирайте RU или EN при первичной настройке, входе либо в шапке приложения. Названия книг, метаданные каталогов, имена профилей и пути сохраняются.
 
-Примеры установки ниже пока используют опубликованный образ 2.0.11 — до подтверждения публикации 2.1.0. Не выбирайте новую версию до появления тега в реестре.
+Версионный тег 2.1.0 и latest указывают на проверенный опубликованный образ. Финальный CI подтвердил оба пути обновления (с 2.0.11 и 2.1.0-rc.1).
 
 [Примечания к версии 2.1.0](docs/RELEASE-NOTES-2.1.0.md) · [Проверка 2.1.0-rc.1](docs/RELEASE-NOTES-2.1.0-rc.1.md).
 
 ## Установка
 
-**Стабильная версия: 2.0.11.** Контейнер Linux/amd64, Docker или TrueNAS SCALE 25.10+. GPU для обычной работы не нужен.
+**Стабильная версия: 2.1.0.** Контейнер Linux/amd64, Docker или TrueNAS SCALE 25.10+. GPU для обычной работы не нужен.
 
 ### Docker Compose
 
@@ -71,7 +71,7 @@ sudo install -d -m 770 -o 568 -g 3000 data storage export
 ```yaml
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.11
+    image: ghcr.io/nyxorlabs/bookfetch:2.1.0
     restart: unless-stopped
     user: "568:3000"
     ports:
@@ -115,7 +115,7 @@ docker compose exec bookfetch python -m server.admin setup-code
 
 ### TrueNAS SCALE
 
-В **Apps → Discover → Install via YAML** создайте приложение `bookfetch` и вставьте [готовый YAML](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml). Предварительно создайте отдельные датасеты, укажите собственные пути и выдайте контейнеру права записи. Подробности — в [руководстве пользователя](docs/user-guide.md).
+В **Apps → Discover → Install via YAML** создайте приложение `bookfetch` и вставьте [готовый YAML](deploy/truenas.yaml). Предварительно создайте отдельные датасеты, укажите собственные пути и выдайте контейнеру права записи. Подробности — в [руководстве пользователя](docs/user-guide.md).
 
 Первую заявку TrueNAS Community отклонили из-за русскоязычного интерфейса. Двуязычный RC прошёл приёмку владельца; BookFetch пока не входит в официальный каталог.
 
@@ -180,4 +180,4 @@ BookFetch развивается **NyxorLabs**. Благодарим автор�
 
 Целевая лицензия для собственного кода с подтверждёнными правами — [PolyForm Noncommercial 1.0.0](LICENSE). Условия сторонних компонентов сохраняются. См. [NOTICE](NOTICE.md), [сторонние лицензии](THIRD_PARTY_LICENSES.md) и [условия выпуска](docs/LICENSING.md).
 
-Репозиторий публичный, стабильный релиз и образ 2.0.11 опубликованы. Правовые вопросы и остаточные риски описаны в документации. BookFetch не связан с Яндексом или Bookmate. Используйте только источники и материалы, к которым у вас есть необходимые права.
+Репозиторий публичный, стабильный образ 2.1.0 опубликован. Правовые вопросы и остаточные риски описаны в документации. BookFetch не связан с Яндексом или Bookmate. Используйте только источники и материалы, к которым у вас есть необходимые права.

@@ -4,9 +4,9 @@ Application releases and user-visible changes. Documentation and catalog package
 
 ## 2.1.0 — bilingual web interface / двуязычный интерфейс
 
-- Стабильный выпуск подготовлен после подтверждённой владельцем приёмки RC на TrueNAS и Android. Русский и английский языки, сохранение выбора, переведённые сообщения и настройки.
-- Stable release preparation following all eight operator-reported acceptance checks on TrueNAS, including Android. No changes to database schema (14), storage mappings, source behavior or API contracts compared with RC.
-- Final CI checks direct upgrades from the pinned 2.0.11 and 2.1.0-rc.1 images. Publication and stable tag promotion require successful CI.
+- Стабильный образ опубликован после подтверждённой владельцем приёмки RC на TrueNAS и Android. Русский и английский языки, сохранение выбора, переведённые сообщения и настройки.
+- Stable image publication following all eight operator-reported acceptance checks on TrueNAS, including Android. No changes to database schema (14), storage mappings, source behavior or API contracts compared with RC.
+- Final CI passed both pinned-image upgrade paths (2.0.11 and 2.1.0-rc.1), image publication and latest promotion.
 
 ## 2.1.0-rc.1 — bilingual web interface (release candidate)
 
