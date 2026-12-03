@@ -14,7 +14,7 @@ import threading
 import time
 from contextlib import contextmanager
 
-from server import engine, opds_cache, opds_progress
+from server import engine, opds_cache, opds_progress, opds_guard
 
 DEFAULT_ATTEMPTS = 2
 MAX_ATTEMPTS = 100
@@ -38,7 +38,7 @@ _COOLDOWN = {}
 _CURRENT = contextvars.ContextVar("opds_operation", default=None)
 TRANSIENT = frozenset(("dns_temporary","connect_timeout","connection_failed","tls_timeout",
                        "catalog_response_timeout","catalog_read_timeout","catalog_network_error",
-                       "catalog_http_502","catalog_http_503","catalog_http_504"))
+                       "catalog_http_500","catalog_http_502","catalog_http_503","catalog_http_504"))
 
 
 class Error(engine.ProviderError):
@@ -407,14 +407,40 @@ def fetch(url, headers, attempt):
     op = _CURRENT.get()
     if op is None:
         return run(host, lambda: fetch(url, headers, attempt))
+    key,_=opds_cache.feed_key(url,headers)
+    cached=None if op.refresh else opds_cache.FEEDS.get(key)
+    if cached is not None:
+        opds_progress.update(phase="cache")
+        return cached
+    with opds_guard.FLIGHTS.hold(key,op.remaining,lambda:opds_progress.update(phase="shared_wait")):
+        cached=None if op.refresh else opds_cache.FEEDS.get(key)
+        if cached is not None:
+            opds_progress.update(phase="cache")
+            return cached
+        check_pause(host)
+        try:
+            ticket=opds_guard.CIRCUIT.enter(host)
+        except opds_guard.CircuitOpen as error:
+            raise Error("catalog_circuit_open","admission",retry_after=error.retry_after) from None
+        outcome="neutral"
+        try:
+            data=_fetch_retries(url,headers,attempt,op,host)
+            outcome="success"
+            return data
+        except engine.ProviderError as error:
+            if str(error) in TRANSIENT or (str(error)=="catalog_deadline" and not op.cancelled.is_set()):
+                outcome="failure"
+            elif str(error) not in ("catalog_cancelled","catalog_deadline","catalog_busy","catalog_cooldown","catalog_http_429"):
+                outcome="success"
+            raise
+        finally:
+            opds_guard.CIRCUIT.finish(host,ticket,outcome)
+
+
+def _fetch_retries(url,headers,attempt,op,host):
     while True:
         try:
             op.remaining()
-            key,_=opds_cache.feed_key(url,headers)
-            cached=None if op.refresh else opds_cache.FEEDS.get(key)
-            if cached is not None:
-                opds_progress.update(phase="cache")
-                return cached
             check_pause(host)
             opds_progress.update(phase="request",attempt=1+op.retry_count,retries=op.retry_count,next_attempt=None,retry_delay=None)
             data=attempt(url,headers) if headers else attempt(url)

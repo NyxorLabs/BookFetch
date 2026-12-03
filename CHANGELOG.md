@@ -2,6 +2,11 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.10 — OPDS single-flight and circuit breaker
+
+- Совпадающие публичные запросы ожидают один активный запрос и используют только разрешённый HTTP-кэш; защитная пауза для нестабильного источника, повтор HTTP 500.
+- Coalesced cacheable anonymous feed misses, host-scoped circuit breaker after exhausted transient failures, and retryable HTTP 500.
+
 ## 2.0.9 — OPDS pagination
 
 - Подгрузка следующей страницы в существующую выдачу, загрузка всех страниц пакетами с остановкой, счётчики записей и страниц, исключение дублей, обновление уже открытого диапазона.

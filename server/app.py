@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.9"
+VERSION = "2.0.10"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -969,7 +969,7 @@ history.replaceState(null,'',location.pathname);
         code=d["code"]
         status=502
         if not external:
-            if code in ("catalog_busy","catalog_cooldown","catalog_http_429"):
+            if code in ("catalog_busy","catalog_cooldown","catalog_circuit_open","catalog_http_429"):
                 status=503
             elif code=="catalog_cancelled":
                 status=409

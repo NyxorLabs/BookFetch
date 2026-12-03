@@ -18,6 +18,10 @@ class ServerTests(unittest.TestCase):
         worker = patch("server.engine.Worker.loop", return_value=None)
         worker.start()
         self.addCleanup(worker.stop)
+        from server import opds_guard
+        guard = patch.object(opds_guard, 'CIRCUIT', opds_guard.Circuit())
+        guard.start()
+        self.addCleanup(guard.stop)
 
     def test_shared_workspace_and_admin_account_management(self):
         from unittest.mock import patch
@@ -817,7 +821,7 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(opds.fetch_feed(url),b"feed")
             self.assertEqual(fetch.call_count,2)
             sleep.assert_called_once_with(1)
-        for code,count in (("connect_timeout",2),("tls_failed",1),("tls_verify_failed",1),("non_public_address",1),("catalog_http_429",1),("catalog_http_500",1)):
+        for code,count in (("connect_timeout",2),("tls_failed",1),("tls_verify_failed",1),("non_public_address",1),("catalog_http_429",1),("catalog_http_500",2)):
             with patch.object(opds,"fetch_feed_once",side_effect=opds_net.Error(code)) as fetch, patch.object(opds_net.time,"sleep"):
                 with self.assertRaisesRegex(engine.ProviderError,"^"+code+"$"):
                     opds.fetch_feed(url)
@@ -841,6 +845,68 @@ class ServerTests(unittest.TestCase):
         self.assertEqual((d["code"],d["phase"],d["upstream_status"]),("catalog_http_502","headers",502))
         self.assertFalse(d["stale"])
 
+
+    def test_opds_circuit_and_half_open(self):
+        from server import opds_guard, opds_net, opds
+        from unittest.mock import patch
+        now=[100]
+        circuit=opds_guard.Circuit(clock=lambda:now[0])
+        url="https://guard.example/opds"
+        with patch.object(opds_guard,"CIRCUIT",circuit), patch.object(opds,"fetch_feed_once",side_effect=opds_net.Error("catalog_http_502")) as fetch, patch.object(opds_net.time,"sleep"):
+            for _ in range(3):
+                with self.assertRaisesRegex(opds_net.Error,"catalog_http_502"):
+                    opds.fetch_feed(url)
+            self.assertEqual(fetch.call_count,6)
+            with self.assertRaisesRegex(opds_net.Error,"catalog_circuit_open") as err:
+                opds.fetch_feed(url)
+            self.assertEqual(err.exception.retry_after,30)
+            self.assertEqual(fetch.call_count,6)
+            now[0]+=30
+            ticket=circuit.enter("guard.example")
+            with self.assertRaises(opds_guard.CircuitOpen):
+                circuit.enter("guard.example")
+            circuit.finish("guard.example",ticket,"neutral")
+            fetch.side_effect=None
+            fetch.return_value=b"feed"
+            self.assertEqual(opds.fetch_feed(url),b"feed")
+            self.assertEqual(opds.fetch_feed(url),b"feed")
+            self.assertEqual(fetch.call_count,8)
+
+    def test_opds_single_flight_cache_and_refresh(self):
+        from server import opds, opds_net, opds_cache, opds_guard
+        from concurrent.futures import ThreadPoolExecutor
+        from unittest.mock import patch
+        import threading
+        feed=b'<feed xmlns="http://www.w3.org/2005/Atom"/>'
+        cat={"id":"flight","name":"Flight","url":"https://flight.example/opds","search_template":""}
+        started=threading.Event()
+        joined=threading.Event()
+        release=threading.Event()
+        original=opds_net.opds_progress.update
+        def progress(**fields):
+            if fields.get("phase")=="shared_wait":
+                joined.set()
+            original(**fields)
+        def transport(*args,**kwargs):
+            started.set()
+            if not release.wait(5):
+                raise AssertionError("test release timeout")
+            return feed,60
+        def load(refresh=False):
+            return opds_net.run("flight.example",lambda:opds.browse(cat,""),refresh=refresh)
+        with patch.object(opds_cache,"FEEDS",opds_cache.Cache(1024,10)), patch.object(opds_net,"response_data",side_effect=transport) as fetch, patch.object(opds_net.opds_progress,"update",side_effect=progress):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                first=pool.submit(load)
+                try:
+                    self.assertTrue(started.wait(5))
+                    second=pool.submit(load)
+                    self.assertTrue(joined.wait(5))
+                finally:
+                    release.set()
+                self.assertEqual(first.result(5)["items"],second.result(5)["items"])
+            self.assertEqual(fetch.call_count,1)
+            load(refresh=True)
+            self.assertEqual(fetch.call_count,2)
 
     def test_epub_metadata_and_existing_file(self):
         import zipfile
