@@ -19,7 +19,7 @@ permissions:
   contents: read
 jobs:
   render:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,7 +30,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           export DOCKER_CONFIG="$(mktemp -d)"
-          docker pull ghcr.io/nyxorlabs/bookfetch:2.0.0@sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3
+          docker pull ghcr.io/nyxorlabs/bookfetch:2.1.0@sha256:5af89d1e2342dd6b4f541b4ec2ffd65ef999c87d9f9d2477c43b4e6454229f82
       - name: Prepare pinned upstream catalog renderer
         run: |
           set -Eeuo pipefail
@@ -66,8 +66,8 @@ jobs:
           hashes = yaml.safe_load(Path("library/hashes.yaml").read_text())
           assert metadata["lib_version"] == "2.3.22"
           assert metadata["lib_version_hash"] == hashes["2.3.22"] == "9e1c926d174eeac7c158a956a7aa3e2d87b01c2e99c733dd500f388468e95213"
-          assert metadata["version"] == "1.0.6"
-          assert str(metadata["app_version"]) == "2.0.0"
+          assert metadata["version"] == "1.0.7"
+          assert str(metadata["app_version"]) == "2.1.0"
           assert isinstance(yaml.safe_load((app / "item.yaml").read_text()), dict)
           print("Upstream library hash and candidate/application versions verified.")
           PY

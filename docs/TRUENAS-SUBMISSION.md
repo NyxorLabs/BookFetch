@@ -2,7 +2,7 @@
 
 ## Submitted request
 
-[TrueNAS Apps issue #6794](https://github.com/truenas/apps/issues/6794) was opened by NyxorLabs on 2026-12-02. The request was closed as not planned on 2026-12-02; the maintainer explained that the Russian-only UI prevents support and verification. The bilingual RC has since passed CI and operator acceptance on TrueNAS/Android. Stable 2.1.0 publication is being prepared. License eligibility and additional upstream requirements remain unresolved; no new upstream PR has been submitted.
+[TrueNAS Apps issue #6794](https://github.com/truenas/apps/issues/6794) was opened by NyxorLabs on 2026-12-02. The request was closed as not planned on 2026-12-02; the maintainer explained that the Russian-only UI prevents support and verification. The bilingual RC has since passed CI and operator acceptance on TrueNAS/Android. Stable 2.1.0 container publication and latest promotion are confirmed by Server CI 47081426540. Internal candidate 1.0.7 now targets that verified digest; updated catalog CI and native installation remain pending. License eligibility and additional upstream requirements remain unresolved; no new upstream PR has been submitted.
 
 ## Original prepared issue draft (for reference)
 

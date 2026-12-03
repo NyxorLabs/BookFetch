@@ -10,6 +10,6 @@ OAuth Client ID, optional Client Secret and optional Callback URL can be configu
 
 Do not expose HTTP directly to the internet. Use a trusted network or HTTPS reverse proxy. Export is disabled by default.
 
-This catalog candidate packages BookFetch 2.0.0, pinned to the published image digest. For an existing installation, back up application data and retain the same storage mappings, runtime user/group and OAuth configuration during an update. Do not initialize a new database when upgrading.
+This catalog candidate packages BookFetch 2.1.0, pinned to the verified published image digest. The Web UI supports English and Russian; select EN or RU during initial setup, at sign-in or in the workspace header. The preference is stored in the browser. For an existing installation, back up application data and retain the same storage mappings, runtime user/group and OAuth configuration during an update. Do not initialize a new database when upgrading.
 
 Use only sources and content you are authorized to access and copy. The container requires no GPU or privileged access for normal operation.

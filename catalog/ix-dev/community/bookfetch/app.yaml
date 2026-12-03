@@ -1,10 +1,10 @@
 annotations:
   min_scale_version: 25.10.0
-app_version: "2.0.0"
+app_version: "2.1.0"
 capabilities: []
 categories:
   - media
-changelog_url: https://github.com/NyxorLabs/BookFetch/releases/tag/v2.0.0
+changelog_url: https://github.com/NyxorLabs/BookFetch/blob/main/docs/RELEASE-NOTES-2.1.0.md
 date_added: "2026-12-01"
 description: Self-hosted book download organizer and export server for authorized content.
 home: https://github.com/NyxorLabs/BookFetch
@@ -33,5 +33,5 @@ sources:
   - https://ghcr.io/nyxorlabs/bookfetch
 title: BookFetch
 train: community
-version: 1.0.6
+version: 1.0.7
 risks: []

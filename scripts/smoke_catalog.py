@@ -58,7 +58,7 @@ def main():
     def dc(*args, **kwargs):
         return run(*compose, *args, **kwargs)
 
-    def wait_healthy(expected_version="2.0.0"):
+    def wait_healthy(expected_version="2.1.0"):
         port = values["network"]["web_port"]["port_number"]
         url = f"http://127.0.0.1:{port}/api/v1/health"
         for _ in range(90):
@@ -76,6 +76,15 @@ def main():
                     return
             time.sleep(2)
         raise TimeoutError("Container did not become healthy")
+
+    def verify_locale():
+        port = values["network"]["web_port"]["port_number"]
+        for lang, heading in (("en", "Initial setup"), ("ru", "Первичная настройка")):
+            url = f"http://127.0.0.1:{port}/login?lang={lang}"
+            with urllib.request.urlopen(url, timeout=10) as response:
+                html = response.read().decode("utf-8")
+                assert f'<html lang="{lang}">' in html and heading in html
+        print("PASS catalog setup in both languages")
 
     def verify_access(create):
         code = (
@@ -111,19 +120,20 @@ def main():
         if compose_path.stem == "basic-values":
             previous = compose_path.with_suffix(".previous.yaml")
             previous.write_text(yaml.safe_dump({"services": {"bookfetch": {
-                "image": "ghcr.io/nyxorlabs/bookfetch:2.0.0-beta.1@sha256:8dee0f357f2c17371578673f3cb7559d4aca35311c9ab064719f3799b6bb69d6"}}}), encoding="utf-8")
+                "image": "ghcr.io/nyxorlabs/bookfetch:2.0.0@sha256:3a8c08f4ab373e3ecd9772129b758f1b8db28dc6156c2ac468913abeb8ccecf3"}}}), encoding="utf-8")
             dc("-f", str(previous), "up", "-d")
-            wait_healthy("2.0.0-beta.1")
+            wait_healthy("2.0.0")
             first = verify_access(True)
             dc("up", "-d", "--force-recreate", "--no-deps", "bookfetch")
             wait_healthy()
             assert verify_access(False) == first, "Database inode changed across upgrade"
-            print("PASS catalog upgrade beta.1 -> 2.0.0; database and files persisted")
+            print("PASS catalog upgrade 2.0.0 -> 2.1.0; database and files persisted")
         else:
             dc("up", "-d")
             wait_healthy()
             first = verify_access(True)
         verify_oauth()
+        verify_locale()
         for key, path in fixtures.items():
             assert metadata(path)[:3] == (uid, gid, 0o770), f"Wrong root permissions: {key}"
         for path, before in external.items():
