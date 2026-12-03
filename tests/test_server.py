@@ -92,6 +92,38 @@ class ServerTests(unittest.TestCase):
                 self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
                 self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
 
+    def test_opds_and_direct_dashboard_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard
+        from server.opds_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@O", html)
+                direct = html.split('<div id="tab-direct"', 1)[1].split('<div id="tab-search"', 1)[0]
+                opds = html.split('<div id="tab-search"', 1)[1].split('<div id="tab-downloads"', 1)[0]
+                for panel in (direct, opds):
+                    self.assertIn('lang="'+locale+'"', panel)
+                    if locale == "en":
+                        self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                self.assertIn(MESSAGES[locale]["direct_help"], direct)
+                self.assertIn(MESSAGES[locale]["retry"], opds)
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const opdsUiMessages=(.*),opdsUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"ot\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                self.assertIn("title.textContent=book.title", script)
+                self.assertIn("a.textContent=book.authors", script)
+                self.assertIn("p.textContent=book.description", script)
+                self.assertIn("OPDS_BATCH_LIMIT=50, OPDS_PAGE_DELAY=1000", script)
+                self.assertIn("operation.stopRequested", script)
+                self.assertIn("diag.retry_after", script)
+                self.assertIn("book.cover_token", script)
+
     def test_yandex_dashboard_localization(self):
         import json
         import re
