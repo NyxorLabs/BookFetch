@@ -8,7 +8,7 @@ BookFetch manages authorized ebook, audiobook and comic downloads on your own se
 
 **Docker Compose:** follow the [standalone example](../README.en.md#docker-compose). Use Linux/amd64, Docker with Compose, a free host port and enough disk space for sources, temporary files and results.
 
-**TrueNAS SCALE 25.10+:** create three fresh dedicated datasets for data, storage and export. In Apps → Discover → Install via YAML, paste the [template](../deploy/truenas.yaml). Change the host paths and port as needed. Grant UID 568 and GID 3000 appropriate write and traverse access through Permissions/ACL. Never recursively change an existing library's permissions. Save the app. The official catalog package is not published yet.
+**TrueNAS SCALE 25.10+:** create three fresh dedicated datasets for data, storage and export. In Apps → Discover → Install via YAML, paste the [template](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml). Change the host paths and port as needed. Grant UID 568 and GID 3000 appropriate write and traverse access through Permissions/ACL. Never recursively change an existing library's permissions. Save the app. The official catalog package is not published yet.
 
 Choose a [standalone Compose example](../deploy/examples/README.md) for a standard installation, OPDS-only use or BookOrbit export.
 
@@ -19,7 +19,7 @@ Choose a [standalone Compose example](../deploy/examples/README.md) for a standa
 3. Open the web UI (default host port 8788), enter the one-time setup code and choose an administrator password. The code expires after 15 minutes. Keep it private.
 4. Sign in as `admin`. Configure storage and then authorized sources.
 
-Open Users (Пользователи) in the navigation to create separate reader accounts instead of sharing the administrator password. Accounts share the queue, files, sources and settings; they are not isolated libraries. Only the administrator manages users. Passwords must contain 6–128 characters, an uppercase and lowercase Latin letter, a digit and a special character from `!@#$%^&*-_`. Prefer a longer unique password. The current interface uses Russian labels.
+Open Users (Пользователи) in the navigation to create separate reader accounts instead of sharing the administrator password. Accounts share the queue, files, sources and settings; they are not isolated libraries. Only the administrator manages users. Passwords must contain 6–128 characters, an uppercase and lowercase Latin letter, a digit and a special character from `!@#$%^&*-_`. Prefer a longer unique password. The stable 2.0.11 interface uses Russian labels. In 2.1 RC, choose RU or EN on setup, sign-in or the workspace header; the selection persists in the browser.
 
 ![User management](screenshots/desktop-users.png)
 
@@ -145,7 +145,7 @@ Do not use `docker compose down -v`. Do not run an older image against a potenti
 | Export unavailable | Completed job, separate destination for the format and write permissions |
 | Environment does not change catalog | Saved OPDS and export settings are managed through the UI after initialization |
 
-Open `http://localhost:8788/api/v1/health` (adjust host and port). Expected: status `ok`, version 2.0.0 and database `ready`. For Compose, use `docker compose logs --tail=100 bookfetch`; TrueNAS provides app Logs. Remove secrets, authorization headers and personal paths before sharing diagnostics.
+Open `http://localhost:8788/api/v1/health` (adjust host and port). Expected: status `ok`, the version of the installed image (stable 2.0.11) and database `ready`. For Compose, use `docker compose logs --tail=100 bookfetch`; TrueNAS provides app Logs. Remove secrets, authorization headers and personal paths before sharing diagnostics.
 
 Forgotten administrator password: run `python -m server.admin set-password` in the container's interactive shell, or `docker compose exec bookfetch python -m server.admin set-password` in Compose. Previous sessions are revoked.
 

@@ -2,6 +2,12 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.1.0-rc.1 — bilingual web interface (release candidate)
+
+- Полная локализация основных разделов интерфейса RU / EN: вход, настройка, поиск, OPDS, загрузки, управление пользователями, настройки и OAuth. Выбор языка сохраняется в браузере.
+- Browser-local language selection, locale negotiation, localized errors, and English/Russian desktop/mobile Chromium regression tests. Provider metadata and existing database schema remain unchanged.
+- Candidate upgrade validation from the published 2.0.11 image; stable tag promotion is disabled for prereleases.
+
 ## 2.0.11 — live OPDS feeds and persistent cover cache
 
 - Каталоги и поиск всегда запрашиваются у источника; кэшируются только параметры OpenSearch и публичные обложки. Совпадающие активные запросы могут разделять свежий ответ при разрешающей HTTP-политике.

@@ -6,7 +6,7 @@
 
   <h3>Find. Download. Deliver.</h3>
 
-  <a href="CHANGELOG.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-5123f5"></a>
+  <a href="CHANGELOG.md"><img alt="Stable 2.0.11" src="https://img.shields.io/badge/stable-2.0.11-5123f5"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml"><img alt="Server CI" src="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml/badge.svg"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/pkgs/container/bookfetch"><img alt="Docker GHCR" src="https://img.shields.io/badge/Docker-GHCR-2496ed?logo=docker&logoColor=white"></a>
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
@@ -30,7 +30,7 @@
 | 📂 **Storage** | Configurable data, download and export directories. |
 | 🔗 **BookOrbit** | Optional handoff to an import directory. |
 | 👥 **Accounts** | Local administrator and reader accounts. |
-| 🌗 **Web UI** | Responsive navigation and light/dark themes. |
+| 🌗 **Web UI** | Responsive navigation and light/dark themes; Russian/English in the 2.1 release candidate. |
 
 ## Screenshots
 
@@ -44,9 +44,15 @@
 
 Actual 2.0.0 interface, shown in Russian. Mobile views were captured using browser viewport emulation. [All 13 screenshots](docs/screenshots/README.md).
 
+## BookFetch 2.1 release candidate
+
+The `2.1.0-rc.1` source is prepared for validation. It adds Russian and English throughout the web interface, with a browser-local language preference. Select RU or EN on setup, sign-in or the header. Book titles, catalog metadata, profile names and paths are preserved. For production, keep using 2.0.11. The RC image is usable only after its successful versioned publication; it never replaces `latest`.
+
+[RC notes and test/rollback instructions](docs/RELEASE-NOTES-2.1.0-rc.1.md) · [Candidate browser screenshots (temporary CI artifact)](https://github.com/NyxorLabs/BookFetch/actions/runs/47060832901/artifacts/15697636103).
+
 ## Installation
 
-**Stable version: 2.0.0.** Published Linux/amd64 container for Docker or TrueNAS SCALE 25.10+. No GPU is required for normal operation.
+**Stable version: 2.0.11.** Published Linux/amd64 container for Docker or TrueNAS SCALE 25.10+. No GPU is required for normal operation.
 
 ### Docker Compose
 
@@ -63,7 +69,7 @@ Create `compose.yaml`:
 ```yaml
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.0
+    image: ghcr.io/nyxorlabs/bookfetch:2.0.11
     restart: unless-stopped
     user: "568:3000"
     ports:
@@ -107,9 +113,9 @@ Save one file as `compose.yaml` in a fresh installation directory. See the [exam
 
 ### TrueNAS SCALE
 
-In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/user-guide.en.md#installation).
+In **Apps → Discover → Install via YAML**, create an app named `bookfetch` using the [provided YAML](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml). Create dedicated datasets first, adjust host paths and grant the configured UID/GID write access. See the [installation guide](docs/user-guide.en.md#installation).
 
-The TrueNAS Community package is under preparation and is not an official store listing yet.
+The first TrueNAS Community request was declined because the interface was Russian-only. The bilingual RC is being validated; BookFetch is not in the official catalog.
 
 For Docker Compose and Portainer, `ghcr.io/nyxorlabs/bookfetch:latest` tracks the latest successfully published stable image. Use a versioned tag for reproducible deployments. Alpha, beta and RC releases never update `latest`. The TrueNAS catalog candidate remains version- and digest-pinned.
 
@@ -172,4 +178,4 @@ Maintained by **NyxorLabs**. Thanks to the authors of predecessor projects and t
 
 The intended license for rights-cleared first-party code is [PolyForm Noncommercial 1.0.0](LICENSE). Third-party licenses remain unchanged. See [NOTICE](NOTICE.md), [third-party notices](THIRD_PARTY_LICENSES.md) and [licensing review](docs/LICENSING.md).
 
-The source repository, stable release and 2.0.0 image are public. Outstanding rights and residual security risks are documented in the release notes. BookFetch is not affiliated with Yandex or Bookmate. Use only sources and content you are authorized to access and copy.
+The source repository, stable release and 2.0.11 image are public. Outstanding rights and residual security risks are documented in the release notes. BookFetch is not affiliated with Yandex or Bookmate. Use only sources and content you are authorized to access and copy.

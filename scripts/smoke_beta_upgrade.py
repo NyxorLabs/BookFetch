@@ -18,8 +18,8 @@ import urllib.error
 import urllib.request
 import zipfile
 
-PREVIOUS = "ghcr.io/nyxorlabs/bookfetch:2.0.8@sha256:598c03341b9e11ca7e3f549980c0abea41a31a903a2600bcd8aacf6ffea09334"
-PREVIOUS_VERSION = "2.0.8"
+PREVIOUS = "ghcr.io/nyxorlabs/bookfetch:2.0.11@sha256:52bd19167ee7a1d45a2c6ec7918ff4c15fca24637b0234ea0f6d3ae6a753ee47"
+PREVIOUS_VERSION = "2.0.11"
 BASE = "http://127.0.0.1:8788"
 DB = Path("/data/bookfetch.sqlite3")
 STATE = Path("/data/.beta-ci-state.json")
