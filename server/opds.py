@@ -58,7 +58,10 @@ def catalogs(raw=None):
             max_attempts=item.get("max_attempts",opds_net.DEFAULT_ATTEMPTS)
             if type(max_attempts) is not int or not 1<=max_attempts<=opds_net.MAX_ATTEMPTS:
                 raise ValueError()
-            config={"id":key,"name":name,"url":root,"search_template":template,"max_attempts":max_attempts}
+            attempt_timeout=item.get("attempt_timeout",opds_net.BUDGET)
+            if type(attempt_timeout) is not int or not 1<=attempt_timeout<=opds_net.MAX_ATTEMPT_TIMEOUT:
+                raise ValueError()
+            config={"id":key,"name":name,"url":root,"search_template":template,"max_attempts":max_attempts,"attempt_timeout":attempt_timeout}
             mode=item.get("auth_type","none")
             if mode not in ("none","basic","bearer","api_key"):
                 raise ValueError()
@@ -133,6 +136,8 @@ def save_catalogs(path, raw):
             previous=old.get(item.get("id"),{})
             if item.get("max_attempts") is None:
                 item["max_attempts"]=previous.get("max_attempts",opds_net.DEFAULT_ATTEMPTS)
+            if item.get("attempt_timeout") is None:
+                item["attempt_timeout"]=previous.get("attempt_timeout",opds_net.BUDGET)
             mode=item.get("auth_type","none")
             if mode!="none" and not item.get("auth_secret"):
                 if (previous.get("auth_type")!=mode or
@@ -443,6 +448,7 @@ def browse(catalog, query, fetcher=fetch_feed, token=None):
             url=discover_search(catalog,query,lambda u:cached_fetch(u,"root" if u==catalog["url"] else "discovery"))
     # Navigation may point into a search result: use the shorter search TTL.
     result=parse_feed(cached_fetch(url,"search" if query or token else "root"),url)
+    result["refresh_token"]=make_token(catalog["id"],url)
     if authenticated(catalog):
         # Credentials and authenticated acquisition remain on the configured origin.
         for item in result["items"]:

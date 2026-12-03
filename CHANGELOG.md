@@ -2,6 +2,11 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.8 — OPDS cancellation, refresh and per-attempt timeout
+
+- Настройки количества попыток и тайм-аута каждой попытки, остановка операции и обновление текущего раздела без повторного поиска.
+- Per-attempt timeout, expanded attempt limits, session-scoped cancellation and forced refresh of the current OPDS page.
+
 ## 2.0.7 — configurable OPDS attempts and result layout
 
 - Настраиваемое количество попыток OPDS для каждого каталога (1–3, по умолчанию 2), общий бюджет 60 секунд сохранён; увеличивающаяся задержка повторов.

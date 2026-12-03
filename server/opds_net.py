@@ -17,7 +17,9 @@ from contextlib import contextmanager
 from server import engine, opds_cache, opds_progress
 
 DEFAULT_ATTEMPTS = 2
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 100
+MAX_ATTEMPT_TIMEOUT = 300
+MAX_RETRY_DELAY = 10
 BUDGET = 60
 COVER_BUDGET = 30
 DNS_TIMEOUT = 5
@@ -49,9 +51,13 @@ class Error(engine.ProviderError):
 
 
 class Operation:
-    def __init__(self, host, kind="metadata", max_attempts=DEFAULT_ATTEMPTS):
+    def __init__(self, host, kind="metadata", max_attempts=DEFAULT_ATTEMPTS, attempt_timeout=BUDGET, refresh=False):
         self.host = host
-        self.deadline = time.monotonic() + (COVER_BUDGET if kind=="cover" else BUDGET)
+        if type(attempt_timeout) is not int or not 1<=attempt_timeout<=MAX_ATTEMPT_TIMEOUT:
+            raise ValueError("Invalid OPDS attempt timeout")
+        self.attempt_timeout = COVER_BUDGET if kind=="cover" else attempt_timeout
+        self.deadline = time.monotonic() + self.attempt_timeout
+        self.refresh = refresh
         self.phase = "admission"
         if type(max_attempts) is not int or not 1<=max_attempts<=MAX_ATTEMPTS:
             raise ValueError("Invalid OPDS attempt limit")
@@ -60,12 +66,53 @@ class Operation:
         self.retry_count = 0
         self.request_id = secrets.token_hex(8)
         self.cancelled = threading.Event()
+        self.user_cancel = opds_progress.cancel_event()
+        self.socket_lock = threading.Lock()
+        self.active_socket = None
+        self.total_deadline = time.monotonic() + self.max_attempts*self.attempt_timeout + self.retries*MAX_RETRY_DELAY
+
+    def check_cancel(self):
+        if self.user_cancel is not None and self.user_cancel.is_set():
+            raise Error("catalog_cancelled", self.phase)
+        if self.cancelled.is_set():
+            raise Error("catalog_deadline", self.phase)
 
     def remaining(self):
-        left = self.deadline - time.monotonic()
-        if self.cancelled.is_set() or left <= 0:
+        self.check_cancel()
+        left = min(self.deadline,self.total_deadline) - time.monotonic()
+        if left <= 0:
             raise Error("catalog_deadline", self.phase)
         return left
+
+    def bind_socket(self,sock):
+        with self.socket_lock:
+            self.check_cancel()
+            self.active_socket=sock
+
+    def clear_socket(self):
+        with self.socket_lock:
+            self.active_socket=None
+
+    def abort(self):
+        self.cancelled.set()
+        with self.socket_lock:
+            if self.active_socket is not None:
+                try:
+                    self.active_socket.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+    def wait_retry(self,delay):
+        if self.user_cancel is None:
+            time.sleep(delay)
+        else:
+            self.user_cancel.wait(delay)
+        self.check_cancel()
+
+    def next_attempt(self):
+        self.check_cancel()
+        self.retry_count += 1
+        self.deadline=min(self.total_deadline,time.monotonic()+self.attempt_timeout)
 
     def timeout(self, phase, limit):
         self.phase = phase
@@ -123,13 +170,13 @@ def release(key):
             del _ACTIVE[key]
 
 
-def run(host, work, kind="metadata", *, max_attempts=DEFAULT_ATTEMPTS):
+def run(host, work, kind="metadata", *, max_attempts=DEFAULT_ATTEMPTS, attempt_timeout=BUDGET, refresh=False):
     """Bound the caller even when the OS resolver is stalled. Slots remain held
     until worker exit; a timed-out request cannot start another outbound GET."""
     if _CURRENT.get() is not None:
         return work()
-    op = Operation(host,kind,max_attempts)
-    opds_progress.update(max_attempts=op.max_attempts)
+    op = Operation(host,kind,max_attempts,attempt_timeout,refresh)
+    opds_progress.update(max_attempts=op.max_attempts,attempt_timeout=op.attempt_timeout)
     key = acquire(host,kind)
     context = contextvars.copy_context()
 
@@ -137,7 +184,9 @@ def run(host, work, kind="metadata", *, max_attempts=DEFAULT_ATTEMPTS):
         token = _CURRENT.set(op)
         try:
             op.remaining()
-            return work()
+            result=work()
+            op.check_cancel()
+            return result
         finally:
             _CURRENT.reset(token)
             release(key)
@@ -148,16 +197,17 @@ def run(host, work, kind="metadata", *, max_attempts=DEFAULT_ATTEMPTS):
         release(key)
         raise
     try:
-        return future.result(timeout=op.remaining())
-    except concurrent.futures.TimeoutError:
-        op.cancelled.set()
-        error = Error("catalog_deadline", op.phase)
-        error.request_id = op.request_id
-        raise error from None
+        while True:
+            op.check_cancel()
+            left=op.total_deadline-time.monotonic()
+            if left<=0:
+                raise Error("catalog_deadline",op.phase)
+            if concurrent.futures.wait((future,),timeout=min(.2,left)).done:
+                return future.result()
     except Error as error:
-        if str(error) == "catalog_deadline":
-            op.cancelled.set()
-        error.request_id = op.request_id
+        if str(error) in ("catalog_deadline","catalog_cancelled"):
+            op.abort()
+        error.request_id=op.request_id
         raise
 
 
@@ -172,9 +222,15 @@ def resolve(host, op):
         raise
     future.add_done_callback(lambda _: _DNS_SLOTS.release())
     try:
-        addresses = future.result(timeout=timeout)
-    except concurrent.futures.TimeoutError:
-        raise Error("dns_temporary", "dns") from None
+        end=time.monotonic()+timeout
+        while True:
+            op.check_cancel()
+            left=end-time.monotonic()
+            if left<=0:
+                raise Error("dns_temporary","dns")
+            if concurrent.futures.wait((future,),timeout=min(.2,left)).done:
+                addresses=future.result()
+                break
     except socket.gaierror as error:
         raise Error("dns_temporary" if error.errno == socket.EAI_AGAIN else "dns_failed", "dns") from None
     # Same fail-closed public-address policy as engine.PinnedHTTPS.
@@ -230,12 +286,16 @@ def connect(host, op):
         tls = None
         connected = False
         try:
+            op.bind_socket(raw)
             raw.settimeout(left)
             raw.connect(address)
             op.phase = "tls"
             context = ssl.create_default_context()
             raw.settimeout(op.timeout("tls", TLS_TIMEOUT))
-            tls = context.wrap_socket(raw, server_hostname=host)
+            tls = context.wrap_socket(raw, server_hostname=host,do_handshake_on_connect=False)
+            op.bind_socket(tls)
+            tls.settimeout(op.timeout("tls", TLS_TIMEOUT))
+            tls.do_handshake()
             op.remaining()
             connected = True
             return tls
@@ -253,6 +313,7 @@ def connect(host, op):
             last = Error("connection_failed", "tcp")
         finally:
             if not connected:
+                op.clear_socket()
                 if tls is not None:
                     tls.close()
                 raw.close()
@@ -313,6 +374,7 @@ def response_data(url, auth=None, *, image=False, cache_cap=0):
     except OSError:
         raise Error("catalog_network_error", op.phase) from None
     finally:
+        op.clear_socket()
         conn.close()
         if sock is not None:
             sock.close()
@@ -346,31 +408,36 @@ def fetch(url, headers, attempt):
     if op is None:
         return run(host, lambda: fetch(url, headers, attempt))
     while True:
-        op.remaining()
-        key,_=opds_cache.feed_key(url,headers)
-        cached=opds_cache.FEEDS.get(key)
-        if cached is not None:
-            opds_progress.update(phase="cache")
-            return cached
-        check_pause(host)
-        opds_progress.update(phase="request",attempt=1+op.retry_count,retries=op.retry_count,next_attempt=None,retry_delay=None)
         try:
-            return attempt(url, headers) if headers else attempt(url)
-        except engine.ProviderError as error:
-            code = str(error)
-            LOG.warning("OPDS host=%s request=%s phase=%s code=%s", host, op.request_id,
-                        getattr(error, "phase", None) or op.phase, code)
-            if code not in TRANSIENT or not op.retries:
-                raise
-            delay = max(random.uniform(.5, 1.5)*(2**op.retry_count), getattr(error, "retry_after", None) or 0)
-            if delay + 2 >= op.remaining():
-                raise
-            op.retries -= 1
-            opds_progress.update(phase="retry_wait",next_attempt=2+op.retry_count,retry_delay=math.ceil(delay),last_error=code)
-            time.sleep(delay)
-            # A concurrent 429/503 can extend the pause; never bypass it.
+            op.remaining()
+            key,_=opds_cache.feed_key(url,headers)
+            cached=None if op.refresh else opds_cache.FEEDS.get(key)
+            if cached is not None:
+                opds_progress.update(phase="cache")
+                return cached
             check_pause(host)
-            op.retry_count += 1
+            opds_progress.update(phase="request",attempt=1+op.retry_count,retries=op.retry_count,next_attempt=None,retry_delay=None)
+            data=attempt(url,headers) if headers else attempt(url)
+            op.remaining()
+            return data
+        except engine.ProviderError as error:
+            op.check_cancel()
+            code=str(error)
+            LOG.warning("OPDS host=%s request=%s phase=%s code=%s",host,op.request_id,
+                        getattr(error,"phase",None) or op.phase,code)
+            if code not in TRANSIENT and code!="catalog_deadline" or not op.retries:
+                raise
+            delay=max(min(MAX_RETRY_DELAY,random.uniform(.5,1.5)*(2**min(op.retry_count,5))),
+                      getattr(error,"retry_after",None) or 0)
+            # Do not keep a worker asleep for an arbitrarily long remote cooldown.
+            # The origin pause remains enforced for subsequent operations.
+            if delay>MAX_RETRY_DELAY or time.monotonic()+delay>=op.total_deadline:
+                raise
+            op.retries-=1
+            opds_progress.update(phase="retry_wait",next_attempt=2+op.retry_count,retry_delay=math.ceil(delay),last_error=code)
+            op.wait_retry(delay)
+            check_pause(host)
+            op.next_attempt()
 
 
 def diagnostic(error):

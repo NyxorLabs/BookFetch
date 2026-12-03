@@ -792,7 +792,7 @@ class ServerTests(unittest.TestCase):
                     set_password(path/"bookfetch.sqlite3",PASSWORD)
                     client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
                     token=client.cookies.get(COOKIE)
-                    self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"],[{**initial,"max_attempts":2}])
+                    self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"],[{**initial,"max_attempts":2,"attempt_timeout":60}])
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[updated]},headers={"sec-fetch-site":"cross-site"}).status_code,403)
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[{**updated,"url":"http://example.org"}]}).status_code,422)
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[updated,updated]}).status_code,422)
@@ -800,7 +800,7 @@ class ServerTests(unittest.TestCase):
             with patch.dict("os.environ",{"BOOKFETCH_OPDS_CATALOGS":"[]"}):
                 with TestClient(create_app(path)) as client:
                     client.cookies.set(COOKIE,token)
-                    self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"],[{**updated,"max_attempts":2}])
+                    self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"],[{**updated,"max_attempts":2,"attempt_timeout":60}])
                     self.assertEqual(client.get("/api/v1/catalogs").json()["items"][0]["id"],"other")
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[]}).status_code,200)
             with patch.dict("os.environ",{"BOOKFETCH_OPDS_CATALOGS":json.dumps([initial])}):
@@ -2927,7 +2927,7 @@ class ServerTests(unittest.TestCase):
             operation=opds_net.Operation("example.org")
             self.assertIs(opds_net.connect("example.org",operation),tls)
             self.assertEqual([x.args[0] for x in raw.settimeout.call_args_list],[10,20])
-            context.wrap_socket.assert_called_once_with(raw,server_hostname="example.org")
+            context.wrap_socket.assert_called_once_with(raw,server_hostname="example.org",do_handshake_on_connect=False)
             tls.close.assert_not_called()
             context.wrap_socket.side_effect=ssl.SSLCertVerificationError("fixture")
             with self.assertRaisesRegex(engine.ProviderError,"tls_verify_failed"):
@@ -2954,7 +2954,7 @@ class ServerTests(unittest.TestCase):
                     pass
             self.assertEqual(opds_progress.read("session-b",key[1],key[2]),{"phase":"pending"})
             self.assertEqual(opds_progress.read(key[0],"other",key[2]),{"phase":"pending"})
-            with patch.object(opds,"fetch_feed_once",side_effect=attempt), patch.object(opds_net.time,"sleep",side_effect=wait):
+            with patch.object(opds,"fetch_feed_once",side_effect=attempt), patch.object(opds_net.Operation,"wait_retry",side_effect=wait):
                 self.assertEqual(opds.fetch_feed("https://example.org/opds"),b"fixture")
             self.assertEqual([x["attempt"] for x in seen],[1,2])
             self.assertEqual(opds_progress.current()["retries"],1)
@@ -2988,7 +2988,7 @@ class ServerTests(unittest.TestCase):
         from unittest.mock import patch
         cat={"id":"retry","name":"Retry","url":"https://example.org/opds"}
         self.assertEqual(opds.catalogs([cat])["retry"]["max_attempts"],2)
-        for value in (0,4,True,"3",2.5):
+        for value in (0,101,True,"3",2.5):
             with self.assertRaises(engine.ProviderError):
                 opds.catalogs([{**cat,"max_attempts":value}])
         with tempfile.TemporaryDirectory() as tmp:
@@ -2996,20 +2996,20 @@ class ServerTests(unittest.TestCase):
             with TestClient(create_app(root)) as client:
                 set_password(root/"bookfetch.sqlite3",PASSWORD)
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
-                for value in (0,4,True,"3",2.5):
+                for value in (0,101,True,"3",2.5):
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[{**cat,"max_attempts":value}]}).status_code,422)
-                for value in (1,3):
+                for value in (1,5):
                     self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[{**cat,"max_attempts":value}]}).json()["items"][0]["max_attempts"],value)
-                    with patch.object(opds,"fetch_feed_once",side_effect=opds_net.Error("tls_timeout","tls")) as fetch, patch.object(opds_net.time,"sleep"), patch.object(opds_net.random,"uniform",return_value=1):
+                    with patch.object(opds,"fetch_feed_once",side_effect=opds_net.Error("tls_timeout","tls")) as fetch, patch.object(opds_net.Operation,"wait_retry"), patch.object(opds_net.random,"uniform",return_value=1):
                         response=client.get("/api/v1/catalogs/retry/books?progress_id="+("e"*32))
                         self.assertEqual(response.status_code,504)
                         self.assertEqual(fetch.call_count,value)
                         self.assertEqual(response.json()["opds"]["progress"]["max_attempts"],value)
                         self.assertEqual(response.json()["opds"]["progress"]["retries"],value-1)
-                self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[cat]}).json()["items"][0]["max_attempts"],3)
+                self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[cat]}).json()["items"][0]["max_attempts"],5)
             with TestClient(create_app(root)) as client:
                 client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
-                self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"][0]["max_attempts"],3)
+                self.assertEqual(client.get("/api/v1/settings/catalogs").json()["items"][0]["max_attempts"],5)
         with patch.object(opds,"fetch_feed_once",side_effect=opds_net.Error("tls_timeout","tls")) as fetch, patch.object(opds_net.time,"sleep") as sleep, patch.object(opds_net.random,"uniform",return_value=1):
             with self.assertRaises(engine.ProviderError):
                 opds_net.run("example.org",lambda:opds.fetch_feed(cat["url"]),max_attempts=3)
@@ -3024,6 +3024,66 @@ class ServerTests(unittest.TestCase):
             self.assertIn(marker,DASHBOARD)
         self.assertIn(".workspace #books button.opds-nav",UI_CSS)
         self.assertIn("min-height:28px",UI_CSS)
+
+    def test_opds_attempt_timeout_reset_cancel_and_refresh(self):
+        from server import opds, opds_net, opds_progress, opds_cache, engine, auth
+        from unittest.mock import patch, Mock
+        import threading
+        url="https://example.org/opds"
+        with patch.object(opds_net.time,"monotonic",return_value=100):
+            operation=opds_net.Operation("example.org",max_attempts=5,attempt_timeout=12)
+            self.assertEqual(operation.deadline,112)
+        with patch.object(opds_net.time,"monotonic",return_value=114):
+            with self.assertRaisesRegex(engine.ProviderError,"catalog_deadline"):
+                operation.remaining()
+            operation.next_attempt()
+            self.assertEqual(operation.deadline,126)
+            self.assertEqual(operation.remaining(),12)
+        key=("session","catalog","c"*32)
+        with opds_progress.track(*key):
+            operation=opds_net.Operation("example.org")
+            self.assertFalse(opds_progress.cancel("different",key[1],key[2]))
+            self.assertTrue(opds_progress.cancel(*key))
+            with self.assertRaisesRegex(engine.ProviderError,"catalog_cancelled"):
+                operation.remaining()
+        feed=b'<feed xmlns="http://www.w3.org/2005/Atom"/>'
+        cat={"id":"refresh","name":"Refresh","url":url,"search_template":""}
+        result=opds.browse(cat,"",lambda _:feed)
+        self.assertEqual(opds.read_token(cat,result["refresh_token"]),url)
+        with patch.object(opds_cache,"FEEDS",opds_cache.Cache(1024,10)), patch.object(opds_net,"response_data",return_value=(feed,60)) as transport:
+            def load():
+                return opds.browse(cat,"",token=result["refresh_token"])
+            opds_net.run("example.org",load)
+            opds_net.run("example.org",load)
+            self.assertEqual(transport.call_count,1)
+            opds_net.run("example.org",load,refresh=True)
+            self.assertEqual(transport.call_count,2)
+
+    def test_opds_cancel_endpoint_and_timeout_settings(self):
+        from server import opds_progress, auth
+        from server.dashboard import DASHBOARD
+        cat={"id":"cancel","name":"Cancel","url":"https://example.org/opds"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with TestClient(create_app(root)) as client:
+                pid="d"*32
+                url="/api/v1/catalogs/cancel/cancel?progress_id="+pid
+                self.assertEqual(client.post(url,json={}).status_code,401)
+                set_password(root/"bookfetch.sqlite3",PASSWORD)
+                client.post("/api/v1/auth/login",json={"username":"admin","password":PASSWORD})
+                for value in (0,301,True,"60",2.5):
+                    self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[{**cat,"attempt_timeout":value}]}).status_code,422)
+                self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[{**cat,"max_attempts":10,"attempt_timeout":90}]}).json()["items"][0]["attempt_timeout"],90)
+                self.assertEqual(client.post("/api/v1/settings/catalogs",json={"items":[cat]}).json()["items"][0]["attempt_timeout"],90)
+                key=(auth.digest(client.cookies.get(COOKIE)),"cancel",pid)
+                with opds_progress.track(*key):
+                    self.assertEqual(client.post(url.replace("/cancel/cancel","/other/cancel"),json={}).json(),{"cancelled":False})
+                    self.assertEqual(client.post(url,json={},headers={"sec-fetch-site":"cross-site"}).status_code,403)
+                    self.assertEqual(client.post(url,json={}).json(),{"cancelled":True})
+                    self.assertTrue(opds_progress.cancel_event().is_set())
+                self.assertEqual(client.post(url,json={}).json(),{"cancelled":False})
+        for marker in ('id="catalogstop"','id="catalogrefresh"',"loadCatalog(current,'refresh')","&refresh=true","state.refreshToken","Тайм-аут попытки"):
+            self.assertIn(marker,DASHBOARD)
 
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD

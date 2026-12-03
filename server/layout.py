@@ -185,6 +185,7 @@ body:has(.workspace){max-width:1480px;margin:0 auto;padding:0 24px}
 .workspace #catalogdetailtext{margin-top:4px;overflow-wrap:anywhere}
 .workspace .opds-view,.workspace #catalogpages{display:flex;gap:8px;flex-wrap:wrap}
 .workspace .opds-view button,.workspace #catalogpages button{margin:0}
+.workspace #catalogstop{color:light-dark(#a33a20,#ffb5a2);border-color:currentColor}
 .workspace .opds-view button[aria-pressed="true"]{background:var(--app-accent);color:var(--app-onaccent)}
 .workspace #books{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:6px 0}
 .workspace #books[data-view="grid"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch}
