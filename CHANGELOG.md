@@ -2,6 +2,12 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.11 — live OPDS feeds and persistent cover cache
+
+- Каталоги и поиск всегда запрашиваются у источника; кэшируются только параметры OpenSearch и публичные обложки. Совпадающие активные запросы могут разделять свежий ответ при разрешающей HTTP-политике.
+- Дисковый кэш обложек в каталоге данных, лимит 256 МиБ и 24 часа по умолчанию; очистка по сроку и LRU. Исправлена проверка версии CI и смещение проверенного тестового значения в аудите.
+- Live OPDS results, bounded persistent anonymous cover cache, and in-flight request coalescing without retained search results.
+
 ## 2.0.10 — OPDS single-flight and circuit breaker
 
 - Совпадающие публичные запросы ожидают один активный запрос и используют только разрешённый HTTP-кэш; защитная пауза для нестабильного источника, повтор HTTP 500.

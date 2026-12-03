@@ -4,6 +4,7 @@ import contextvars
 import email.utils
 import http.client
 import ipaddress
+import json
 import logging
 import math
 import random
@@ -58,6 +59,7 @@ class Operation:
         self.attempt_timeout = COVER_BUDGET if kind=="cover" else attempt_timeout
         self.deadline = time.monotonic() + self.attempt_timeout
         self.refresh = refresh
+        self.share_until = 0
         self.phase = "admission"
         if type(max_attempts) is not int or not 1<=max_attempts<=MAX_ATTEMPTS:
             raise ValueError("Invalid OPDS attempt limit")
@@ -387,7 +389,12 @@ def once(url, auth=None):
     if key is not None and ttl:
         try:
             # Cache only parsed, valid feeds or actual OpenSearch XML.
-            if key[1]=="discovery":
+            cached_data=data
+            if key[1]=="discovery_root":
+                links=opds.search_links(data)
+                cached_data=json.dumps({"links":[{"rel":"search","href":href,"type":media} for href,media in links]},ensure_ascii=False).encode()
+                valid=True
+            elif key[1]=="discovery":
                 root=opds.ElementTree.fromstring(data)
                 valid=root.tag in ("{http://a9.com/-/spec/opensearch/1.1/}OpenSearchDescription",
                                    "{http://a9.com/-/spec/opensearch/1.0/}OpenSearchDescription")
@@ -395,7 +402,11 @@ def once(url, auth=None):
                 opds.parse_feed(data,url)
                 valid=True
             if valid:
-                opds_cache.FEEDS.put(key,data,ttl)
+                op=_CURRENT.get()
+                if op is not None:
+                    op.share_until=time.monotonic()+ttl
+                if key[1] in ("discovery","discovery_root"):
+                    opds_cache.FEEDS.put(key,cached_data,ttl)
         except (engine.ProviderError,ValueError,opds.ElementTree.ParseError):
             pass
     return data
@@ -408,12 +419,16 @@ def fetch(url, headers, attempt):
     if op is None:
         return run(host, lambda: fetch(url, headers, attempt))
     key,_=opds_cache.feed_key(url,headers)
-    cached=None if op.refresh else opds_cache.FEEDS.get(key)
+    cache_key=key if key is not None and key[1] in ("discovery","discovery_root") else None
+    cached=None if op.refresh else opds_cache.FEEDS.get(cache_key)
     if cached is not None:
         opds_progress.update(phase="cache")
         return cached
-    with opds_guard.FLIGHTS.hold(key,op.remaining,lambda:opds_progress.update(phase="shared_wait")):
-        cached=None if op.refresh else opds_cache.FEEDS.get(key)
+    flight_key=(key,op.refresh) if key is not None else None
+    with opds_guard.FLIGHTS.hold(flight_key,op.remaining,lambda:opds_progress.update(phase="shared_wait")) as (flight,leader):
+        if not leader:
+            return flight["data"]
+        cached=None if op.refresh else opds_cache.FEEDS.get(cache_key)
         if cached is not None:
             opds_progress.update(phase="cache")
             return cached
@@ -424,7 +439,11 @@ def fetch(url, headers, attempt):
             raise Error("catalog_circuit_open","admission",retry_after=error.retry_after) from None
         outcome="neutral"
         try:
+            op.share_until=0
             data=_fetch_retries(url,headers,attempt,op,host)
+            if flight is not None and op.share_until>time.monotonic():
+                flight["data"]=data
+                flight["until"]=op.share_until
             outcome="success"
             return data
         except engine.ProviderError as error:

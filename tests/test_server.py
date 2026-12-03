@@ -905,8 +905,10 @@ class ServerTests(unittest.TestCase):
                     release.set()
                 self.assertEqual(first.result(5)["items"],second.result(5)["items"])
             self.assertEqual(fetch.call_count,1)
-            load(refresh=True)
+            load()
             self.assertEqual(fetch.call_count,2)
+            load(refresh=True)
+            self.assertEqual(fetch.call_count,3)
 
     def test_epub_metadata_and_existing_file(self):
         import zipfile
@@ -2922,14 +2924,40 @@ class ServerTests(unittest.TestCase):
             with opds_cache.scope(cat,"root"):
                 self.assertEqual(opds.fetch_feed(cat["url"]),raw)
                 self.assertEqual(opds.fetch_feed(cat["url"]),raw)
-                self.assertEqual(transport.call_count,1)
+                self.assertEqual(transport.call_count,2)
             with opds_cache.scope({**cat,"search_template":"different"},"root"):
                 opds.fetch_feed(cat["url"])
-                self.assertEqual(transport.call_count,2)
+                self.assertEqual(transport.call_count,3)
             with opds_cache.scope({**cat,"auth_type":"basic","auth_secret":"fixture"},"root"):
                 opds.fetch_feed(cat["url"],{"Authorization":"Basic fixture"})
                 opds.fetch_feed(cat["url"],{"Authorization":"Basic fixture"})
-                self.assertEqual(transport.call_count,4)
+                self.assertEqual(transport.call_count,5)
+            description=b'<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/"/>'
+            transport.return_value=(description,60)
+            with opds_cache.scope(cat,"discovery"):
+                opds.fetch_feed(cat["url"])
+                opds.fetch_feed(cat["url"])
+                self.assertEqual(transport.call_count,6)
+
+    def test_opds_search_discovery_stores_only_search_links(self):
+        from server import opds, opds_cache, opds_net
+        from unittest.mock import patch
+        cat={"id":"search-links","url":"https://discovery.example/opds","search_template":""}
+        root=b'<feed xmlns="http://www.w3.org/2005/Atom"><link rel="search" type="application/atom+xml" href="/search?q={searchTerms}"/><entry><title>Do not retain this entry</title></entry></feed>'
+        result=b'<feed xmlns="http://www.w3.org/2005/Atom"/>'
+        def transport(url,*args,**kwargs):
+            return (root if url==cat["url"] else result),60
+        with patch.object(opds_cache,"FEEDS",opds_cache.Cache(4096,10)), patch.object(opds_net,"response_data",side_effect=transport) as fetch:
+            opds_net.run("discovery.example",lambda:opds.browse(cat,"first"))
+            opds_net.run("discovery.example",lambda:opds.browse(cat,"second"))
+            self.assertEqual(fetch.call_count,3)
+            with opds_cache.scope(cat,"discovery_root"):
+                key,_=opds_cache.feed_key(cat["url"],None)
+                cached=opds_cache.FEEDS.get(key)
+            self.assertNotIn(b"Do not retain this entry",cached)
+            self.assertEqual(opds.search_links(cached),[("/search?q={searchTerms}","application/atom+xml")])
+            opds_net.run("discovery.example",lambda:opds.browse(cat,""))
+            self.assertEqual(fetch.call_count,4)
 
     def test_opds_cover_states_and_cache(self):
         from server import opds, opds_art, opds_cache, opds_net, engine
@@ -2965,6 +2993,35 @@ class ServerTests(unittest.TestCase):
             opds_net.release(key)
         for label in ("Нет обложки","Ошибка загрузки обложки","Загрузка обложки","IntersectionObserver","resetOpdsCovers"):
             self.assertIn(label,DASHBOARD)
+
+    def test_opds_disk_cover_restart_and_expiry(self):
+        from server import opds_art, opds_cache, opds_net
+        from server.opds_cover_disk import DiskCache
+        from unittest.mock import patch
+        import io
+        from PIL import Image
+        cat={"id":"disk","url":"https://disk.example/opds"}
+        url="https://disk.example/cover.png"
+        data=io.BytesIO()
+        Image.new("RGB",(32,48),"white").save(data,format="PNG")
+        now=[100]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"cache"
+            with patch.object(opds_net,"response_data",return_value=(data.getvalue(),60)) as transport:
+                first=DiskCache(root,clock=lambda:now[0])
+                jpeg=opds_art.fetch(cat,opds_art.issue(cat,url),first)
+                second=DiskCache(root,clock=lambda:now[0])
+                self.assertEqual(opds_art.fetch(cat,opds_art.issue(cat,url),second),jpeg)
+                self.assertEqual(transport.call_count,1)
+                now[0]+=61
+                self.assertEqual(opds_art.fetch(cat,opds_art.issue(cat,url),second),jpeg)
+                self.assertEqual(transport.call_count,2)
+                self.assertIsNone(opds_cache.cover_key({**cat,"auth_type":"basic"},url))
+                self.assertIsNone(second.get("../invalid"))
+                self.assertEqual(len(list(root.glob("*.jpgc"))),1)
+                disabled=DiskCache(root,max_bytes=0,clock=lambda:now[0])
+                disabled.cleanup()
+                self.assertFalse(list(root.glob("*.jpgc")))
 
     def test_opds_transport_phase_budgets(self):
         from server import opds_net, engine
@@ -3121,9 +3178,9 @@ class ServerTests(unittest.TestCase):
                 return opds.browse(cat,"",token=result["refresh_token"])
             opds_net.run("example.org",load)
             opds_net.run("example.org",load)
-            self.assertEqual(transport.call_count,1)
-            opds_net.run("example.org",load,refresh=True)
             self.assertEqual(transport.call_count,2)
+            opds_net.run("example.org",load,refresh=True)
+            self.assertEqual(transport.call_count,3)
 
     def test_opds_cancel_endpoint_and_timeout_settings(self):
         from server import opds_progress, auth

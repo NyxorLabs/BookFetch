@@ -86,7 +86,7 @@ class Circuit:
 
 
 class Flights:
-    """Serialize identical anonymous feed misses; reuse only HTTP-permitted cache."""
+    """Share a fresh response only with already waiting callers."""
     def __init__(self):
         self.lock = threading.Lock()
         self.active = {}
@@ -94,23 +94,28 @@ class Flights:
     @contextmanager
     def hold(self, key, remaining, waiting):
         if key is None:
-            yield
+            yield None,True
             return
         while True:
             remaining()
             with self.lock:
-                event = self.active.get(key)
-                if event is None:
-                    event = self.active[key] = threading.Event()
+                flight = self.active.get(key)
+                if flight is None:
+                    flight = self.active[key] = {"event":threading.Event(),"data":None,"until":0}
                     break
             waiting()
-            event.wait(min(.2, remaining()))
+            while not flight["event"].wait(min(.2, remaining())):
+                pass
+            remaining()
+            if flight["data"] is not None and time.monotonic()<flight["until"]:
+                yield flight,False
+                return
         try:
-            yield
+            yield flight,True
         finally:
             with self.lock:
                 del self.active[key]
-                event.set()
+                flight["event"].set()
 
 
 CIRCUIT = Circuit()

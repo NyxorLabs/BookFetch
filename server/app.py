@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.10"
+VERSION = "2.0.11"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -303,6 +303,8 @@ body:has(.workspace)>small{font-size:12px}
 
 def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) -> FastAPI:
     db_path = (data_dir if data_dir is not None else Path(app_config.getenv("BOOKFETCH_DATA_DIR", "/data"))) / app_config.DATABASE_NAME
+    from server.opds_cover_disk import DiskCache
+    opds_cover_cache=DiskCache.configured(db_path.parent/"cache"/"opds-covers")
     secure = secure_cookie if secure_cookie is not None else app_config.getenv("BOOKFETCH_SECURE_COOKIE", "0") == "1"
     oauth_flow=yandex_oauth.DeviceFlow()
     implicit_flow=yandex_oauth.ImplicitFlow()
@@ -314,6 +316,7 @@ def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) 
         worker=None
         try:
             initialize(db_path)
+            opds_cover_cache.cleanup()
             worker=engine.Worker(db_path)
             worker.start()
             yield
@@ -1043,7 +1046,7 @@ history.replaceState(null,'',location.pathname);
         if catalog is None:
             raise HTTPException(404,"Cover unavailable")
         try:
-            data=opds_art.fetch(catalog,token)
+            data=opds_art.fetch(catalog,token,opds_cover_cache)
         except engine.ProviderError as exc:
             return opds_failure(exc)
         # Keep browser/API caching disabled; only policy-aware server cache is used.

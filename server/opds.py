@@ -501,8 +501,8 @@ def browse(catalog, query, fetcher=fetch_feed, token=None):
         if catalog["search_template"]:
             url=catalog["search_template"].replace("{searchTerms}",quote(query,safe=""))
         else:
-            url=discover_search(catalog,query,lambda u:cached_fetch(u,"root" if u==catalog["url"] else "discovery"))
-    # Navigation may point into a search result: use the shorter search TTL.
+            url=discover_search(catalog,query,lambda u:cached_fetch(u,"discovery_root" if u==catalog["url"] else "discovery"))
+    # Root and navigation results remain live; only discovery parameters are retained.
     result=parse_feed(cached_fetch(url,"search" if query or token else "root"),url)
     result["refresh_token"]=make_token(catalog["id"],url)
     if authenticated(catalog):

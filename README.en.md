@@ -129,6 +129,8 @@ Set these under `environment:` in your Compose file or the TrueNAS custom app. T
 | `BOOKFETCH_OAUTH_CALLBACK_URL` | URL | `""` | Registered callback URL for automatic sign-in. Leave empty for manual sign-in. |
 | `BOOKFETCH_EXPORT_ENABLED` | `0` / `1` | `0` | Initial EPUB export destination: `1` selects `/bookorbit-drop`. Saved export settings take precedence; audio export is configured separately. |
 | `BOOKFETCH_OPDS_CATALOGS` | JSON | `[]` | Initial OPDS catalog list. Imported when the database catalog list is initialized; use the web UI for subsequent changes. |
+| `BOOKFETCH_OPDS_COVER_CACHE_MIB` | Integer | `256` | Persistent cover cache limit in MiB (0–4096; 0 disables). |
+| `BOOKFETCH_OPDS_COVER_CACHE_TTL` | Seconds | `86400` | Maximum cover lifetime, subject to origin HTTP policy (0–2592000; 0 disables). |
 | `BOOKFETCH_SECURE_COOKIE` | `0` / `1` | `0` | Set to `1` for HTTPS session cookies. Enable only when accessing over HTTPS; TLS is configured separately. |
 | `BOOKFETCH_DATA_DIR` | path | `/data` | Internal database and secrets directory. Keep `/data` for a standard installation; changing it requires coordinating mounts and settings. |
 

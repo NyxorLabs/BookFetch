@@ -4,7 +4,7 @@
 # Do not run two instances using the same database or host port.
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.9
+    image: ghcr.io/nyxorlabs/bookfetch:2.0.11
     restart: unless-stopped
     user: "568:3000"
     ports:
@@ -34,6 +34,8 @@ services:
       BOOKFETCH_OAUTH_CALLBACK_URL: ""
       BOOKFETCH_EXPORT_ENABLED: "0"
       BOOKFETCH_OPDS_CATALOGS: "[]"
+      BOOKFETCH_OPDS_COVER_CACHE_MIB: "256"
+      BOOKFETCH_OPDS_COVER_CACHE_TTL: "86400"
       BOOKFETCH_SECURE_COOKIE: "0"
     read_only: true
     tmpfs:

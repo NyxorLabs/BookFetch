@@ -13,7 +13,7 @@ REVIEWED = {
 
 # Explicit current-to-historical line mapping for the unchanged mocked fixture.
 # Git-mode classification continues to use only the original commit and line.
-CURRENT_RELOCATIONS = {"tests/test_server.py": {1328: 1289}}
+CURRENT_RELOCATIONS = {"tests/test_server.py": {1396: 1289}}
 
 
 def historical_line(path, commit, number):
