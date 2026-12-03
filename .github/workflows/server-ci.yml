@@ -259,7 +259,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'push' && needs.test.outputs.new_version == 'true') ||
        (github.event_name == 'workflow_dispatch' && inputs.publish_candidate && inputs.owner_review))
-    runs-on: ubuntu-latest
+    # Keep Docker's image store and archive-loading environment aligned with test.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -283,12 +284,25 @@ jobs:
       - name: Validate archive and image identity
         run: |
           set -Eeuo pipefail
+          docker version
+          docker info --format 'Storage driver: {{.Driver}}'
           (cd candidate && sha256sum --check bookfetch-2.1.0-rc.1-amd64.tar.gz.sha256)
           docker load --input candidate/bookfetch-2.1.0-rc.1-amd64.tar.gz
           image=ghcr.io/nyxorlabs/bookfetch:2.1.0-rc.1
           actual=$(docker image inspect "$image" --format '{{.Id}}')
-          test "$actual" = "$(cat review/image-id.txt)"
-          test "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          expected=$(cat review/image-id.txt)
+          printf 'Tested image ID: %s\nLoaded image ID: %s\n' "$expected" "$actual"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "ERROR: Loaded image differs from the audited image ID" >&2
+            exit 1
+          fi
+          revision=$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+          printf 'Expected revision: %s\nLoaded revision: %s\n' "$GITHUB_SHA" "$revision"
+          if [[ "$revision" != "$GITHUB_SHA" ]]; then
+            echo "ERROR: Loaded image revision differs from the audited source" >&2
+            exit 1
+          fi
+          test "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "2.1.0-rc.1"
           python -c 'import json,os,pathlib; p=pathlib.Path("review"); r=json.loads((p/"release-readiness.json").read_text()); assert r["revision"]==os.environ["GITHUB_SHA"]; assert r["image_id"]==(p/"image-id.txt").read_text().strip(); assert r["public_release_clearance"] is False; import hashlib; assert all(hashlib.sha256((p/k).read_bytes()).hexdigest()==v["sha256"] for k,v in r["evidence"].items())'
       - name: Publish exact tested version to GHCR
         env:
