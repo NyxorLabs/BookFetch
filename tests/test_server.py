@@ -2764,6 +2764,24 @@ class ServerTests(unittest.TestCase):
                 with patch.object(yandex_search,"search",return_value=result):
                     self.assertEqual(client.post(url,json={}).json(),result)
 
+    def test_language_switch_is_separate_from_primary_navigation(self):
+        from server.layout import workspace_start
+        from server import i18n
+        for locale in i18n.SUPPORTED:
+            for active in (None, "users"):
+                with self.subTest(locale=locale, active=active):
+                    html = workspace_start(active, locale)
+                    header, rest = html.split("</header>", 1)
+                    self.assertIn('class="language-switch" role="group"', header)
+                    self.assertNotIn("<nav", header)
+                    self.assertEqual(html.count("<nav "), 1)
+                    nav = rest.split("<nav ", 1)[1].split("</nav>", 1)[0]
+                    self.assertEqual(nav.count('class="navicon"'), 4)
+                    self.assertNotIn("data-ui-language", nav)
+                    for lang in i18n.SUPPORTED:
+                        current = str(lang == locale).lower()
+                        self.assertIn(f'data-ui-language="{lang}" lang="{lang}" aria-current="{current}"', header)
+
     def test_theme_selector_and_header_account(self):
         from server.layout import workspace_start, UI_CSS, UI_JS
         from server.dashboard import DASHBOARD
