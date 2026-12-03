@@ -6,7 +6,7 @@ import json
 from string import Template
 from server import i18n
 
-USERS_ADMIN = workspace_start("users") + """<main class="userspage">
+USERS_ADMIN_BODY = """<main class="userspage" lang="ru">
 <section><h3>Создать пользователя</h3><p class="muted">У всех аккаунтов общие очередь, файлы, источники и настройки. Только администратор управляет пользователями.</p>
 <form id="usercreate"><div class="fieldgrid"><label>Логин<input id="username" required maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Например, reader"></label><div id="createpassword"></div></div><div class="submitrow"><button id="createbutton" class="primary" type="submit" disabled>Создать пользователя</button></div></form></section>
 <p id="msg" role="status" aria-live="polite"></p>
@@ -54,7 +54,7 @@ async function load(){const d=await api('/api/v1/users');const list=$('users');l
 $('usercreate').onsubmit=async e=>{e.preventDefault();if(busy||!createdPassword.update())return;const body={username:$('username').value,password:createdPassword.input.value};createdPassword.clear();setBusy(true);try{await api('/api/v1/users',body);$('username').value='';report('Пользователь создан.','success');await load()}catch(e){report(e.message)}finally{setBusy(false)}};
 $('reloadusers').onclick=async()=>{if(busy)return;setBusy(true);try{await load()}catch(e){report(e.message)}finally{setBusy(false)}};
 $('logout').onclick=async()=>{try{await api('/api/v1/auth/logout',{});location.replace('/login')}catch(e){report(e.message)}};
-api('/api/v1/auth/me').then(d=>{$('accountname').textContent=d.username;$('account-trigger').title=d.username;$('account-trigger').setAttribute('aria-label','Меню аккаунта: '+d.username);$('accountrole').textContent=d.username+' · Администратор'}).catch(e=>report(e.message));load().catch(e=>report(e.message));
+api('/api/v1/auth/me').then(d=>{$('accountname').textContent=d.username;$('account-trigger').title=d.username;$('account-trigger').setAttribute('aria-label',BookFetchUI.t('account_menu')+': '+d.username);$('accountrole').textContent=d.username+' · '+BookFetchUI.t('admin')}).catch(e=>report(e.message));load().catch(e=>report(e.message));
 </script>"""
 
 
@@ -86,3 +86,10 @@ def render_admin_setup(locale):
 
 
 ADMIN_SETUP = render_admin_setup("ru")
+
+
+def render_users(locale):
+    return workspace_start("users", locale) + USERS_ADMIN_BODY
+
+
+USERS_ADMIN = render_users("ru")

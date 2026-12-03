@@ -67,6 +67,31 @@ class ServerTests(unittest.TestCase):
                 self.assertIn('<html lang="en">', english.text)
                 self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
 
+    def test_shared_workspace_locale_and_language_switch(self):
+        from server import i18n
+        self.assertEqual(set(i18n.WORKSPACE_MESSAGES["ru"]), set(i18n.WORKSPACE_MESSAGES["en"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                client.get("/login?lang=en")
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+                home = client.get("/")
+                self.assertIn('<html lang="en">', home.text)
+                self.assertIn('id="pagetitle">Add books', home.text)
+                self.assertIn('aria-label="Account menu"', home.text)
+                self.assertIn('data-ui-language="en"', home.text)
+                self.assertIn('window.BookFetchMessages=', home.text)
+                self.assertEqual(home.headers["cache-control"], "no-store")
+                users = client.get("/users")
+                self.assertIn('id="pagetitle">Users', users.text)
+                self.assertIn('href="?lang=ru"', users.text)
+                ru = client.get("/users?lang=ru")
+                self.assertIn('<html lang="ru">', ru.text)
+                self.assertEqual(client.cookies.get(i18n.COOKIE), "ru")
+                self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
+                self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
+
     def test_shared_workspace_and_admin_account_management(self):
         from unittest.mock import patch
         from server import auth, yandex

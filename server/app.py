@@ -12,11 +12,11 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 from server import config as app_config
 from server import auth, queue, engine, opds, metadata, covers, profiles, integration, yandex, yandex_oauth, audio_limits, storage, export_naming
-from server.dashboard import DASHBOARD
+from server.dashboard import render_dashboard
 from server import yandex_search
 from server.layout import UI_CSS, UI_JS
 from server import brand, i18n
-from server.user_ui import USERS_ADMIN, render_admin_setup
+from server.user_ui import render_users, render_admin_setup
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 from pydantic import field_validator, model_validator
@@ -299,7 +299,7 @@ body:has(.workspace)>small{font-size:12px}
 @media(max-width:420px){.workspace .userspage .useractions{grid-template-columns:1fr}.workspace .userspage .usercard{padding:10px}.workspace .userspage .userpasswordform{padding:10px}.workspace .toolbar h2{font-size:21px}}
 .login-password{display:flex;gap:8px;align-items:center}.login-password input{flex:1;min-width:0;font-size:16px}.login-password button{margin:0;min-height:44px;flex:none}
 """ + UI_CSS + """</style>
-<script>""" + UI_JS + """</script>
+<script>window.BookFetchMessages=""" + i18n.workspace_messages_json(locale) + ";\n" + UI_JS + """</script>
 </head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>""" + VERSION + """</small><section>""" + body + "</section></body></html>")
 
 
@@ -1154,24 +1154,11 @@ history.replaceState(null,'',location.pathname);
             detail=str(exc) if str(exc) in ("invalid_password","invalid_fields") else "invalid_fields"
             raise HTTPException(422,detail) from None
 
-    @app.get("/users",include_in_schema=False)
-    def users_page(request: Request):
-        principal=auth.valid(db_path,request.cookies.get(COOKIE))
-        if not principal:
-            return RedirectResponse("/login",status_code=303)
-        if principal["role"]!="admin":
-            raise HTTPException(403,"Administrator required")
-        return page(USERS_ADMIN)
-
-    @app.get("/login", include_in_schema=False)
-    def login_page(request: Request):
-        if auth.valid(db_path, request.cookies.get(COOKIE)):
-            return RedirectResponse("/", status_code=303)
+    def localized_page(request, render):
         requested = request.query_params.get("lang")
         preference = requested if requested in i18n.SUPPORTED else request.cookies.get(i18n.COOKIE)
         locale = i18n.choose_locale(preference, request.headers.get("accept-language", ""))
-        body = i18n.render_login(locale) if auth.configured(db_path) else render_admin_setup(locale)
-        response = page(body, locale)
+        response = page(render(locale), locale)
         response.headers["Vary"] = "Accept-Language, Cookie"
         response.headers["Cache-Control"] = "no-store"
         if requested in i18n.SUPPORTED:
@@ -1179,11 +1166,26 @@ history.replaceState(null,'',location.pathname);
                                 httponly=True, secure=secure, samesite="lax")
         return response
 
+    @app.get("/users",include_in_schema=False)
+    def users_page(request: Request):
+        principal=auth.valid(db_path,request.cookies.get(COOKIE))
+        if not principal:
+            return RedirectResponse("/login",status_code=303)
+        if principal["role"]!="admin":
+            raise HTTPException(403,"Administrator required")
+        return localized_page(request, render_users)
+
+    @app.get("/login", include_in_schema=False)
+    def login_page(request: Request):
+        if auth.valid(db_path, request.cookies.get(COOKIE)):
+            return RedirectResponse("/", status_code=303)
+        return localized_page(request, i18n.render_login if auth.configured(db_path) else render_admin_setup)
+
     @app.get("/", include_in_schema=False)
     def home(request: Request):
         if not auth.valid(db_path, request.cookies.get(COOKIE)):
             return RedirectResponse("/login", status_code=303)
-        return page(DASHBOARD)
+        return localized_page(request, render_dashboard)
 
     return app
 

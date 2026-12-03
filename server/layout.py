@@ -1,6 +1,6 @@
 """Shared workspace header and navigation for all application views."""
 from html import escape
-from server import brand
+from server import brand, i18n
 
 NAV_ITEMS = (
     ("yandex", "＋", "Добавить книги"),
@@ -22,15 +22,19 @@ def nav_icon(key):
     return '<svg class="navicon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+NAV_ICONS[key]+'</svg>'
 
 
-def workspace_start(active=None):
+def workspace_start(active=None, locale="ru"):
     standalone=active=="users"
-    title="Пользователи" if standalone else "Добавить книги"
-    description="Управление локальными аккаунтами и сеансами." if standalone else "Выберите произведение и формат."
-    parts=[f'<div class="workspace"><header class="appheader"><a class="brand" href="/" title="{brand.NAME} · {brand.TAGLINE}">{brand.lockup()}</a><div class="headeractions"><details class="thememenu"><summary id="theme-trigger" aria-label="Тема оформления" title="Тема оформления"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg></summary><div class="themepopup" aria-label="Выбор темы"><button type="button" data-theme-choice="system" aria-pressed="true"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Системная</span></button><button type="button" data-theme-choice="light" aria-pressed="false"><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><span>Светлая</span></button><button type="button" data-theme-choice="dark" aria-pressed="false"><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg><span>Тёмная</span></button></div></details><details class="accountmenu"><summary id="account-trigger" aria-label="Меню аккаунта"><span class="accountavatar"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></span><span id="accountname">Аккаунт</span><svg class="accountchevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="accountpopup"><div class="accountmeta"><strong>Локальный аккаунт</strong><small id="accountrole">Проверка…</small></div><button id="logout" type="button"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>Выйти</span></button></div></details></div></header>',
-           '<div class="layout"><nav aria-label="Разделы"><small class="navlabel">БИБЛИОТЕКА</small>']
-    for key, icon, label in NAV_ITEMS:
+    m=i18n.WORKSPACE_MESSAGES[locale]
+    def t(key):
+        return escape(m[key])
+    title=m["users"] if standalone else m["add"]
+    description=m["users_desc"] if standalone else m["add_desc"]
+    parts=[f'<div class="workspace"><header class="appheader"><a class="brand" href="/" title="{brand.NAME} · {brand.TAGLINE}">{brand.lockup()}</a><div class="headeractions"><nav class="language-switch" aria-label="{t("language")}"><a href="?lang=ru" data-ui-language="ru" lang="ru" aria-current="{str(locale=="ru").lower()}">RU</a><a href="?lang=en" data-ui-language="en" lang="en" aria-current="{str(locale=="en").lower()}">EN</a></nav><details class="thememenu"><summary id="theme-trigger" aria-label="{t("theme")}" title="{t("theme")}"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg></summary><div class="themepopup" aria-label="{t("choose_theme")}"><button type="button" data-theme-choice="system" aria-pressed="true"><svg data-theme-icon="system" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>{t("system")}</span></button><button type="button" data-theme-choice="light" aria-pressed="false"><svg data-theme-icon="light" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg><span>{t("light")}</span></button><button type="button" data-theme-choice="dark" aria-pressed="false"><svg data-theme-icon="dark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg><span>{t("dark")}</span></button></div></details><details class="accountmenu"><summary id="account-trigger" aria-label="{t("account_menu")}"><span class="accountavatar"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></span><span id="accountname">{t("account")}</span><svg class="accountchevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="accountpopup"><div class="accountmeta"><strong>{t("local_account")}</strong><small id="accountrole">{t("checking")}</small></div><button id="logout" type="button"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>{t("logout")}</span></button></div></details></div></header>',
+           f'<div class="layout"><nav aria-label="{t("sections")}"><small class="navlabel">{t("library")}</small>']
+    for key, icon, _ in NAV_ITEMS:
+        label=t("add" if key=="yandex" else key)
         if key=="users":
-            parts.append('<small class="navlabel">УПРАВЛЕНИЕ</small>')
+            parts.append(f'<small class="navlabel">{t("management")}</small>')
             attrs='aria-current="page"' if standalone else 'hidden'
             parts.append(f'<a id="userslink" href="/users" {attrs}>{nav_icon(key)}<span class="navtext">{label}</span></a>')
         elif standalone:
@@ -42,6 +46,11 @@ def workspace_start(active=None):
 
 
 UI_CSS = """
+.workspace .appheader .language-switch{display:flex;position:static;gap:2px;padding:2px;border-radius:8px;align-items:center}
+.workspace .appheader .language-switch a{min-height:32px;padding:4px 7px;font-size:.8rem;justify-content:center;flex:none}
+.workspace .appheader .language-switch a[aria-current="true"]{background:var(--accent);color:var(--app-onaccent)}
+@media(max-width:390px){.workspace .appheader .language-switch a{padding:3px 4px}.workspace .appheader .headeractions{gap:4px}}
+
 :root{
  color-scheme:light dark;
  --app-bg:light-dark(#f4f4fa,#101321);
@@ -453,6 +462,7 @@ body:not(:has(.workspace)) button{background:var(--app-raised);color:var(--app-t
 
 UI_JS = r"""
 (()=> {
+ const t=key=>window.BookFetchMessages[key];
  const themeKey='bookfetch.theme',themes=['system','light','dark'];
  let currentTheme='system';
  try{const saved=localStorage.getItem(themeKey);if(themes.includes(saved))currentTheme=saved}catch{}
@@ -460,14 +470,15 @@ UI_JS = r"""
   if(!themes.includes(value))value='system';
   currentTheme=value;document.documentElement.dataset.theme=value;
   if(save){try{localStorage.setItem(themeKey,value)}catch{}}
-  const labels={system:'Системная',light:'Светлая',dark:'Тёмная'};
+  const labels={system:t('system'),light:t('light'),dark:t('dark')};
   const trigger=document.getElementById('theme-trigger');
-  if(trigger){trigger.title='Тема: '+labels[value];trigger.setAttribute('aria-label','Тема: '+labels[value]+'. Выбрать тему')}
+  if(trigger){trigger.title=t('theme_prefix')+labels[value];trigger.setAttribute('aria-label',t('theme_prefix')+labels[value]+t('theme_hint'))}
   for(const b of document.querySelectorAll('[data-theme-choice]'))b.setAttribute('aria-pressed',String(b.dataset.themeChoice===value));
  }
  applyTheme(currentTheme);
  document.addEventListener('DOMContentLoaded',()=>{
   applyTheme(currentTheme);
+  for(const link of document.querySelectorAll('[data-ui-language]'))link.addEventListener('click',()=>{link.hash=location.hash});
   for(const b of document.querySelectorAll('[data-theme-choice]'))b.addEventListener('click',()=>{
    applyTheme(b.dataset.themeChoice,true);const menu=b.closest('.thememenu');if(menu){menu.open=false;menu.querySelector('summary')?.focus()}
   });
@@ -481,13 +492,13 @@ UI_JS = r"""
   dialog.setAttribute('aria-labelledby','ya-dialog-title');dialog.setAttribute('aria-describedby','ya-dialog-message');
   const title=element('h2','ya-dialog-title'),message=element('p','ya-dialog-message'),actions=element('div');
   actions.className='dialog-actions';
-  const cancel=element('button','ya-dialog-cancel','Отмена'),accept=element('button','ya-dialog-accept','Продолжить');
+  const cancel=element('button','ya-dialog-cancel',t('cancel')),accept=element('button','ya-dialog-accept',t('proceed'));
   cancel.type=accept.type='button';actions.append(cancel,accept);dialog.append(title,message,actions);document.body.append(dialog);return dialog;
  }
  async function ask(message,options={}){
   if(pending)return false;
   const d=ensureDialog(),previous=document.activeElement,title=d.querySelector('#ya-dialog-title'),body=d.querySelector('#ya-dialog-message'),cancel=d.querySelector('#ya-dialog-cancel'),accept=d.querySelector('#ya-dialog-accept');
-  title.textContent=options.title||'Подтверждение';body.textContent=String(message);accept.textContent=options.accept||'Продолжить';d.dataset.danger=String(Boolean(options.danger));
+  title.textContent=options.title||t('confirm');body.textContent=String(message);accept.textContent=options.accept||t('proceed');d.dataset.danger=String(Boolean(options.danger));
   pending=true;
   return new Promise(resolve=>{
    let accepted=false;
@@ -503,12 +514,12 @@ UI_JS = r"""
   if(!toastRoot){toastRoot=element('div','ya-toasts');toastRoot.setAttribute('aria-live','polite');toastRoot.setAttribute('aria-atomic','false');document.body.append(toastRoot)}
   if(lastToast?.isConnected&&lastToast.dataset.message===value&&lastToast.dataset.kind===kind)return;
   const item=element('div');item.className='ya-toast';item.dataset.kind=kind;item.dataset.message=value;
-  const content=element('span',null,value),close=element('button',null,'×');close.type='button';close.setAttribute('aria-label','Закрыть уведомление');close.onclick=()=>item.remove();item.append(content,close);toastRoot.append(item);lastToast=item;
+  const content=element('span',null,value),close=element('button',null,'×');close.type='button';close.setAttribute('aria-label',t('close_notification'));close.onclick=()=>item.remove();item.append(content,close);toastRoot.append(item);lastToast=item;
   while(toastRoot.children.length>3)toastRoot.firstElementChild.remove();
   if(kind!=='error')setTimeout(()=>item.remove(),5500);
  }
  function status(id,message,kind='info'){const node=document.getElementById(id);if(node)node.textContent=message;notify(message,kind)}
- window.BookFetchUI={ask,notify,status};
+ window.BookFetchUI={ask,notify,status,t};
  document.addEventListener('click',e=>{for(const menu of document.querySelectorAll('.thememenu[open],.accountmenu[open]'))if(!menu.contains(e.target))menu.open=false});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pending){const menu=document.querySelector('.thememenu[open],.accountmenu[open]');if(menu){menu.open=false;menu.querySelector('summary')?.focus()}}});
 })();

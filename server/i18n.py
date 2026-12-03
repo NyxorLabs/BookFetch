@@ -121,3 +121,77 @@ SETUP_MESSAGES = {
         "unavailable": "Server unavailable"
     }
 }
+
+
+WORKSPACE_MESSAGES = {
+    "ru": {
+        "add": "Добавить книги",
+        "downloads": "Загрузки",
+        "users": "Пользователи",
+        "settings": "Настройки",
+        "users_desc": "Управление локальными аккаунтами и сеансами.",
+        "add_desc": "Выберите произведение и формат.",
+        "theme": "Тема оформления",
+        "choose_theme": "Выбор темы",
+        "system": "Системная",
+        "light": "Светлая",
+        "dark": "Тёмная",
+        "theme_prefix": "Тема: ",
+        "theme_hint": ". Выбрать тему",
+        "account_menu": "Меню аккаунта",
+        "account": "Аккаунт",
+        "local_account": "Локальный аккаунт",
+        "checking": "Проверка…",
+        "logout": "Выйти",
+        "sections": "Разделы",
+        "library": "БИБЛИОТЕКА",
+        "management": "УПРАВЛЕНИЕ",
+        "language": "Язык интерфейса",
+        "admin": "Администратор",
+        "user": "Пользователь",
+        "cancel": "Отмена",
+        "proceed": "Продолжить",
+        "confirm": "Подтверждение",
+        "close_notification": "Закрыть уведомление",
+        "search_desc": "Найдите книгу в подключённом каталоге.",
+        "direct_desc": "Добавьте разрешённую прямую HTTPS-ссылку.",
+        "settings_desc": "Управление источниками, профилями и интеграцией."
+    },
+    "en": {
+        "add": "Add books",
+        "downloads": "Downloads",
+        "users": "Users",
+        "settings": "Settings",
+        "users_desc": "Manage local accounts and sessions.",
+        "add_desc": "Choose a book and format.",
+        "theme": "Appearance",
+        "choose_theme": "Choose theme",
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark",
+        "theme_prefix": "Theme: ",
+        "theme_hint": ". Choose theme",
+        "account_menu": "Account menu",
+        "account": "Account",
+        "local_account": "Local account",
+        "checking": "Checking…",
+        "logout": "Sign out",
+        "sections": "Sections",
+        "library": "LIBRARY",
+        "management": "MANAGEMENT",
+        "language": "Interface language",
+        "admin": "Administrator",
+        "user": "User",
+        "cancel": "Cancel",
+        "proceed": "Continue",
+        "confirm": "Confirmation",
+        "close_notification": "Dismiss notification",
+        "search_desc": "Find a book in a connected catalog.",
+        "direct_desc": "Add an authorized direct HTTPS link.",
+        "settings_desc": "Manage sources, profiles and integration."
+    }
+}
+
+
+def workspace_messages_json(locale):
+    return json.dumps(WORKSPACE_MESSAGES[locale], ensure_ascii=False).replace("<", "\\u003c")
