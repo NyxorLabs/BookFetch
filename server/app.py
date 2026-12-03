@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.8"
+VERSION = "2.0.9"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -1059,8 +1059,10 @@ history.replaceState(null,'',location.pathname);
                                 lambda:opds.browse(catalog,q.strip(),token=page_token),max_attempts=catalog["max_attempts"],attempt_timeout=catalog["attempt_timeout"],refresh=refresh)
             if external:
                 result.pop("refresh_token",None)
+                result.pop("pagination",None)
                 for item in result["items"]:
                     item.pop("cover_token",None)
+                    item.pop("item_key",None)
             return result
         except engine.ProviderError as exc:
             return opds_failure(exc,external)

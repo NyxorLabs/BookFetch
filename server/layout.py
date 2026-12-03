@@ -185,6 +185,13 @@ body:has(.workspace){max-width:1480px;margin:0 auto;padding:0 24px}
 .workspace #catalogdetailtext{margin-top:4px;overflow-wrap:anywhere}
 .workspace .opds-view,.workspace #catalogpages{display:flex;gap:8px;flex-wrap:wrap}
 .workspace .opds-view button,.workspace #catalogpages button{margin:0}
+.workspace .opds-count{font-size:.875rem;line-height:1.4;margin:12px 0 5px;color:var(--app-muted)}
+.workspace .opds-pageprogress{display:block;width:100%;height:8px;margin:0 0 9px;accent-color:var(--app-accent)}
+.workspace .opds-pageprogress[hidden],.workspace .opds-count[hidden]{display:none}
+.workspace #catalogpages{margin-top:8px}
+.workspace #catalogpages button{flex:0 1 auto;max-width:100%;white-space:normal}
+.workspace #catalogpages .opds-stop-bottom{color:light-dark(#a33a20,#ffb5a2);border-color:currentColor}
+@media(max-width:740px){.workspace #catalogpages button{flex:1 1 140px}}
 .workspace #catalogstop{color:light-dark(#a33a20,#ffb5a2);border-color:currentColor}
 .workspace .opds-view button[aria-pressed="true"]{background:var(--app-accent);color:var(--app-onaccent)}
 .workspace #books{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:6px 0}

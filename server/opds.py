@@ -276,6 +276,55 @@ def publication_navigation(metadata, base):
     return result
 
 
+def pagination_number(value, minimum=0):
+    # Bound untrusted metadata and keep it exactly representable in JavaScript.
+    if isinstance(value,str):
+        if not re.fullmatch(r"[0-9]{1,15}",value.strip()):
+            return None
+        value=int(value)
+    return value if type(value) is int and minimum<=value<=10**12 else None
+
+
+def pagination_metadata(total=None, per_page=None, current=None, start=None):
+    total=pagination_number(total)
+    per_page=pagination_number(per_page,1)
+    current=pagination_number(current,1)
+    start=pagination_number(start)
+    pages=(total+per_page-1)//per_page if total is not None and per_page is not None else None
+    if current is not None and pages is not None and current>max(1,pages):
+        pages=None
+    return {"total_items":total,"items_per_page":per_page,"current_page":current,
+            "start_index":start,"total_pages":pages}
+
+
+def atom_pagination(root):
+    values={}
+    for namespace in ("http://a9.com/-/spec/opensearch/1.1/","http://a9.com/-/spec/opensearch/1.0/"):
+        for name in ("totalResults","itemsPerPage","startIndex"):
+            value=root.findtext("{"+namespace+"}"+name)
+            if value is not None and name not in values:
+                values[name]=value
+    # startIndex may be zero-based or one-based. Preserve it without guessing page number.
+    return pagination_metadata(values.get("totalResults"),values.get("itemsPerPage"),start=values.get("startIndex"))
+
+
+def publication_key(item, identifier=None):
+    # Prefer the source's stable ID. Otherwise use actual acquisition targets or
+    # exact navigation-section targets; never merge books merely by title/author.
+    if isinstance(identifier,str) and identifier.strip():
+        identity=["id",identifier.strip()]
+    elif item["files"]:
+        identity=["files",sorted((v["format"],v["url"]) for v in item["files"])]
+    elif not item["authors"] and item["navigation"] and not item.get("cover_status") and not item.get("cover_reference"):
+        targets=sorted(n["url"] for n in item["navigation"] if not n.get("kind"))
+        if not targets:
+            return None
+        identity=["section",targets]
+    else:
+        return None
+    return hashlib.sha256(json.dumps(identity,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+
+
 def parse_feed(data, base):
     try:
         if data.lstrip().startswith((b"{",b"[")):
@@ -305,13 +354,19 @@ def parse_feed(data, base):
                         item["cover_status"]="unsupported"
                 if "cover_reference" not in item:
                     item.setdefault("cover_status","missing")
+                item["item_key"]=publication_key(item,m.get("identifier"))
                 items.append(item)
             for l in nav[:max(0,MAX_ITEMS-len(items))]:
                 n=navigation(l.get("rel",[]),l.get("type","application/opds+json"),l.get("href"),base)
                 if n:
-                    items.append({"title":plain(l.get("title")) or "Раздел","authors":"","description":"","files":[],"navigation":[n]})
+                    item={"title":plain(l.get("title")) or "Раздел","authors":"","description":"","files":[],"navigation":[n]}
+                    item["item_key"]=publication_key(item)
+                    items.append(item)
             pages=[navigation(l.get("rel"),l.get("type","application/opds+json"),l.get("href"),base) for l in root.get("links",[])]
-            return {"protocol":"OPDS 2.0","items":items,"pages":[n for n in pages if n and n["rel"]!="section"],"truncated":len(pubs)+len(nav)>MAX_ITEMS}
+            meta=root.get("metadata")
+            meta=meta if isinstance(meta,dict) else {}
+            return {"protocol":"OPDS 2.0","items":items,"pages":[n for n in pages if n and n["rel"]!="section"],"truncated":len(pubs)+len(nav)>MAX_ITEMS,
+                    "pagination":pagination_metadata(meta.get("numberOfItems"),meta.get("itemsPerPage"),meta.get("currentPage"))}
         root=ElementTree.fromstring(data)
         if root.tag!=ATOM+"feed":
             raise ValueError()
@@ -330,9 +385,10 @@ def parse_feed(data, base):
                 item["cover_status"]="unsupported"
             elif item["files"] or item["authors"]:
                 item["cover_status"]="missing"
+            item["item_key"]=publication_key(item,e.findtext(ATOM+"id"))
             items.append(item)
         pages=[navigation(l.get("rel",""),l.get("type","application/atom+xml"),l.get("href"),base) for l in root.findall(ATOM+"link")]
-        return {"protocol":"OPDS 1.x","items":items,"pages":[n for n in pages if n and n["rel"]!="section"],"truncated":len(entries)>MAX_ITEMS}
+        return {"protocol":"OPDS 1.x","items":items,"pages":[n for n in pages if n and n["rel"]!="section"],"truncated":len(entries)>MAX_ITEMS,"pagination":atom_pagination(root)}
     except Exception:
         raise engine.ProviderError("invalid_catalog_feed") from None
 

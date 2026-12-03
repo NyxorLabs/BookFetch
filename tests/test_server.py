@@ -3085,6 +3085,34 @@ class ServerTests(unittest.TestCase):
         for marker in ('id="catalogstop"','id="catalogrefresh"',"loadCatalog(current,'refresh')","&refresh=true","state.refreshToken","Тайм-аут попытки"):
             self.assertIn(marker,DASHBOARD)
 
+    def test_opds_pagination_metadata_and_stable_identity(self):
+        import json
+        from server import opds
+        base="https://example.org/opds"
+        first=b'<feed xmlns="http://www.w3.org/2005/Atom" xmlns:os="http://a9.com/-/spec/opensearch/1.1/"><os:totalResults>126</os:totalResults><os:itemsPerPage>20</os:itemsPerPage><os:startIndex>1</os:startIndex><link rel="next" href="/opds?p=2"/><entry><id>urn:book:1</id><title>Same</title></entry><entry><id>urn:book:2</id><title>Same</title></entry></feed>'
+        parsed=opds.parse_feed(first,base)
+        self.assertEqual(parsed["pagination"],{"total_items":126,"items_per_page":20,"current_page":None,"start_index":1,"total_pages":7})
+        self.assertNotEqual(parsed["items"][0]["item_key"],parsed["items"][1]["item_key"])
+        self.assertEqual(parsed["items"][0]["item_key"],opds.parse_feed(first,base+"?p=2")["items"][0]["item_key"])
+        self.assertEqual(parsed["pages"][0]["rel"],"next")
+        empty=opds.parse_feed(b'<feed xmlns="http://www.w3.org/2005/Atom"/>',base)
+        self.assertIsNone(empty["pagination"]["total_items"])
+        self.assertIsNone(empty["pagination"]["total_pages"])
+        for bad in (True,-1,"bad",10**20):
+            self.assertIsNone(opds.pagination_metadata(bad,20)["total_items"])
+        self.assertIsNone(opds.pagination_metadata(126,0)["total_pages"])
+        data={"metadata":{"numberOfItems":126,"itemsPerPage":20,"currentPage":2},"publications":[{"metadata":{"title":"Same","identifier":"urn:book:1"}}],"links":[{"rel":"next","href":"/opds?p=3"}]}
+        result=opds.parse_feed(json.dumps(data).encode(),base)
+        self.assertEqual(result["pagination"]["current_page"],2)
+        self.assertEqual(result["pagination"]["total_pages"],7)
+        self.assertEqual(result["items"][0]["item_key"],parsed["items"][0]["item_key"])
+        self.assertIsNone(opds.parse_feed(b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Same</title></entry></feed>',base)["items"][0]["item_key"])
+
+    def test_opds_pagination_dashboard_contract(self):
+        from server.dashboard import DASHBOARD
+        for marker in ("Показать ещё","Загрузить все страницы","catalogCountText","collectCatalogPage","view.visited.has","view.keys.has","loadCatalog(current,'refresh')","stopCatalogDelay","OPDS_BATCH_LIMIT","catalogSnapshot"):
+            self.assertIn(marker,DASHBOARD)
+
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD
         result=DASHBOARD.split("function audioResult(",1)[1].split("function audioActions(",1)[0]

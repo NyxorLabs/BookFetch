@@ -2,6 +2,11 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.9 — OPDS pagination
+
+- Подгрузка следующей страницы в существующую выдачу, загрузка всех страниц пакетами с остановкой, счётчики записей и страниц, исключение дублей, обновление уже открытого диапазона.
+- OPDS 1.x OpenSearch and OPDS 2.0 pagination metadata, incremental results, cancellable sequential batches, stable-ID deduplication and refresh of loaded pages.
+
 ## 2.0.8 — OPDS cancellation, refresh and per-attempt timeout
 
 - Настройки количества попыток и тайм-аута каждой попытки, остановка операции и обновление текущего раздела без повторного поиска.

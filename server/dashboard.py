@@ -7,7 +7,7 @@ DASHBOARD = workspace_start() + """<main><p id="msg" role="status" aria-live="po
 <label for="url">Ссылка HTTPS (токены и произвольные параметры запрещены)</label><input id="url" type="url" required maxlength="2048" placeholder="https://…" style="width:95%">
 <label for="title">Название (необязательно)</label><input id="title" maxlength="300" style="width:95%">
 <label for="provider">Источник</label><select id="provider"><option value="pending">Тестовая очередь</option><option value="direct" disabled>Прямая загрузка EPUB/CBZ</option><option value="yandex" disabled>Яндекс Книги — EPUB/CBZ</option></select><p id="providers"></p><label id="yandex-confirm" hidden><input type="checkbox" id="export-authorized"> У меня есть разрешение сохранять эту книгу отдельным файлом</label><label for="format">Формат</label><select id="format"><option value="epub">EPUB</option><option value="m4a">M4A — главы</option><option value="mp3">MP3 — главы</option><option value="m4b">M4B</option><option value="cbz">CBZ</option></select><div><button class="primary">Добавить в очередь</button></div></form></details></div>
-<div id="tab-search" hidden><section><h3>OPDS-каталоги</h3><label for="catalog">Каталог</label><select id="catalog"></select><form id="search"><label for="query">Название или автор</label><div class="inputrow"><input id="query" maxlength="200"><button type="submit" class="primary">Найти</button><button type="button" id="browse">Открыть каталог</button></div></form><div class="opds-toolbar"><div class="opds-status"><p id="catalogmsg" role="status"></p><details id="catalogdetail" hidden><summary>Технические сведения</summary><p id="catalogdetailtext"></p></details></div><div class="opds-view" role="group" aria-label="Вид результатов"><button type="button" id="opds-list" aria-pressed="true">Список</button><button type="button" id="opds-grid" aria-pressed="false">Плитка</button></div></div><button type="button" id="catalogback" disabled>Назад</button><button type="button" id="catalogretry" hidden>Повторить запрос</button><button type="button" id="catalogrefresh" disabled>Обновить</button><button type="button" id="catalogstop" hidden>Остановить</button><div id="books" data-view="list"></div><div id="catalogpages"></div></section>
+<div id="tab-search" hidden><section><h3>OPDS-каталоги</h3><label for="catalog">Каталог</label><select id="catalog"></select><form id="search"><label for="query">Название или автор</label><div class="inputrow"><input id="query" maxlength="200"><button type="submit" class="primary">Найти</button><button type="button" id="browse">Открыть каталог</button></div></form><div class="opds-toolbar"><div class="opds-status"><p id="catalogmsg" role="status"></p><details id="catalogdetail" hidden><summary>Технические сведения</summary><p id="catalogdetailtext"></p></details></div><div class="opds-view" role="group" aria-label="Вид результатов"><button type="button" id="opds-list" aria-pressed="true">Список</button><button type="button" id="opds-grid" aria-pressed="false">Плитка</button></div></div><button type="button" id="catalogback" disabled>Назад</button><button type="button" id="catalogretry" hidden>Повторить запрос</button><button type="button" id="catalogrefresh" disabled>Обновить</button><button type="button" id="catalogstop" hidden>Остановить</button><div id="books" data-view="list"></div><p id="catalogcount" class="opds-count" role="status" hidden></p><progress id="catalogpageprogress" class="opds-pageprogress" hidden></progress><div id="catalogpages"></div></section>
 </div>
 <div id="tab-downloads" hidden></div>
 <div id="jobpanel" class="panel" hidden><div class="jobtools"><h3 id="jobheading">Все задания</h3><button type="button" class="primary" data-goto="yandex">＋ Добавить</button></div><div id="jobsummary" class="stats"></div><div class="filterrow"><label for="filter">Статус</label><select id="filter"><option value="">Все</option><option value="queued">Ожидают</option><option value="paused">На паузе</option><option value="canceled">Отменённые</option><option value="running">Загружаются</option><option value="completed">Готовые</option><option value="failed">Ошибки</option></select>
@@ -380,10 +380,11 @@ function renderSettings(openItem=null){
  $('newcatalog').disabled=configRows.length>=20
 }
 $('newcatalog').onclick=()=>{if(configRows.length<20){const item={id:'',name:'',url:'',search_template:'',max_attempts:2,attempt_timeout:60};configRows.push(item);renderSettings(item)}};
-$('savecatalogs').onclick=async()=>{const b=$('savecatalogs');if(searching)return;b.disabled=true;try{for(const c of configRows){if(!Number.isInteger(c.max_attempts??2)||(c.max_attempts??2)<1||(c.max_attempts??2)>100||!Number.isInteger(c.attempt_timeout??60)||(c.attempt_timeout??60)<1||(c.attempt_timeout??60)>300)throw Error('Проверьте количество попыток (1–100) и тайм-аут (1–300 с)')}const items=configRows.map(c=>({id:c.id.trim(),name:c.name.trim(),url:c.url.trim(),search_template:c.search_template.trim(),max_attempts:c.max_attempts??2,attempt_timeout:c.attempt_timeout??60,auth_type:c.auth_type||'none',auth_user:c.auth_user||'',auth_secret:c.auth_secret||''}));const d=await api('/api/v1/settings/catalogs',{items});configRows=d.items;renderSettings();await refreshCatalogOptions();current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';resetCatalogDetail();$('settingsmsg').textContent='Настройки сохранены';}catch(e){$('settingsmsg').textContent=e.message}finally{b.disabled=false}};
+$('savecatalogs').onclick=async()=>{const b=$('savecatalogs');if(searching)return;b.disabled=true;try{for(const c of configRows){if(!Number.isInteger(c.max_attempts??2)||(c.max_attempts??2)<1||(c.max_attempts??2)>100||!Number.isInteger(c.attempt_timeout??60)||(c.attempt_timeout??60)<1||(c.attempt_timeout??60)>300)throw Error('Проверьте количество попыток (1–100) и тайм-аут (1–300 с)')}const items=configRows.map(c=>({id:c.id.trim(),name:c.name.trim(),url:c.url.trim(),search_template:c.search_template.trim(),max_attempts:c.max_attempts??2,attempt_timeout:c.attempt_timeout??60,auth_type:c.auth_type||'none',auth_user:c.auth_user||'',auth_secret:c.auth_secret||''}));const d=await api('/api/v1/settings/catalogs',{items});configRows=d.items;renderSettings();await refreshCatalogOptions();current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogcount').hidden=true;$('catalogpageprogress').hidden=true;$('catalogmsg').textContent='';resetCatalogDetail();$('settingsmsg').textContent='Настройки сохранены';}catch(e){$('settingsmsg').textContent=e.message}finally{b.disabled=false}};
 api('/api/v1/settings/catalogs').then(d=>{configRows=d.items;renderSettings();$('savecatalogs').disabled=false}).catch(e=>$('settingsmsg').textContent=e.message);
 refreshCatalogOptions().catch(e=>$('catalogmsg').textContent=e.message);
 let searching=false, current=null, history=[], failedCatalog=null, catalogShownAt=null, activeCatalog=null;
+const OPDS_BATCH_LIMIT=50, OPDS_PAGE_DELAY=1000;
 function navButton(label, token, parent, compact=false){const b=document.createElement('button');b.type='button';b.textContent=label;if(compact)b.className='opds-nav';b.onclick=()=>loadCatalog({id:current.id,q:'',token},'push');parent.append(b)}
 function opdsView(mode,save=true){mode=mode==='grid'?'grid':'list';$('books').dataset.view=mode;$('opds-list').setAttribute('aria-pressed',String(mode==='list'));$('opds-grid').setAttribute('aria-pressed',String(mode==='grid'));if(save)try{localStorage.setItem('bookfetch-opds-view',mode)}catch{}}
 let savedOpdsView='list';try{savedOpdsView=localStorage.getItem('bookfetch-opds-view')||'list'}catch{}opdsView(savedOpdsView,false);
@@ -451,39 +452,132 @@ function monitorCatalog(state,id){
  return ()=>{stopped=true;clearTimeout(timer)};
 }
 function resetCatalogDetail(){$('catalogdetail').hidden=true;$('catalogdetail').open=false;$('catalogdetailtext').textContent=''}
+// OPDS pagination: track opaque page tokens, not guessed page URLs.
+function newCatalogView(state){
+ return {id:state.id,q:state.q||'',token:state.token,refreshToken:state.refreshToken,loadedPages:0,items:[],keys:new Set(),visited:new Set(),next:null,previous:null,protocol:'',pagination:{},truncated:false,cycle:false,retries:0,duplicates:0};
+}
+function collectCatalogPage(view,data,requestedToken){
+ const actual=data.refresh_token||requestedToken;
+ if(actual&&view.visited.has(actual)){view.next=null;view.cycle=true;return []}
+ if(requestedToken)view.visited.add(requestedToken);if(actual)view.visited.add(actual);
+ const fresh=[];
+ for(const item of data.items||[]){
+  if(item.item_key&&view.keys.has(item.item_key)){view.duplicates++;continue}
+  if(item.item_key)view.keys.add(item.item_key);
+  view.items.push(item);fresh.push(item);
+ }
+ const first=view.loadedPages===0;
+ if(first){view.refreshToken=actual||view.refreshToken;view.previous=(data.pages||[]).find(p=>p.rel==='previous')?.token||null}
+ view.loadedPages++;view.protocol=data.protocol;view.truncated=view.truncated||!!data.truncated;
+ view.retries+=data.progress?.retries||0;
+ const p=data.pagination||{};
+ if(first)view.pagination={...p};
+ else for(const key of ['total_items','items_per_page','total_pages']){
+  if(p[key]!==null&&p[key]!==undefined){
+   if(view.pagination[key]!==null&&view.pagination[key]!==undefined&&view.pagination[key]!==p[key])view.pagination[key]=null;
+   else if(view.pagination[key]===undefined)view.pagination[key]=p[key];
+  }
+ }
+ view.next=(data.pages||[]).find(p=>p.rel==='next')?.token||null;
+ if(view.next&&view.visited.has(view.next)){view.next=null;view.cycle=true}
+ return fresh;
+}
+function catalogCountText(view){
+ const total=view.pagination.total_items,pages=view.pagination.total_pages;
+ const known=Number.isSafeInteger(total)&&total>=view.items.length;
+ const knownPages=Number.isSafeInteger(pages)&&pages>=view.loadedPages;
+ return (known?'Показано '+view.items.length+' из '+total+' записей':'Загружено '+view.items.length+' записей')+' · страниц: '+view.loadedPages+(knownPages?' из '+pages:'')+(view.duplicates?' · дублей скрыто: '+view.duplicates:'')+(view.truncated?' · часть записей ограничена каталогом или лимитом страницы':'')+(view.cycle?' · повторяющаяся ссылка, подгрузка остановлена':'');
+}
+function renderCatalogPaging(){
+ const root=$('catalogpages');root.replaceChildren();
+ const count=$('catalogcount'),bar=$('catalogpageprogress');count.hidden=!current;bar.hidden=true;
+ if(!current)return;
+ count.textContent=catalogCountText(current);
+ const total=current.pagination.total_items;
+ if(Number.isSafeInteger(total)&&total>0&&total>=current.items.length){bar.max=total;bar.value=current.items.length;bar.hidden=false;bar.setAttribute('aria-label','Количество загруженных записей')}
+ const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=searching;b.onclick=action;root.append(b);return b};
+ if(current.previous)button('Предыдущая страница',()=>loadCatalog({id:current.id,q:'',token:current.previous},'push'));
+ if(current.next){button('Показать ещё',()=>loadCatalog(current,'more'));button('Загрузить все страницы',()=>loadCatalog(current,'all'))}
+ if(searching&&activeCatalog?.id!==undefined){const b=button('Остановить',()=> $('catalogstop').click());b.disabled=false;b.className='opds-stop-bottom'}
+}
+function appendCatalogCards(items,state){for(const book of items)$('books').append(opdsCard(book,state.id))}
+function replaceCatalogCards(view){resetOpdsCovers();$('books').replaceChildren();appendCatalogCards(view.items,view)}
+function catalogSnapshot(view){return {id:view.id,q:view.q,token:view.token,refreshToken:view.refreshToken,loadedPages:view.loadedPages}}
+function waitCatalogPage(op){return new Promise(resolve=>{op.delayDone=resolve;op.delayTimer=setTimeout(()=>{op.delayDone=null;op.delayTimer=null;resolve()},OPDS_PAGE_DELAY)})}
+function stopCatalogDelay(op){if(op.delayTimer!==null){clearTimeout(op.delayTimer);op.delayTimer=null;const done=op.delayDone;op.delayDone=null;if(done)done()}}
+function cancelledCatalog(){const e=Error('Запрос остановлен');e.opds={code:'catalog_cancelled'};return e}
+async function requestCatalogPage(state,token,refresh,operation){
+ if(operation.stopRequested)throw cancelledCatalog();
+ const randomBytes=new Uint8Array(16);const id=globalThis.crypto?.getRandomValues?Array.from(crypto.getRandomValues(randomBytes),b=>b.toString(16).padStart(2,'0')).join(''):'';
+ operation.id=id;operation.stopMonitor=id?monitorCatalog(state,id):()=>{};
+ $('catalogstop').hidden=false;
+ try{
+  const d=await api('/api/v1/catalogs/'+encodeURIComponent(state.id)+'/books?q='+encodeURIComponent(token?'':state.q||'')+(token?'&page_token='+encodeURIComponent(token):'')+(id?'&progress_id='+id:'')+(refresh?'&refresh=true':''));
+  if(operation.stopRequested)throw cancelledCatalog();
+  return d;
+ }finally{operation.stopMonitor();operation.id=''}
+}
 async function loadCatalog(state, mode='reset'){
-if(searching)return;searching=true;failedCatalog=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalog').disabled=true;$('catalogmsg').textContent='Получение каталога…'+(current?' · показана предыдущая выдача':'');$('catalogback').disabled=true;resetCatalogDetail();
-const randomBytes=new Uint8Array(16);const progressId=globalThis.crypto?.getRandomValues?Array.from(crypto.getRandomValues(randomBytes),b=>b.toString(16).padStart(2,'0')).join(''):'';
-const stopMonitor=progressId?monitorCatalog(state,progressId):()=>{};
-const operation={id:progressId,state,stopMonitor,stopping:false};activeCatalog=operation;
-$('catalogstop').hidden=!progressId;$('catalogstop').disabled=false;
-try{
-const target=mode==='refresh'?(state.refreshToken||state.token):state.token;
-const d=await api('/api/v1/catalogs/'+encodeURIComponent(state.id)+'/books?q='+encodeURIComponent(target?'':state.q||'')+(target?'&page_token='+encodeURIComponent(target):'')+(progressId?'&progress_id='+progressId:'')+(mode==='refresh'?'&refresh=true':''));
-stopMonitor();
-catalogShownAt=new Date();if(mode==='reset')history=[];else if(mode==='push'&&current)history.push(current);else if(mode==='back')history.pop();current={...state,refreshToken:d.refresh_token||state.refreshToken};
-resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent=d.protocol+' · '+d.items.length+' записей (текущая страница)'+(d.truncated?' · показаны первые 100':'')+(d.progress?.retries?' · повторов: '+d.progress.retries:'');
-for(const book of d.items)$('books').append(opdsCard(book,state.id));
-for(const n of d.pages||[])navButton(n.rel==='next'?'Следующая страница':'Предыдущая страница',n.token,$('catalogpages'));
- }catch(e){stopMonitor();failedCatalog={state,mode};$('catalogretry').hidden=false;
- const p=e.opds?.progress;
- $('catalogmsg').textContent=(e.opds?.code==='catalog_cancelled'?'Запрос остановлен':e.friendly||e.message)+(p?.retries?' · повторов: '+p.retries:'')+(current&&catalogShownAt?' · сохранена предыдущая выдача ('+catalogShownAt.toLocaleTimeString()+'), не результат текущего запроса':'');
- if(e.opds){$('catalogdetail').hidden=false;$('catalogdetailtext').textContent=e.message}
- }finally{stopMonitor();activeCatalog=null;searching=false;$('catalogstop').hidden=true;$('catalogrefresh').disabled=!current;$('catalog').disabled=false;$('catalogback').disabled=!history.length}}
+ if(searching)return;
+ const append=mode==='more'||mode==='all',refresh=mode==='refresh',restore=mode==='back';
+ if(append&&(!current||!current.next))return;
+ searching=true;failedCatalog=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalog').disabled=true;$('catalogback').disabled=true;resetCatalogDetail();
+ const operation={id:'',state,stopMonitor:()=>{},stopping:false,stopRequested:false,delayTimer:null,delayDone:null};activeCatalog=operation;
+ $('catalogstop').hidden=false;$('catalogstop').disabled=false;
+ let view=append?current:newCatalogView(state);
+ const limit=mode==='all'?OPDS_BATCH_LIMIT:(refresh||restore)?Math.max(1,state.loadedPages||1):1;
+ let token=append?view.next:(refresh||restore)?(state.refreshToken||state.token):state.token;
+ let completed=0;
+ renderCatalogPaging();
+ try{
+  while(completed<limit){
+   if(operation.stopRequested)throw cancelledCatalog();
+   $('catalogmsg').textContent=(append?'Подгрузка страницы '+(view.loadedPages+1):refresh?'Обновление страницы '+(completed+1)+' из '+limit:restore?'Восстановление страницы '+(completed+1)+' из '+limit:'Получение каталога…')+(current?' · показана предыдущая выдача':'');
+   const d=await requestCatalogPage(state,token,refresh,operation);
+   const fresh=collectCatalogPage(view,d,token);
+   completed++;
+   if(append){appendCatalogCards(fresh,state);catalogShownAt=new Date();renderCatalogPaging()}
+   if(!view.next||completed>=limit)break;
+   $('catalogmsg').textContent='Загружено страниц: '+view.loadedPages+' · ожидание следующей страницы';
+   await waitCatalogPage(operation);
+   token=view.next;
+  }
+  if(operation.stopRequested)throw cancelledCatalog();
+  if(!append){
+   if(mode==='reset')history=[];
+   else if(mode==='push'&&current)history.push(catalogSnapshot(current));
+   else if(mode==='back')history.pop();
+   current=view;replaceCatalogCards(view);
+  }
+  catalogShownAt=new Date();
+  $('catalogmsg').textContent=current.protocol+' · '+catalogCountText(current)+(current.retries?' · повторов: '+current.retries:'')+(mode==='all'&&completed===limit&&current.next?' · пакет из '+limit+' страниц завершён, можно продолжить':'');
+ }catch(e){
+  const stopped=e.opds?.code==='catalog_cancelled'||operation.stopRequested;
+  failedCatalog=stopped?null:{state:append?current:state,mode};
+  $('catalogretry').hidden=stopped;
+  const p=e.opds?.progress;
+  $('catalogmsg').textContent=(stopped?'Запрос остановлен':e.friendly||e.message)+(p?.retries?' · повторов: '+p.retries:'')+(current?' · '+catalogCountText(current)+(append?' · полученные страницы сохранены':' · предыдущая выдача сохранена, не результат текущего запроса'):'');
+  if(e.opds&&!stopped){$('catalogdetail').hidden=false;$('catalogdetailtext').textContent=e.message}
+ }finally{
+  operation.stopMonitor();stopCatalogDelay(operation);activeCatalog=null;searching=false;$('catalogstop').hidden=true;$('catalogrefresh').disabled=!current;$('catalog').disabled=false;$('catalogback').disabled=!history.length;renderCatalogPaging()
+ }
+}
 $('catalogretry').onclick=()=>{if(failedCatalog)loadCatalog(failedCatalog.state,failedCatalog.mode)};
 $('catalogrefresh').onclick=()=>{if(current&&!searching)loadCatalog(current,'refresh')};
 $('catalogstop').onclick=async()=>{
- const op=activeCatalog;if(!op||!op.id||op.stopping)return;op.stopping=true;$('catalogstop').disabled=true;
+ const op=activeCatalog;if(!op||op.stopping||op.stopRequested)return;
+ op.stopRequested=true;op.stopping=true;op.stopMonitor();stopCatalogDelay(op);$('catalogstop').disabled=true;
+ $('catalogmsg').textContent='Остановка запроса…'+(current?' · полученные результаты сохраняются':'');
+ const id=op.id;if(!id)return;
  try{
-  for(let i=0;i<8&&activeCatalog===op;i++){
-   const d=await api('/api/v1/catalogs/'+encodeURIComponent(op.state.id)+'/cancel?progress_id='+op.id,{});
-   if(activeCatalog!==op)return;
-   if(d.cancelled){op.stopMonitor();$('catalogmsg').textContent='Остановка запроса…'+(current?' · показана предыдущая выдача':'');return}
+  for(let i=0;i<8&&activeCatalog===op&&op.id===id;i++){
+   const d=await api('/api/v1/catalogs/'+encodeURIComponent(op.state.id)+'/cancel?progress_id='+id,{});
+   if(activeCatalog!==op||op.id!==id)return;
+   if(d.cancelled)return;
    await new Promise(resolve=>setTimeout(resolve,250))
   }
- }catch(e){if(activeCatalog===op)$('catalogmsg').textContent='Не удалось остановить запрос: '+e.message}
- finally{if(activeCatalog===op){op.stopping=false;$('catalogstop').disabled=false}}
+ }catch(e){if(activeCatalog===op)$('catalogmsg').textContent='Остановка запрошена; сервер не подтвердил отмену: '+e.message}
 };
 function searchCatalog(q){const id=$('catalog').value;if(!id){$('catalogmsg').textContent='Нет настроенных каталогов';return}loadCatalog({id,q});}
-$('search').onsubmit=e=>{e.preventDefault();searchCatalog($('query').value.trim())};$('browse').onclick=()=>searchCatalog('');$('catalogback').onclick=()=>{if(history.length)loadCatalog(history[history.length-1],'back')};$('catalog').onchange=()=>{if(!searching){current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';resetCatalogDetail();}};
+$('search').onsubmit=e=>{e.preventDefault();searchCatalog($('query').value.trim())};$('browse').onclick=()=>searchCatalog('');$('catalogback').onclick=()=>{if(history.length)loadCatalog(history[history.length-1],'back')};$('catalog').onchange=()=>{if(!searching){current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogcount').hidden=true;$('catalogpageprogress').hidden=true;$('catalogmsg').textContent='';resetCatalogDetail();}};
 </script>"""
