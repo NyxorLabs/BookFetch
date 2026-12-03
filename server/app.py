@@ -12,18 +12,19 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 from server import config as app_config
 from server import auth, queue, engine, opds, metadata, covers, profiles, integration, yandex, yandex_oauth, audio_limits, storage, export_naming
-from server.dashboard import DASHBOARD
+from server.dashboard import render_dashboard
 from server import yandex_search
 from server.layout import UI_CSS, UI_JS
-from server import brand
-from server.user_ui import USERS_ADMIN, ADMIN_SETUP
+from server import brand, i18n
+from server.settings_ui_i18n import render_settings_ui
+from server.user_ui import render_users, render_admin_setup
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.11"
+VERSION = "2.1.0-rc.1"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -163,8 +164,10 @@ class DeleteJob(BaseModel):
     confirm: Literal[True]
 
 
-def page(body):
-    return HTMLResponse("""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+def page(body, locale="ru"):
+    if locale not in i18n.SUPPORTED:
+        raise ValueError("Unsupported UI locale")
+    return HTMLResponse('<!doctype html><html lang="' + locale + '">' + """<head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>""" + brand.NAME + """</title><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>:root{color-scheme:light dark;font-family:system-ui}body{max-width:720px;margin:48px auto;padding:0 20px}section{border:1px solid #8886;border-radius:12px;padding:24px}label{display:block;margin:12px 0 4px}input,button{font:inherit;padding:9px;border-radius:6px;border:1px solid #888}button{cursor:pointer;margin-top:12px}small{opacity:.7}
 body:has(.workspace){max-width:1280px;margin:24px auto}
@@ -297,7 +300,7 @@ body:has(.workspace)>small{font-size:12px}
 @media(max-width:420px){.workspace .userspage .useractions{grid-template-columns:1fr}.workspace .userspage .usercard{padding:10px}.workspace .userspage .userpasswordform{padding:10px}.workspace .toolbar h2{font-size:21px}}
 .login-password{display:flex;gap:8px;align-items:center}.login-password input{flex:1;min-width:0;font-size:16px}.login-password button{margin:0;min-height:44px;flex:none}
 """ + UI_CSS + """</style>
-<script>""" + UI_JS + """</script>
+<script>window.BookFetchMessages=""" + i18n.workspace_messages_json(locale) + ";\n" + UI_JS + """</script>
 </head><body><h1 class="loginbrand" aria-label="Nyxor BookFetch">""" + brand.lockup() + """</h1><small>""" + VERSION + """</small><section>""" + body + "</section></body></html>")
 
 
@@ -576,10 +579,13 @@ def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) 
             raise HTTPException(422,str(exc)) from None
 
     @app.get("/oauth/yandex/callback")
-    def callback_landing():
+    def callback_landing(request: Request):
         # The top-level cross-site GET may omit the Strict session cookie.
         # A same-origin POST after landing rechecks the local session and state.
-        return HTMLResponse("""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BookFetch — подключение аккаунта</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body><h2>Подключение аккаунта Яндекса</h2><p id="result" role="status">Завершаем авторизацию…</p><p><a href="/#settings">Вернуться в настройки</a></p><script>
+        locale = i18n.choose_locale(request.cookies.get(i18n.COOKIE), request.headers.get("accept-language", ""))
+        return HTMLResponse(render_settings_ui("""<!doctype html><html lang="@@S_LANG@@"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@@S:callback_00@@</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body><h2>@@S:callback_01@@</h2><p id="result" role="status">@@S:callback_02@@</p><p><a href="/#settings">@@S:callback_03@@</a></p><script>
+const settingsUiMessages=@@S_MESSAGES@@;
+const st=key=>settingsUiMessages[key];
 const params=new URLSearchParams(location.search);
 history.replaceState(null,'',location.pathname);
 (async()=>{const out=document.getElementById('result');try{
@@ -588,11 +594,11 @@ history.replaceState(null,'',location.pathname);
  const data= codes.length?{state:states[0],code:codes[0]}:{state:states[0],error:errors[0]};
  const r=await fetch('/api/v1/yandex/callback/finish',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  if(r.ok){location.replace('/#settings');return}
- if(r.status===401){out.textContent='Локальная сессия завершена. Войдите в BookFetch и начните авторизацию заново.';return}
- const d=await r.json();const labels={oauth_denied:'Вход отменён или отклонён',oauth_expired:'Срок входа истёк',oauth_no_attempt:'Нет активного входа',oauth_client_rejected:'OAuth-клиент отклонён',oauth_invalid_response:'Некорректный ответ авторизации',oauth_callback_not_configured:'Callback не настроен',oauth_network:'Ошибка связи с Яндексом'};
- out.textContent=Object.hasOwn(labels,d.detail)?labels[d.detail]:'Не удалось получить токен. Начните вход заново.';
-}catch{out.textContent='Не удалось завершить вход. Вернитесь в настройки и повторите авторизацию.'}})();
-</script></body></html>""")
+ if(r.status===401){out.textContent=st('callback_04');return}
+ const d=await r.json();const labels={oauth_denied:st('callback_05'),oauth_expired:st('callback_06'),oauth_no_attempt:st('callback_07'),oauth_client_rejected:st('callback_08'),oauth_invalid_response:st('callback_09'),oauth_callback_not_configured:st('callback_10'),oauth_network:st('callback_11')};
+ out.textContent=Object.hasOwn(labels,d.detail)?labels[d.detail]:st('callback_12');
+}catch{out.textContent=st('callback_13')}})();
+</script></body></html>""", locale), headers={"Cache-Control": "no-store", "Vary": "Accept-Language, Cookie"})
 
     @app.post("/api/v1/yandex/callback/finish")
     async def callback_finish(request: Request):
@@ -1152,32 +1158,46 @@ history.replaceState(null,'',location.pathname);
             detail=str(exc) if str(exc) in ("invalid_password","invalid_fields") else "invalid_fields"
             raise HTTPException(422,detail) from None
 
+    def localized_redirect(request, destination):
+        requested = request.query_params.get("lang")
+        response = RedirectResponse(destination, status_code=303)
+        if requested in i18n.SUPPORTED:
+            response.set_cookie(i18n.COOKIE, requested, max_age=31536000,
+                                httponly=True, secure=secure, samesite="lax")
+        return response
+
+    def localized_page(request, render):
+        requested = request.query_params.get("lang")
+        preference = requested if requested in i18n.SUPPORTED else request.cookies.get(i18n.COOKIE)
+        locale = i18n.choose_locale(preference, request.headers.get("accept-language", ""))
+        response = page(render(locale), locale)
+        response.headers["Vary"] = "Accept-Language, Cookie"
+        response.headers["Cache-Control"] = "no-store"
+        if requested in i18n.SUPPORTED:
+            response.set_cookie(i18n.COOKIE, locale, max_age=31536000,
+                                httponly=True, secure=secure, samesite="lax")
+        return response
+
     @app.get("/users",include_in_schema=False)
     def users_page(request: Request):
         principal=auth.valid(db_path,request.cookies.get(COOKIE))
         if not principal:
-            return RedirectResponse("/login",status_code=303)
+            return localized_redirect(request, "/login")
         if principal["role"]!="admin":
             raise HTTPException(403,"Administrator required")
-        return page(USERS_ADMIN)
+        return localized_page(request, render_users)
 
     @app.get("/login", include_in_schema=False)
     def login_page(request: Request):
         if auth.valid(db_path, request.cookies.get(COOKIE)):
-            return RedirectResponse("/", status_code=303)
-        if not auth.configured(db_path):
-            return page(ADMIN_SETUP)
-        return page("""<h2>Вход</h2><form id="login"><label for="user">Логин</label><input id="user" value="admin" autocomplete="username" required maxlength="64"><label for="pw">Пароль</label><div class="login-password"><input id="pw" type="password" autocomplete="current-password" required maxlength="128"><button id="show" type="button" aria-controls="pw" aria-pressed="false">Показать</button></div><button>Войти</button></form><p id="msg" role="status"></p>
-<script>
-const pw=document.getElementById('pw'),show=document.getElementById('show');show.onclick=()=>{const visible=pw.type==='password';pw.type=visible?'text':'password';show.textContent=visible?'Скрыть':'Показать';show.setAttribute('aria-pressed',String(visible))};
-document.getElementById('login').onsubmit=async e=>{e.preventDefault();const msg=document.getElementById('msg');try{const r=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('user').value,password:pw.value})});if(r.ok){location.replace('/');return}msg.textContent=r.status===429?'Слишком много попыток. Повторите через минуту.':'Не удалось войти';}catch{msg.textContent='Сервер недоступен';}pw.value='';};
-</script>""")
+            return localized_redirect(request, "/")
+        return localized_page(request, i18n.render_login if auth.configured(db_path) else render_admin_setup)
 
     @app.get("/", include_in_schema=False)
     def home(request: Request):
         if not auth.valid(db_path, request.cookies.get(COOKIE)):
-            return RedirectResponse("/login", status_code=303)
-        return page(DASHBOARD)
+            return localized_redirect(request, "/login")
+        return localized_page(request, render_dashboard)
 
     return app
 

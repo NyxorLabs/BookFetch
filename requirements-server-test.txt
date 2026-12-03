@@ -1,3 +1,4 @@
 -r requirements-server-lock.txt
 -r requirements-server.txt
 httpx>=0.28,<1.0
+PyYAML==6.0.2

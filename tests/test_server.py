@@ -23,6 +23,260 @@ class ServerTests(unittest.TestCase):
         guard.start()
         self.addCleanup(guard.stop)
 
+    def test_login_locale_negotiation_and_persistence(self):
+        from server import i18n
+        self.assertEqual(set(i18n.LOGIN_MESSAGES["ru"]), set(i18n.LOGIN_MESSAGES["en"]))
+        self.assertEqual(i18n.choose_locale(None, "en-US,en;q=0.9,ru;q=0.4"), "en")
+        self.assertEqual(i18n.choose_locale(None, "en;q=0.2,ru-RU;q=0.9"), "ru")
+        self.assertEqual(i18n.choose_locale("ru", "en"), "ru")
+        self.assertEqual(i18n.choose_locale(None, "ru;q=0,fr"), "en")
+        self.assertEqual(i18n.choose_locale(None, "ru;q=nan,en;q=0.5"), "en")
+        self.assertEqual(i18n.choose_locale(None, ""), "ru")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                self.assertIn("Первичная настройка", client.get("/login").text)
+                setup = client.get("/login", headers={"Accept-Language": "en-US"})
+                self.assertIn('<html lang="en">', setup.text)
+                self.assertIn("Initial setup", setup.text)
+                self.assertIn("Create administrator", setup.text)
+                self.assertIn("setup-code", setup.text)
+                self.assertIn("Passwords match", setup.text)
+                self.assertEqual(set(i18n.SETUP_MESSAGES["ru"]),set(i18n.SETUP_MESSAGES["en"]))
+                self.assertEqual(setup.headers["cache-control"],"no-store")
+                self.assertIn("Первичная настройка",client.get("/login?lang=ru").text)
+                self.assertEqual(client.cookies.get(i18n.COOKIE),"ru")
+                self.assertIn("Initial setup",client.get("/login?lang=en").text)
+                self.assertEqual(client.cookies.get(i18n.COOKIE),"en")
+                self.assertIn("Initial setup",client.get("/login",headers={"Accept-Language":"ru"}).text)
+                client.cookies.delete(i18n.COOKIE)
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                english = client.get("/login", headers={"Accept-Language": "en-US"})
+                self.assertIn('<html lang="en">', english.text)
+                self.assertIn("<h2>Sign in</h2>", english.text)
+                self.assertIn("Password", english.text)
+                self.assertEqual(english.headers["cache-control"], "no-store")
+                russian = client.get("/login?lang=ru", headers={"Accept-Language": "en"})
+                self.assertIn('<html lang="ru">', russian.text)
+                self.assertEqual(client.cookies.get(i18n.COOKIE), "ru")
+                self.assertIn("<h2>Вход</h2>", client.get("/login", headers={"Accept-Language": "en"}).text)
+                invalid = client.get("/login?lang=invalid", headers={"Accept-Language": "en"})
+                self.assertIn('<html lang="ru">', invalid.text)
+                english = client.get("/login?lang=en")
+                self.assertEqual(client.cookies.get(i18n.COOKIE), "en")
+                self.assertIn('<html lang="en">', english.text)
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+
+    def test_shared_workspace_locale_and_language_switch(self):
+        from server import i18n
+        self.assertEqual(set(i18n.WORKSPACE_MESSAGES["ru"]), set(i18n.WORKSPACE_MESSAGES["en"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                client.get("/login?lang=en")
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+                home = client.get("/")
+                self.assertIn('<html lang="en">', home.text)
+                self.assertIn('id="pagetitle">Add books', home.text)
+                self.assertIn('aria-label="Account menu"', home.text)
+                self.assertIn('data-ui-language="en"', home.text)
+                self.assertIn('window.BookFetchMessages=', home.text)
+                self.assertEqual(home.headers["cache-control"], "no-store")
+                users = client.get("/users")
+                self.assertIn('id="pagetitle">Users', users.text)
+                self.assertIn('href="?lang=ru"', users.text)
+                ru = client.get("/users?lang=ru")
+                self.assertIn('<html lang="ru">', ru.text)
+                self.assertEqual(client.cookies.get(i18n.COOKIE), "ru")
+                self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
+                self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
+
+    def test_explicit_locale_survives_auth_redirects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                self.assertIn('<html lang="en">', client.get("/?lang=en").text)
+                self.assertIn('<html lang="ru">', client.get("/users?lang=ru").text)
+                self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+                self.assertIn('<html lang="en">', client.get("/login?lang=en").text)
+                self.assertIn('<html lang="en">', client.get("/users").text)
+                self.assertEqual(client.post("/api/v1/auth/logout", json={}).status_code, 200)
+                self.assertIn('<html lang="en">', client.get("/login").text)
+
+    def test_all_dashboard_error_codes_have_english_messages(self):
+        import re
+        from server.dashboard import DASHBOARD_BODY, render_dashboard
+        from server import yandex_ui_i18n, opds_ui_i18n, downloads_ui_i18n, settings_ui_i18n
+        line = next(line for line in DASHBOARD_BODY.splitlines() if line.startswith("const errors="))
+        codes = set(re.findall(r"([a-z0-9_]+):['\"]", line))
+        self.assertGreaterEqual(len(codes), 100)
+        translated = set().union(*(set(module.ERROR_MESSAGES["en"]) for module in
+                                   (yandex_ui_i18n, opds_ui_i18n, downloads_ui_i18n, settings_ui_i18n)))
+        self.assertEqual(codes - translated, set())
+        english = render_dashboard("en").split("<script>", 1)[0]
+        self.assertNotRegex(english, r"[А-Яа-яЁё]")
+        self.assertNotRegex(english, r"@@[YODS]")
+
+    def test_settings_dashboard_and_callback_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard
+        from server.settings_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@S", html)
+                panel = html.split('<div id="tab-settings"', 1)[1].split("</main>", 1)[0]
+                self.assertIn('lang="'+locale+'"', panel)
+                self.assertIn(MESSAGES[locale]["form_001"], panel)
+                if locale == "en":
+                    self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const settingsUiMessages=(.*),settingsUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"\bst\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                self.assertIn("max_attempts:c.max_attempts??2", script)
+                self.assertIn("attempt_timeout:c.attempt_timeout??60", script)
+                self.assertIn("name.value=p.name", script)
+                self.assertIn("auth_secret:c.auth_secret||''", script)
+                self.assertIn("exportPresets", script)
+        with tempfile.TemporaryDirectory() as tmp:
+            with TestClient(create_app(Path(tmp), secure_cookie=False)) as client:
+                for locale in ("ru", "en"):
+                    client.get("/login?lang="+locale)
+                    page = client.get("/oauth/yandex/callback?code=synthetic-secret&state=x")
+                    self.assertIn('<html lang="'+locale+'">', page.text)
+                    self.assertIn(MESSAGES[locale]["callback_01"], page.text)
+                    self.assertIn("credentials:'same-origin'", page.text)
+                    self.assertIn("history.replaceState", page.text)
+                    self.assertNotIn("synthetic-secret", page.text)
+                    self.assertEqual(page.headers["cache-control"], "no-store")
+
+    def test_downloads_dashboard_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard
+        from server.downloads_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@D", html)
+                panel = html.split('<div id="jobpanel"', 1)[1].split('<div id="tab-settings"', 1)[0]
+                self.assertIn('lang="'+locale+'"', panel)
+                self.assertIn(MESSAGES[locale]["all_jobs"], panel)
+                if locale == "en":
+                    self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const downloadsUiMessages=(.*),downloadsUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"\bdt\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                self.assertIn("dt('delete_file_confirm')", script)
+                self.assertIn("dt('restart_confirm')", script)
+                self.assertIn("dt('repeat_prompt')", script)
+                self.assertIn("dt('saved_progress')", script)
+                self.assertIn("dt('size_change')", script)
+                self.assertIn("j.book_title||j.title", script)
+                self.assertIn("j.progress?.saved_only===true", script)
+                self.assertIn("d.cleanup_pending", script)
+                self.assertIn("Math.abs(pct)<0.05", script)
+
+    def test_opds_and_direct_dashboard_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard
+        from server.opds_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@O", html)
+                direct = html.split('<div id="tab-direct"', 1)[1].split('<div id="tab-search"', 1)[0]
+                opds = html.split('<div id="tab-search"', 1)[1].split('<div id="tab-downloads"', 1)[0]
+                for panel in (direct, opds):
+                    self.assertIn('lang="'+locale+'"', panel)
+                    if locale == "en":
+                        self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                self.assertIn(MESSAGES[locale]["direct_help"], direct)
+                self.assertIn(MESSAGES[locale]["retry"], opds)
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const opdsUiMessages=(.*),opdsUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"\bot\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                self.assertIn("title.textContent=book.title", script)
+                self.assertIn("a.textContent=book.authors", script)
+                self.assertIn("p.textContent=book.description", script)
+                self.assertIn("OPDS_BATCH_LIMIT=50, OPDS_PAGE_DELAY=1000", script)
+                self.assertIn("operation.stopRequested", script)
+                self.assertIn("diag.retry_after", script)
+                self.assertIn("book.cover_token", script)
+
+    def test_yandex_dashboard_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard, DASHBOARD_BODY
+        from server.yandex_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@Y", html)
+                panel = html.split('<div id="tab-yandex"', 1)[1].split('<div id="tab-direct"', 1)[0]
+                self.assertIn('lang="'+locale+'"', panel)
+                self.assertIn(MESSAGES[locale]["search_by"], panel)
+                self.assertIn(MESSAGES[locale]["permission"], panel)
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const yandexUiMessages=(.*),yandexUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"\byt\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                if locale == "en":
+                    self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                self.assertIn("title.textContent=item.title", script)
+                self.assertIn("meta.textContent=[item.authors,", script)
+        self.assertIn("serialBlocked()", DASHBOARD_BODY)
+
+    def test_user_management_localization(self):
+        from server import i18n
+        from server.user_ui import render_users
+        import re
+        import json
+        self.assertEqual(set(i18n.USERS_MESSAGES["ru"]), set(i18n.USERS_MESSAGES["en"]))
+        for locale in i18n.SUPPORTED:
+            with self.subTest(locale=locale):
+                html = render_users(locale)
+                self.assertIn('<main class="userspage">', html)
+                self.assertIn('<h3>'+i18n.USERS_MESSAGES[locale]["create"]+'</h3>', html)
+                self.assertIn('<h3>'+i18n.USERS_MESSAGES[locale]["accounts"]+'</h3>', html)
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                catalog = json.loads(re.search(r"const messages=(.*);", script).group(1))
+                self.assertEqual(catalog, i18n.USERS_MESSAGES[locale])
+                for key in re.findall(r"\bmessages\.([a-z_]+)", script):
+                    self.assertIn(key, catalog)
+                self.assertNotRegex(script.split("const messages=", 1)[1].split(";\n", 1)[1], r"[А-Яа-яЁё]")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                self.assertEqual(client.get("/users?lang=en", follow_redirects=False).status_code, 303)
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+                page = client.get("/users?lang=en")
+                self.assertIn("<h3>Create user</h3>", page.text)
+                self.assertIn("Change administrator password", page.text)
+                self.assertIn("Delete account", page.text)
+                self.assertIn("<h3>Создать пользователя</h3>", client.get("/users?lang=ru").text)
+
     def test_shared_workspace_and_admin_account_management(self):
         from unittest.mock import patch
         from server import auth, yandex
@@ -2695,6 +2949,24 @@ class ServerTests(unittest.TestCase):
                 with patch.object(yandex_search,"search",return_value=result):
                     self.assertEqual(client.post(url,json={}).json(),result)
 
+    def test_language_switch_is_separate_from_primary_navigation(self):
+        from server.layout import workspace_start
+        from server import i18n
+        for locale in i18n.SUPPORTED:
+            for active in (None, "users"):
+                with self.subTest(locale=locale, active=active):
+                    html = workspace_start(active, locale)
+                    header, rest = html.split("</header>", 1)
+                    self.assertIn('class="language-switch" role="group"', header)
+                    self.assertNotIn("<nav", header)
+                    self.assertEqual(html.count("<nav "), 1)
+                    nav = rest.split("<nav ", 1)[1].split("</nav>", 1)[0]
+                    self.assertEqual(nav.count('class="navicon"'), 4)
+                    self.assertNotIn("data-ui-language", nav)
+                    for lang in i18n.SUPPORTED:
+                        current = str(lang == locale).lower()
+                        self.assertIn(f'data-ui-language="{lang}" lang="{lang}" aria-current="{current}"', header)
+
     def test_theme_selector_and_header_account(self):
         from server.layout import workspace_start, UI_CSS, UI_JS
         from server.dashboard import DASHBOARD
@@ -3244,15 +3516,15 @@ class ServerTests(unittest.TestCase):
         self.assertIn("summary.append(heading,change)",result)
         self.assertIn("openResults.has(card.id)",DASHBOARD)
         self.assertNotIn("root.open=true",result)
-        self.assertIn("Изменение размера",result)
-        self.assertIn("Главы и длительность",result)
+        self.assertIn("dt('size_change')",result)
+        self.assertIn("dt('chapters_duration')",result)
         actions=DASHBOARD.split("function audioActions(",1)[1].split("function elapsedText(",1)[0]
         self.assertIn("actions.append(b)",actions)
         self.assertIn("actions.append(convert)",actions)
         self.assertIn("panels.append(panel)",actions)
         self.assertIn("aria-expanded",actions)
         self.assertIn("audioActions(j,actions,panels)",DASHBOARD)
-        self.assertIn("summary.textContent='Детали'",DASHBOARD)
+        self.assertIn("summary.textContent=dt('details')",DASHBOARD)
         self.assertNotIn("summary.textContent='Подробнее и действия'",DASHBOARD)
         self.assertIn("del.className='danger';actions.append(del)",DASHBOARD)
         self.assertIn("Удалить локальный скачанный файл и запись истории?",DASHBOARD)
@@ -3421,7 +3693,7 @@ class ServerTests(unittest.TestCase):
     def test_restart_action_visible_in_main_job_actions(self):
         from server.dashboard import DASHBOARD
         restart=DASHBOARD.split("const restart=document.createElement('button');",1)[1].split("if(['completed','failed','canceled']",1)[0]
-        self.assertIn("restart.textContent='Скачать заново'",restart)
+        self.assertIn("restart.textContent=dt('restart')",restart)
         self.assertIn("if(!await BookFetchUI.ask(",restart)
         self.assertIn("'/restart'",restart)
         self.assertIn("actions.insertBefore(restart,actions.lastElementChild)",restart)

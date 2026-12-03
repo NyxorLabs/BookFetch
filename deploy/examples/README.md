@@ -31,7 +31,7 @@ Open http://localhost:8788 on the host and create the administrator. To use a ph
 
 The database and default results are in `./data`; mounting `./storage` does not automatically select it. Use Settings → Storage. Do not mount the same directory as both results and export. Never run two instances using the same data directory. Back up data before upgrades.
 
-[User guide](../../docs/user-guide.en.md) · [Environment reference](../../README.en.md#environment-variables) · [TrueNAS YAML](../truenas.yaml)
+[User guide](../../docs/user-guide.en.md) · [Environment reference](../../README.en.md#environment-variables) · [TrueNAS YAML](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml)
 
 ## Русский
 
@@ -51,4 +51,4 @@ The database and default results are in `./data`; mounting `./storage` does not 
 
 База и стандартные результаты находятся в `./data`. Подключённый `./storage` выбирается в Настройки → Хранение. Не используйте одну папку для результатов и экспорта. Не запускайте два экземпляра с общей БД. Перед обновлением сделайте резервную копию.
 
-[Руководство пользователя](../../docs/user-guide.md) · [Переменные окружения](../../README.md#переменные-окружения) · [TrueNAS YAML](../truenas.yaml)
+[Руководство пользователя](../../docs/user-guide.md) · [Переменные окружения](../../README.md#переменные-окружения) · [TrueNAS YAML](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml)

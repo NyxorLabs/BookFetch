@@ -7,6 +7,10 @@ const start=source.indexOf('function oauthMessage(');
 const end=source.indexOf('refreshOAuth().catch',start);
 assert(start>=0&&end>start);
 const handlers=source.slice(start,end);
+const catalogStart=source.indexOf('const settingsUiMessages=');
+const catalogEnd=source.indexOf('\n',source.indexOf('const st=',catalogStart));
+assert(catalogStart>=0&&catalogEnd>catalogStart,'Missing actual settings localization helpers');
+const catalog=source.slice(catalogStart,catalogEnd);
 function harness({blocked=false,invalid=false,fail=false}={}){
  const nodes=new Map();
  function $(id){
@@ -20,7 +24,7 @@ function harness({blocked=false,invalid=false,fail=false}={}){
   if(path.endsWith('/start')){requests++;return new Promise((resolve,rej)=>{release=()=>resolve({authorization_url:invalid?'https://evil.example/authorize':authURL});reject=()=>rej(Error('network'))})}
   return Promise.resolve({});
  }});
- vm.runInContext('let oauthAvailable=true,oauthGeneration=0,oauthPendingTab=null;'+handlers,context);
+ vm.runInContext(catalog+'\nlet oauthAvailable=true,oauthGeneration=0,oauthPendingTab=null;'+handlers,context);
  return {$,context,start:()=> $('oauthstart').onclick(),release:()=>release(),reject:()=>reject(),state:()=>({opened,requests,navigated,closed}),authURL};
 }
 (async()=>{

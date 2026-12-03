@@ -6,7 +6,7 @@
 
   <h3>Find. Download. Deliver.</h3>
 
-  <a href="CHANGELOG.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-5123f5"></a>
+  <a href="CHANGELOG.md"><img alt="Stable 2.0.11" src="https://img.shields.io/badge/stable-2.0.11-5123f5"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml"><img alt="Server CI" src="https://github.com/NyxorLabs/BookFetch/actions/workflows/server-ci.yml/badge.svg"></a>
   <a href="https://github.com/NyxorLabs/BookFetch/pkgs/container/bookfetch"><img alt="Docker GHCR" src="https://img.shields.io/badge/Docker-GHCR-2496ed?logo=docker&logoColor=white"></a>
   <a href="LICENSE"><img alt="Intended license PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey"></a>
@@ -30,7 +30,7 @@
 | 📂 **Хранилище** | Настраиваемые каталоги данных, загрузок и экспорта. |
 | 🔗 **BookOrbit** | Передача готовых файлов в каталог импорта без ручного копирования. |
 | 👥 **Пользователи** | Локальные учётные записи администратора и читателей. |
-| 🌗 **Интерфейс** | Светлая и тёмная темы, адаптивная навигация. |
+| 🌗 **Интерфейс** | Светлая и тёмная темы, адаптивная навигация; русский и английский в кандидате 2.1. |
 
 ## Скриншоты
 
@@ -44,9 +44,15 @@
 
 Реальный интерфейс версии 2.0.0. Мобильный вид снят в режиме эмуляции браузера. [Все 13 скриншотов](docs/screenshots/README.md).
 
+## Кандидат BookFetch 2.1
+
+Исходный код `2.1.0-rc.1` подготовлен к проверке. Веб-интерфейс поддерживает русский и английский языки; выбор сохраняется в браузере. Переключатель RU / EN доступен при настройке, входе и в шапке. Названия книг, метаданные каталогов, имена профилей и пути сохраняются. Для обычной установки используйте 2.0.11. Образ RC доступен только после успешной публикации версионного тега; `latest` он не заменяет.
+
+[Описание RC, проверка и откат](docs/RELEASE-NOTES-2.1.0-rc.1.md) · [Скриншоты кандидата (временный артефакт CI)](https://github.com/NyxorLabs/BookFetch/actions/runs/47060832901/artifacts/15697636103).
+
 ## Установка
 
-**Стабильная версия: 2.0.0.** Контейнер Linux/amd64, Docker или TrueNAS SCALE 25.10+. GPU для обычной работы не нужен.
+**Стабильная версия: 2.0.11.** Контейнер Linux/amd64, Docker или TrueNAS SCALE 25.10+. GPU для обычной работы не нужен.
 
 ### Docker Compose
 
@@ -63,7 +69,7 @@ sudo install -d -m 770 -o 568 -g 3000 data storage export
 ```yaml
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.0
+    image: ghcr.io/nyxorlabs/bookfetch:2.0.11
     restart: unless-stopped
     user: "568:3000"
     ports:
@@ -107,9 +113,9 @@ docker compose exec bookfetch python -m server.admin setup-code
 
 ### TrueNAS SCALE
 
-В **Apps → Discover → Install via YAML** создайте приложение `bookfetch` и вставьте [готовый YAML](deploy/truenas.yaml). Предварительно создайте отдельные датасеты, укажите собственные пути и выдайте контейнеру права записи. Подробности — в [руководстве пользователя](docs/user-guide.md).
+В **Apps → Discover → Install via YAML** создайте приложение `bookfetch` и вставьте [готовый YAML](https://github.com/NyxorLabs/BookFetch/blob/v2.0.11/deploy/truenas.yaml). Предварительно создайте отдельные датасеты, укажите собственные пути и выдайте контейнеру права записи. Подробности — в [руководстве пользователя](docs/user-guide.md).
 
-Пакет TrueNAS Community проходит подготовку; приложение пока не представлено в официальном каталоге.
+Первую заявку TrueNAS Community отклонили из-за русскоязычного интерфейса. Двуязычный RC проходит проверку; BookFetch пока не входит в официальный каталог.
 
 Для Docker Compose и Portainer можно выбрать `ghcr.io/nyxorlabs/bookfetch:latest` — тег последней стабильной версии (после успешной публикации). Версионный тег предпочтителен для воспроизводимой установки. Alpha, beta и RC не обновляют `latest`. В официальном кандидате TrueNAS используется конкретная версия и digest.
 
@@ -172,4 +178,4 @@ BookFetch развивается **NyxorLabs**. Благодарим автор�
 
 Целевая лицензия для собственного кода с подтверждёнными правами — [PolyForm Noncommercial 1.0.0](LICENSE). Условия сторонних компонентов сохраняются. См. [NOTICE](NOTICE.md), [сторонние лицензии](THIRD_PARTY_LICENSES.md) и [условия выпуска](docs/LICENSING.md).
 
-Репозиторий публичный, стабильный релиз и образ 2.0.0 опубликованы. Правовые вопросы и остаточные риски описаны в документации. BookFetch не связан с Яндексом или Bookmate. Используйте только источники и материалы, к которым у вас есть необходимые права.
+Репозиторий публичный, стабильный релиз и образ 2.0.11 опубликованы. Правовые вопросы и остаточные риски описаны в документации. BookFetch не связан с Яндексом или Bookmate. Используйте только источники и материалы, к которым у вас есть необходимые права.
