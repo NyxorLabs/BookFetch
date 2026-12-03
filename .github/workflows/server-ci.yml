@@ -105,6 +105,8 @@ jobs:
           node --check /tmp/bookfetch-ui.js
       - name: Validate single Compose configuration
         run: |
+          docker version
+          docker compose version
           docker compose config --quiet
           BOOKFETCH_EXPORT_ENABLED=1 BOOKFETCH_EXPORT_PATH=/tmp docker compose config --quiet
           test ! -e compose.build.yaml
@@ -149,6 +151,20 @@ jobs:
           project=bookfetch-truenas-ci
           trap 'docker compose -p "$project" -f "$root/compose.yaml" down; sudo rm -rf -- "$root"' EXIT
           docker tag bookfetch-ci ghcr.io/nyxorlabs/bookfetch:2.0.11
+          # Verify the bind-mount safeguard at runtime, even when Compose config
+          # omits a false create_host_path value in its normalized JSON.
+          sed "s|$root/data|$root/missing-data|g" "$root/compose.yaml" > "$root/missing.yaml"
+          test ! -e "$root/missing-data"
+          if docker compose -p "$project" -f "$root/missing.yaml" up -d --no-build --pull never > "$root/missing.log" 2>&1; then
+            cat "$root/missing.log"
+            echo "ERROR: Compose unexpectedly started with a missing bind source" >&2
+            exit 1
+          fi
+          cat "$root/missing.log"
+          grep -F "$root/missing-data" "$root/missing.log"
+          grep -Ei 'does not exist|not exist|no such file' "$root/missing.log"
+          test ! -e "$root/missing-data"
+          docker compose -p "$project" -f "$root/missing.yaml" down
           docker compose -p "$project" -f "$root/compose.yaml" up -d --no-build --pull never --wait --wait-timeout 180
           curl -fsS http://127.0.0.1:18788/api/v1/health | python -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["database"]=="ready" and d["version"]=="2.0.11"'
           docker compose -p "$project" -f "$root/compose.yaml" exec -T bookfetch python -c 'import os; from pathlib import Path; assert (os.getuid(),os.getgid())==(568,3000); assert all(os.access(p,os.W_OK|os.X_OK) for p in ("/data","/storage","/bookorbit-drop")); assert Path("/data/bookfetch.sqlite3").is_file()'
