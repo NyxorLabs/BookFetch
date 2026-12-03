@@ -92,6 +92,32 @@ class ServerTests(unittest.TestCase):
                 self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
                 self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
 
+    def test_yandex_dashboard_localization(self):
+        import json
+        import re
+        from server.dashboard import render_dashboard, DASHBOARD_BODY
+        from server.yandex_ui_i18n import MESSAGES, ERROR_MESSAGES
+        self.assertEqual(set(MESSAGES["ru"]), set(MESSAGES["en"]))
+        for locale in ("ru", "en"):
+            with self.subTest(locale=locale):
+                html = render_dashboard(locale)
+                self.assertNotIn("@@Y", html)
+                panel = html.split('<div id="tab-yandex"', 1)[1].split('<div id="tab-direct"', 1)[0]
+                self.assertIn('lang="'+locale+'"', panel)
+                self.assertIn(MESSAGES[locale]["search_by"], panel)
+                self.assertIn(MESSAGES[locale]["permission"], panel)
+                script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+                match = re.search(r"const yandexUiMessages=(.*),yandexUiErrors=(.*);", script)
+                self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
+                self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
+                for key in re.findall(r"yt\('([a-z0-9_]+)'\)", script):
+                    self.assertIn(key, MESSAGES[locale])
+                if locale == "en":
+                    self.assertNotRegex(panel, r"[А-Яа-яЁё]")
+                self.assertIn("title.textContent=item.title", script)
+                self.assertIn("meta.textContent=[item.authors,", script)
+        self.assertIn("serialBlocked()", DASHBOARD_BODY)
+
     def test_user_management_localization(self):
         from server import i18n
         from server.user_ui import render_users
