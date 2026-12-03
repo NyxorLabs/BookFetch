@@ -29,18 +29,20 @@ class HistoryFindingsTests(unittest.TestCase):
     def test_reviewed_fixture_relocation(self):
         path = "tests/test_server.py"
         entry = {"File": "/repo/" + path, "RuleID": "generic-api-key",
-                 "StartLine": 1440, "EndLine": 1440, "Commit": ""}
+                 "StartLine": 1650, "EndLine": 1650, "Commit": ""}
         def original(p, commit, line):
             self.assertEqual((p, commit, line), (path, REVIEWED[path][0], 1289))
             return b"fixture"
         def current(p, line):
-            self.assertEqual((p, line), (path, 1440))
+            self.assertEqual((p, line), (path, 1650))
             return b"fixture"
         self.assertEqual(classify("dir", [entry], original, current), (1, 0))
         self.assertEqual(classify("dir", [entry, entry], original, current), (1, 1))
         self.assertEqual(classify("dir", [entry], original, lambda *a: b"changed"), (0, 1))
         stale = {**entry, "StartLine": 1289, "EndLine": 1289}
         self.assertEqual(classify("dir", [stale], original, current), (0, 1))
+        previous_relocation = {**entry, "StartLine": 1440, "EndLine": 1440}
+        self.assertEqual(classify("dir", [previous_relocation], original, current), (0, 1))
         self.assertEqual(classify("git", [{**entry, "File": path, "Commit": REVIEWED[path][0]}]), (0, 1))
         historical = {**stale, "File": path, "Commit": REVIEWED[path][0]}
         self.assertEqual(classify("git", [historical]), (1, 0))
