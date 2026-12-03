@@ -158,6 +158,13 @@ def verify(version, final=False):
     assert digest_file(Path("/bookorbit-drop") / s["export"]) == s["sha"]
     assert request(admin, "/api/v1/exports/" + s["job"], {})["already_exported"] is True
     assert b'id="source-tabs"' in request(admin, "/", raw=True)
+    for locale, heading in (("en", "Add books"), ("ru", "Добавить книги")):
+        html = request(admin, "/?lang="+locale, raw=True).decode()
+        assert '<html lang="'+locale+'">' in html and heading in html
+        assert request(admin, "/api/v1/profiles") == PROFILE
+        assert request(admin, "/api/v1/settings/storage")["settings"] == s["storage"]
+        assert request(admin, "/api/v1/downloads/"+s["paused"])["status"] == "paused"
+    assert '<html lang="ru">' in request(admin, "/", raw=True).decode()
     if final:
         assert request(admin, "/api/v1/downloads/" + s["paused"] + "/resume", {})["status"] == "queued"
         assert request(admin, "/api/v1/downloads/" + s["paused"] + "/pause", {})["status"] == "paused"

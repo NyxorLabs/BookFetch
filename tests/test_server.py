@@ -92,6 +92,34 @@ class ServerTests(unittest.TestCase):
                 self.assertIn('id="pagetitle">Добавить книги', client.get("/").text)
                 self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
 
+    def test_explicit_locale_survives_auth_redirects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TestClient(create_app(root, secure_cookie=False)) as client:
+                self.assertIn('<html lang="en">', client.get("/?lang=en").text)
+                self.assertIn('<html lang="ru">', client.get("/users?lang=ru").text)
+                self.assertIn('<html lang="ru">', client.get("/?lang=invalid").text)
+                set_password(root / "bookfetch.sqlite3", PASSWORD)
+                self.assertEqual(client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD}).status_code, 200)
+                self.assertIn('<html lang="en">', client.get("/login?lang=en").text)
+                self.assertIn('<html lang="en">', client.get("/users").text)
+                self.assertEqual(client.post("/api/v1/auth/logout", json={}).status_code, 200)
+                self.assertIn('<html lang="en">', client.get("/login").text)
+
+    def test_all_dashboard_error_codes_have_english_messages(self):
+        import re
+        from server.dashboard import DASHBOARD_BODY, render_dashboard
+        from server import yandex_ui_i18n, opds_ui_i18n, downloads_ui_i18n, settings_ui_i18n
+        line = next(line for line in DASHBOARD_BODY.splitlines() if line.startswith("const errors="))
+        codes = set(re.findall(r"([a-z0-9_]+):['\"]", line))
+        self.assertGreaterEqual(len(codes), 100)
+        translated = set().union(*(set(module.ERROR_MESSAGES["en"]) for module in
+                                   (yandex_ui_i18n, opds_ui_i18n, downloads_ui_i18n, settings_ui_i18n)))
+        self.assertEqual(codes - translated, set())
+        english = render_dashboard("en").split("<script>", 1)[0]
+        self.assertNotRegex(english, r"[А-Яа-яЁё]")
+        self.assertNotRegex(english, r"@@[YODS]")
+
     def test_settings_dashboard_and_callback_localization(self):
         import json
         import re
@@ -111,7 +139,7 @@ class ServerTests(unittest.TestCase):
                 match = re.search(r"const settingsUiMessages=(.*),settingsUiErrors=(.*);", script)
                 self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
                 self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
-                for key in re.findall(r"st\('([a-z0-9_]+)'\)", script):
+                for key in re.findall(r"\bst\('([a-z0-9_]+)'\)", script):
                     self.assertIn(key, MESSAGES[locale])
                 self.assertIn("max_attempts:c.max_attempts??2", script)
                 self.assertIn("attempt_timeout:c.attempt_timeout??60", script)
@@ -149,7 +177,7 @@ class ServerTests(unittest.TestCase):
                 match = re.search(r"const downloadsUiMessages=(.*),downloadsUiErrors=(.*);", script)
                 self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
                 self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
-                for key in re.findall(r"dt\('([a-z0-9_]+)'\)", script):
+                for key in re.findall(r"\bdt\('([a-z0-9_]+)'\)", script):
                     self.assertIn(key, MESSAGES[locale])
                 self.assertIn("dt('delete_file_confirm')", script)
                 self.assertIn("dt('restart_confirm')", script)
@@ -183,7 +211,7 @@ class ServerTests(unittest.TestCase):
                 match = re.search(r"const opdsUiMessages=(.*),opdsUiErrors=(.*);", script)
                 self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
                 self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
-                for key in re.findall(r"ot\('([a-z0-9_]+)'\)", script):
+                for key in re.findall(r"\bot\('([a-z0-9_]+)'\)", script):
                     self.assertIn(key, MESSAGES[locale])
                 self.assertIn("title.textContent=book.title", script)
                 self.assertIn("a.textContent=book.authors", script)
@@ -211,7 +239,7 @@ class ServerTests(unittest.TestCase):
                 match = re.search(r"const yandexUiMessages=(.*),yandexUiErrors=(.*);", script)
                 self.assertEqual(json.loads(match.group(1)), MESSAGES[locale])
                 self.assertEqual(json.loads(match.group(2)), ERROR_MESSAGES[locale])
-                for key in re.findall(r"yt\('([a-z0-9_]+)'\)", script):
+                for key in re.findall(r"\byt\('([a-z0-9_]+)'\)", script):
                     self.assertIn(key, MESSAGES[locale])
                 if locale == "en":
                     self.assertNotRegex(panel, r"[А-Яа-яЁё]")

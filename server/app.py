@@ -1158,6 +1158,14 @@ history.replaceState(null,'',location.pathname);
             detail=str(exc) if str(exc) in ("invalid_password","invalid_fields") else "invalid_fields"
             raise HTTPException(422,detail) from None
 
+    def localized_redirect(request, destination):
+        requested = request.query_params.get("lang")
+        response = RedirectResponse(destination, status_code=303)
+        if requested in i18n.SUPPORTED:
+            response.set_cookie(i18n.COOKIE, requested, max_age=31536000,
+                                httponly=True, secure=secure, samesite="lax")
+        return response
+
     def localized_page(request, render):
         requested = request.query_params.get("lang")
         preference = requested if requested in i18n.SUPPORTED else request.cookies.get(i18n.COOKIE)
@@ -1174,7 +1182,7 @@ history.replaceState(null,'',location.pathname);
     def users_page(request: Request):
         principal=auth.valid(db_path,request.cookies.get(COOKIE))
         if not principal:
-            return RedirectResponse("/login",status_code=303)
+            return localized_redirect(request, "/login")
         if principal["role"]!="admin":
             raise HTTPException(403,"Administrator required")
         return localized_page(request, render_users)
@@ -1182,13 +1190,13 @@ history.replaceState(null,'',location.pathname);
     @app.get("/login", include_in_schema=False)
     def login_page(request: Request):
         if auth.valid(db_path, request.cookies.get(COOKIE)):
-            return RedirectResponse("/", status_code=303)
+            return localized_redirect(request, "/")
         return localized_page(request, i18n.render_login if auth.configured(db_path) else render_admin_setup)
 
     @app.get("/", include_in_schema=False)
     def home(request: Request):
         if not auth.valid(db_path, request.cookies.get(COOKIE)):
-            return RedirectResponse("/login", status_code=303)
+            return localized_redirect(request, "/login")
         return localized_page(request, render_dashboard)
 
     return app

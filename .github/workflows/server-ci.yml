@@ -124,6 +124,19 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Test RU and EN in Chromium desktop and mobile
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python scripts/smoke_i18n_browser.py
+      - name: Retain localized browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bookfetch-i18n-browser
+          path: i18n-browser/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Smoke test TrueNAS YAML with bind mounts
         run: |
           set -Eeuo pipefail
