@@ -36,9 +36,9 @@ jobs:
           set -Eeuo pipefail
           git init "$RUNNER_TEMP/truenas-apps"
           git -C "$RUNNER_TEMP/truenas-apps" remote add origin https://github.com/truenas/apps.git
-          git -C "$RUNNER_TEMP/truenas-apps" fetch --depth 1 origin 501501e1ecc060e5fad77fda5f779ad646af2394
+          git -C "$RUNNER_TEMP/truenas-apps" fetch --depth 1 origin 2444eef7558750dfe51d7c16fbb43bb861b52fa7
           git -C "$RUNNER_TEMP/truenas-apps" checkout --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = 501501e1ecc060e5fad77fda5f779ad646af2394
+          test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = 2444eef7558750dfe51d7c16fbb43bb861b52fa7
           test ! -e "$RUNNER_TEMP/truenas-apps/ix-dev/community/bookfetch"
           cp -a catalog/ix-dev/community/bookfetch "$RUNNER_TEMP/truenas-apps/ix-dev/community/"
       - name: Validate upstream port allocation
