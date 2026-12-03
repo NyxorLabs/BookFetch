@@ -16,14 +16,14 @@ from server.dashboard import DASHBOARD
 from server import yandex_search
 from server.layout import UI_CSS, UI_JS
 from server import brand, i18n
-from server.user_ui import USERS_ADMIN, ADMIN_SETUP
+from server.user_ui import USERS_ADMIN, render_admin_setup
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.4"
+VERSION = "2.0.11"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
@@ -90,6 +90,8 @@ class CatalogConfig(BaseModel):
     name: str = Field(min_length=1,max_length=100)
     url: str = Field(min_length=1,max_length=4096)
     search_template: str = Field(default="",max_length=4096)
+    max_attempts: int | None = Field(default=None,ge=1,le=100,strict=True)
+    attempt_timeout: int | None = Field(default=None,ge=1,le=300,strict=True)
     auth_type: Literal["none","basic","bearer","api_key"] = "none"
     auth_user: str = Field(default="",max_length=256)
     auth_secret: str = Field(default="",max_length=2048)
@@ -303,6 +305,8 @@ body:has(.workspace)>small{font-size:12px}
 
 def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) -> FastAPI:
     db_path = (data_dir if data_dir is not None else Path(app_config.getenv("BOOKFETCH_DATA_DIR", "/data"))) / app_config.DATABASE_NAME
+    from server.opds_cover_disk import DiskCache
+    opds_cover_cache=DiskCache.configured(db_path.parent/"cache"/"opds-covers")
     secure = secure_cookie if secure_cookie is not None else app_config.getenv("BOOKFETCH_SECURE_COOKIE", "0") == "1"
     oauth_flow=yandex_oauth.DeviceFlow()
     implicit_flow=yandex_oauth.ImplicitFlow()
@@ -314,6 +318,7 @@ def create_app(data_dir: Path | None = None, secure_cookie: bool | None = None) 
         worker=None
         try:
             initialize(db_path)
+            opds_cover_cache.cleanup()
             worker=engine.Worker(db_path)
             worker.start()
             yield
@@ -961,11 +966,18 @@ history.replaceState(null,'',location.pathname);
     def opds_failure(exc, external=False):
         from server import opds_net
         d=opds_net.diagnostic(exc)
+        if not external:
+            from server import opds_progress
+            progress=opds_progress.current()
+            if progress is not None:
+                d["progress"]=progress
         code=d["code"]
         status=502
         if not external:
-            if code in ("catalog_busy","catalog_cooldown","catalog_http_429"):
+            if code in ("catalog_busy","catalog_cooldown","catalog_circuit_open","catalog_http_429"):
                 status=503
+            elif code=="catalog_cancelled":
+                status=409
             elif code=="catalog_deadline" or code.endswith("_timeout"):
                 status=504
         headers={}
@@ -982,7 +994,7 @@ history.replaceState(null,'',location.pathname);
             raise HTTPException(404,"Catalog not found")
         try:
             from server import opds_net
-            return opds_net.run(opds.catalog_url(catalog["url"]).hostname,lambda:opds.check_connection(catalog))
+            return opds_net.run(opds.catalog_url(catalog["url"]).hostname,lambda:opds.check_connection(catalog),max_attempts=catalog["max_attempts"],attempt_timeout=catalog["attempt_timeout"])
         except engine.ProviderError as exc:
             return opds_failure(exc)
 
@@ -998,9 +1010,35 @@ history.replaceState(null,'',location.pathname);
             raise HTTPException(503, str(exc)) from None
 
     @app.get("/api/v1/catalogs/{catalog_id}/books")
-    def catalog_books(request: Request, catalog_id: str, q: str = Query("", max_length=200), page_token: str | None = Query(None, max_length=12000)):
+    def catalog_books(request: Request, catalog_id: str, q: str = Query("", max_length=200), page_token: str | None = Query(None, max_length=12000), progress_id: str | None = Query(None, pattern=r"^[a-f0-9]{32}$"), refresh: bool = False):
         require(request)
-        return catalog_books_data(catalog_id,q,page_token)
+        if progress_id is None:
+            return catalog_books_data(catalog_id,q,page_token,refresh=refresh)
+        from server import opds_progress
+        try:
+            with opds_progress.track(auth.digest(request.cookies[COOKIE]),catalog_id,progress_id):
+                result=catalog_books_data(catalog_id,q,page_token,refresh=refresh)
+                if opds_progress.cancel_event().is_set():
+                    from server import opds_net
+                    return opds_failure(opds_net.Error("catalog_cancelled"))
+                if isinstance(result,dict):
+                    result["progress"]=opds_progress.current()
+                return result
+        except opds_progress.Busy:
+            raise HTTPException(503,"Too many catalog operations") from None
+
+    @app.get("/api/v1/catalogs/{catalog_id}/progress")
+    def catalog_progress(request: Request, catalog_id: str, progress_id: str = Query(..., pattern=r"^[a-f0-9]{32}$")):
+        require(request)
+        from server import opds_progress
+        return opds_progress.read(auth.digest(request.cookies[COOKIE]),catalog_id,progress_id)
+
+    @app.post("/api/v1/catalogs/{catalog_id}/cancel")
+    def cancel_catalog(request: Request,catalog_id: str,progress_id: str=Query(...,pattern=r"^[a-f0-9]{32}$")):
+        require(request)
+        require_json(request)
+        from server import opds_progress
+        return {"cancelled":opds_progress.cancel(auth.digest(request.cookies[COOKIE]),catalog_id,progress_id)}
 
     @app.get("/api/v1/catalogs/{catalog_id}/cover")
     def catalog_cover(request: Request,catalog_id: str,token: str=Query(...,max_length=64)):
@@ -1010,23 +1048,26 @@ history.replaceState(null,'',location.pathname);
         if catalog is None:
             raise HTTPException(404,"Cover unavailable")
         try:
-            data=opds_art.fetch(catalog,token)
+            data=opds_art.fetch(catalog,token,opds_cover_cache)
         except engine.ProviderError as exc:
             return opds_failure(exc)
         # Keep browser/API caching disabled; only policy-aware server cache is used.
         return Response(data,media_type="image/jpeg",headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
 
-    def catalog_books_data(catalog_id,q,page_token,external=False):
+    def catalog_books_data(catalog_id,q,page_token,external=False,refresh=False):
         try:
             catalog = opds.saved_catalogs(db_path).get(catalog_id)
             if catalog is None or (external and opds.authenticated(catalog)):
                 raise HTTPException(404, "Catalog not found")
             from server import opds_net
             result=opds_net.run(opds.catalog_url(catalog["url"]).hostname,
-                                lambda:opds.browse(catalog,q.strip(),token=page_token))
+                                lambda:opds.browse(catalog,q.strip(),token=page_token),max_attempts=catalog["max_attempts"],attempt_timeout=catalog["attempt_timeout"],refresh=refresh)
             if external:
+                result.pop("refresh_token",None)
+                result.pop("pagination",None)
                 for item in result["items"]:
                     item.pop("cover_token",None)
+                    item.pop("item_key",None)
             return result
         except engine.ProviderError as exc:
             return opds_failure(exc,external)
@@ -1126,12 +1167,11 @@ history.replaceState(null,'',location.pathname);
     def login_page(request: Request):
         if auth.valid(db_path, request.cookies.get(COOKIE)):
             return RedirectResponse("/", status_code=303)
-        if not auth.configured(db_path):
-            return page(ADMIN_SETUP)
         requested = request.query_params.get("lang")
         preference = requested if requested in i18n.SUPPORTED else request.cookies.get(i18n.COOKIE)
         locale = i18n.choose_locale(preference, request.headers.get("accept-language", ""))
-        response = page(i18n.render_login(locale), locale)
+        body = i18n.render_login(locale) if auth.configured(db_path) else render_admin_setup(locale)
+        response = page(body, locale)
         response.headers["Vary"] = "Accept-Language, Cookie"
         response.headers["Cache-Control"] = "no-store"
         if requested in i18n.SUPPORTED:

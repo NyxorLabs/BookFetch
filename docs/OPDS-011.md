@@ -1,0 +1,7 @@
+# OPDS-011 — live results and persistent covers (2.0.11)
+
+Operator requested no result or stale cache. Root, search, author, series and page feeds are not stored. Only valid OpenSearch description XML and extracted search links (never root entries) retain the HTTP-permitted in-memory cache (up to one hour). A simultaneous anonymous follower may reuse the leader's fresh HTTP-permitted response while already waiting; no later caller receives that response. Restrictive or absent freshness headers, authenticated requests and different refresh modes never share responses. Cancellation remains bounded; no stale results are introduced.
+
+Anonymous normalized JPEGs are stored under the existing data directory at cache/opds-covers, using hashed keys, atomic writes, expiry and LRU. Default 256 MiB, 8192 entries, maximum age 86400 seconds, limited by origin max-age minus Age. BOOKFETCH_OPDS_COVER_CACHE_MIB and BOOKFETCH_OPDS_COVER_CACHE_TTL set the disk limit and age; zero disables. No credentials, raw URLs, authenticated covers or book files are stored in this cache. Cleanup runs on startup and writes; individual expired entries are removed on access. Failed cache I/O does not prevent cover download. Existing data mount and UID/GID remain unchanged. No database migration or changes to the TrueNAS catalog candidate or 2.1 development branch.
+
+CI 2.0.10 previously failed on version-pinned TrueNAS smoke and a relocated reviewed fixture. Update the version references and exact historical line mapping without suppressing new findings. CI and NAS acceptance pending.

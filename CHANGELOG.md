@@ -2,6 +2,44 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.11 — live OPDS feeds and persistent cover cache
+
+- Каталоги и поиск всегда запрашиваются у источника; кэшируются только параметры OpenSearch и публичные обложки. Совпадающие активные запросы могут разделять свежий ответ при разрешающей HTTP-политике.
+- Дисковый кэш обложек в каталоге данных, лимит 256 МиБ и 24 часа по умолчанию; очистка по сроку и LRU. Исправлена проверка версии CI и смещение проверенного тестового значения в аудите.
+- Live OPDS results, bounded persistent anonymous cover cache, and in-flight request coalescing without retained search results.
+
+## 2.0.10 — OPDS single-flight and circuit breaker
+
+- Совпадающие публичные запросы ожидают один активный запрос и используют только разрешённый HTTP-кэш; защитная пауза для нестабильного источника, повтор HTTP 500.
+- Coalesced cacheable anonymous feed misses, host-scoped circuit breaker after exhausted transient failures, and retryable HTTP 500.
+
+## 2.0.9 — OPDS pagination
+
+- Подгрузка следующей страницы в существующую выдачу, загрузка всех страниц пакетами с остановкой, счётчики записей и страниц, исключение дублей, обновление уже открытого диапазона.
+- OPDS 1.x OpenSearch and OPDS 2.0 pagination metadata, incremental results, cancellable sequential batches, stable-ID deduplication and refresh of loaded pages.
+
+## 2.0.8 — OPDS cancellation, refresh and per-attempt timeout
+
+- Настройки количества попыток и тайм-аута каждой попытки, остановка операции и обновление текущего раздела без повторного поиска.
+- Per-attempt timeout, expanded attempt limits, session-scoped cancellation and forced refresh of the current OPDS page.
+
+## 2.0.7 — configurable OPDS attempts and result layout
+
+- Настраиваемое количество попыток OPDS для каждого каталога (1–3, по умолчанию 2), общий бюджет 60 секунд сохранён; увеличивающаяся задержка повторов.
+- Компактные двухколоночные карточки с обложкой слева, автором, серией, статусом обложки и действиями в едином блоке.
+- Per-catalog bounded attempt limit and compact two-column result cards.
+
+## 2.0.6 — OPDS progress and compact results
+
+- Реальный номер попытки и фаза запроса, состояние ожидания повтора, прошедшее время; техническая диагностика сворачивается.
+- Исправлено перекрытие стилей ссылок автора/серии, мобильная сетка и выравнивание обложек. Состояния обложек сохранены.
+- Session-scoped live operation progress, retry reporting and compact responsive results.
+
+## 2.0.5 — OPDS transport timeout regression
+
+- Увеличены ограниченные тайм-ауты сетевых фаз OPDS после измерений на TrueNAS. Общий бюджет метаданных 60 секунд, обложек 30 секунд; проверка TLS и пределы параллелизма сохранены.
+- Relaxed bounded OPDS phase timeouts after operator measurements; 60-second metadata and 30-second cover budgets, verified TLS and existing concurrency limits retained.
+
 ## 2.0.4 — OPDS cache and cover states
 
 - Кэш публичных метаданных, OpenSearch и обложек с учётом HTTP Cache-Control.

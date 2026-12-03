@@ -12,12 +12,19 @@ from contextlib import contextmanager
 
 _SECRET=secrets.token_bytes(32)
 _SCOPE=contextvars.ContextVar("opds_cache_scope",default=None)
-CAPS={"root":300,"discovery":3600,"search":60,"section":300,"cover":86400}
+CAPS={"root":60,"discovery":3600,"discovery_root":3600,"search":60,"section":60,"cover":86400}
 
 
 def fingerprint(catalog):
     # Configuration changes, including credential rotation, invalidate old handles.
     return hmac.new(_SECRET,json.dumps(catalog,sort_keys=True,separators=(",",":")).encode(),hashlib.sha256).hexdigest()
+
+
+def cover_key(catalog,url):
+    # Stable across restarts; only anonymous sources may enter the disk cache.
+    if not anonymous(catalog):
+        return None
+    return hashlib.sha256(json.dumps([catalog,url],sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
 
 def anonymous(catalog):

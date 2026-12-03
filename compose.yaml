@@ -1,6 +1,6 @@
 services:
   bookfetch:
-    image: ghcr.io/nyxorlabs/bookfetch:2.0.4
+    image: ghcr.io/nyxorlabs/bookfetch:2.0.11
     build:
       context: .
     container_name: bookfetch
@@ -20,6 +20,8 @@ services:
       BOOKFETCH_OAUTH_CALLBACK_URL: "${BOOKFETCH_OAUTH_CALLBACK_URL-}"
       BOOKFETCH_EXPORT_ENABLED: "${BOOKFETCH_EXPORT_ENABLED-0}"
       BOOKFETCH_OPDS_CATALOGS: "${BOOKFETCH_OPDS_CATALOGS-[]}"
+      BOOKFETCH_OPDS_COVER_CACHE_MIB: "${BOOKFETCH_OPDS_COVER_CACHE_MIB-256}"
+      BOOKFETCH_OPDS_COVER_CACHE_TTL: "${BOOKFETCH_OPDS_COVER_CACHE_TTL-86400}"
       BOOKFETCH_SECURE_COOKIE: "${BOOKFETCH_SECURE_COOKIE-0}"
     read_only: true
     tmpfs:

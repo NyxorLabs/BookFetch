@@ -1,4 +1,6 @@
 import subprocess
+import sys
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -13,6 +15,16 @@ def result(code=0, stdout="", stderr=""):
 
 
 class RegistryRetryTests(unittest.TestCase):
+    def test_upgrade_payload_has_no_runner_only_import(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts" /
+                  "smoke_beta_upgrade.py").read_text()
+        # Isolated stdin, like docker exec python -, without runner sys.path.
+        result = subprocess.run([sys.executable, "-I", "-", "invalid", "2.0.4"],
+                                input=source, text=True, capture_output=True,
+                                timeout=10)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr.strip(), "Unknown phase")
+
     def test_temporary_errors_retry_and_reuse_stdin(self):
         with patch.object(rr.subprocess, "run", side_effect=[result(1, stderr="EOF"), result(1, stderr="connection reset"), result()]) as run, patch.object(rr.time, "sleep") as sleep:
             rr.run_docker("login", "ghcr.io", stdin="fixture\n")

@@ -7,7 +7,7 @@ DASHBOARD = workspace_start() + """<main><p id="msg" role="status" aria-live="po
 <label for="url">Ссылка HTTPS (токены и произвольные параметры запрещены)</label><input id="url" type="url" required maxlength="2048" placeholder="https://…" style="width:95%">
 <label for="title">Название (необязательно)</label><input id="title" maxlength="300" style="width:95%">
 <label for="provider">Источник</label><select id="provider"><option value="pending">Тестовая очередь</option><option value="direct" disabled>Прямая загрузка EPUB/CBZ</option><option value="yandex" disabled>Яндекс Книги — EPUB/CBZ</option></select><p id="providers"></p><label id="yandex-confirm" hidden><input type="checkbox" id="export-authorized"> У меня есть разрешение сохранять эту книгу отдельным файлом</label><label for="format">Формат</label><select id="format"><option value="epub">EPUB</option><option value="m4a">M4A — главы</option><option value="mp3">MP3 — главы</option><option value="m4b">M4B</option><option value="cbz">CBZ</option></select><div><button class="primary">Добавить в очередь</button></div></form></details></div>
-<div id="tab-search" hidden><section><h3>OPDS-каталоги</h3><label for="catalog">Каталог</label><select id="catalog"></select><form id="search"><label for="query">Название или автор</label><div class="inputrow"><input id="query" maxlength="200"><button type="submit" class="primary">Найти</button><button type="button" id="browse">Открыть каталог</button></div></form><div class="opds-toolbar"><p id="catalogmsg" role="status"></p><div class="opds-view" role="group" aria-label="Вид результатов"><button type="button" id="opds-list" aria-pressed="true">Список</button><button type="button" id="opds-grid" aria-pressed="false">Плитка</button></div></div><button type="button" id="catalogback" disabled>Назад</button><button type="button" id="catalogretry" hidden>Повторить запрос</button><div id="books" data-view="list"></div><div id="catalogpages"></div></section>
+<div id="tab-search" hidden><section><h3>OPDS-каталоги</h3><label for="catalog">Каталог</label><select id="catalog"></select><form id="search"><label for="query">Название или автор</label><div class="inputrow"><input id="query" maxlength="200"><button type="submit" class="primary">Найти</button><button type="button" id="browse">Открыть каталог</button></div></form><div class="opds-toolbar"><div class="opds-status"><p id="catalogmsg" role="status"></p><details id="catalogdetail" hidden><summary>Технические сведения</summary><p id="catalogdetailtext"></p></details></div><div class="opds-view" role="group" aria-label="Вид результатов"><button type="button" id="opds-list" aria-pressed="true">Список</button><button type="button" id="opds-grid" aria-pressed="false">Плитка</button></div></div><button type="button" id="catalogback" disabled>Назад</button><button type="button" id="catalogretry" hidden>Повторить запрос</button><button type="button" id="catalogrefresh" disabled>Обновить</button><button type="button" id="catalogstop" hidden>Остановить</button><div id="books" data-view="list"></div><p id="catalogcount" class="opds-count" role="status" hidden></p><progress id="catalogpageprogress" class="opds-pageprogress" hidden></progress><div id="catalogpages"></div></section>
 </div>
 <div id="tab-downloads" hidden></div>
 <div id="jobpanel" class="panel" hidden><div class="jobtools"><h3 id="jobheading">Все задания</h3><button type="button" class="primary" data-goto="yandex">＋ Добавить</button></div><div id="jobsummary" class="stats"></div><div class="filterrow"><label for="filter">Статус</label><select id="filter"><option value="">Все</option><option value="queued">Ожидают</option><option value="paused">На паузе</option><option value="canceled">Отменённые</option><option value="running">Загружаются</option><option value="completed">Готовые</option><option value="failed">Ошибки</option></select>
@@ -20,7 +20,7 @@ DASHBOARD = workspace_start() + """<main><p id="msg" role="status" aria-live="po
 const $=id=>document.getElementById(id);let offset=0;const limit=25;let loading=false;let previousJobs="";let tab="yandex";let refreshAgain=false;
 const errors={serial_cache_unavailable:'Не удалось открыть или сохранить кэш эпизодов',serial_export_not_supported:'Загрузка текстовых сериалов пока не включена',serial_episode_denied:'Не все эпизоды доступны; неполный EPUB не создаётся',serial_episode_invalid:'Сервис не предоставил корректный EPUB эпизода',serial_merge_failed:'Не удалось объединить EPUB эпизодов',serial_episodes_unavailable:'Не удалось получить оглавление сериала или превышен лимит 200 эпизодов',serial_incomplete:'Список эпизодов неполный или изменился. Получите информацию ещё раз',yandex_collection_not_found:'Серия или автор не найдены в Яндекс Книгах',audio_cache_unavailable:'Не удалось открыть или сохранить кэш глав',storage_folder_exists:'Папка с таким именем уже существует',storage_invalid_path:'Недопустимый путь каталога',storage_unavailable:'Каталог отсутствует или недоступен для записи',storage_disk_space:'Недостаточно места в каталоге хранения',storage_copy_failed:'Не удалось сохранить готовый файл',oauth_callback_not_configured:"Callback не настроен",oauth_not_configured:"OAuth-клиент не настроен",oauth_client_rejected:"Яндекс отклонил OAuth-клиент",oauth_expired:"Код истёк. Начните вход заново",oauth_denied:"Доступ не разрешён",oauth_scope:"Недостаточно прав OAuth-клиента",oauth_rate_limit:"Слишком частые запросы. Повторите позже",oauth_rejected:"Яндекс не выдал токен",oauth_invalid_response:"Некорректный ответ OAuth",oauth_network:"Ошибка связи с Яндекс OAuth",oauth_no_attempt:"Вход не начат или уже завершён",audio_offline_unavailable:"Сервис не предоставил пригодную офлайн-ссылку для каждой главы",audio_file_incomplete:"Аудиофайл получен не полностью",audio_playlist_required:"Доступ к прослушиванию подтверждён; список глав проверяется при загрузке",audio_stream_only:"Формат ссылки на аудио не поддерживается",audio_file_origin_unsupported:"Некорректный HTTPS-адрес аудиофайла",audio_access_denied:"Сервис явно запретил доступ к аудиокниге",audio_availability_unknown:"Доступность аудиокниги и файловый экспорт не подтверждены ответом сервиса",yandex_auth_required:"Яндекс отклонил авторизацию (HTTP 401)",yandex_forbidden:"Яндекс запретил запрос (HTTP 403)",audio_export_unavailable:'Сервис не предоставил разрешённый экспорт аудиофайлов',audio_incomplete:'Неполный список глав',audio_processing_failed:'Ошибка обработки FFmpeg',audio_invalid_input:'Некорректный или неподдерживаемый аудиофайл',audio_duration_mismatch:'Не совпадает длительность или число глав',audio_size_limit:'Превышен лимит размера аудиокниги (Настройки → Ограничения аудиокниг)',audio_source_limit:'Превышен лимит размера исходника',audio_output_limit:'Превышен лимит готового файла',audio_chapter_limit:'Превышен лимит размера главы',audio_disk_space:'Недостаточно свободного места с учётом резерва',invalid_cbz:'Некорректный архив комикса или повреждённые изображения',comic_export_unavailable:'Сервис не предоставил архив для экспорта',comic_export_host_not_allowed:'Хост архива комикса не поддерживается',epub_cover_unreadable:"Встроенная обложка повреждена, корректная титульная страница не найдена",epub_preparation_failed:"Не удалось подготовить EPUB и метаданные",epub_missing_container:'В архиве отсутствует META-INF/container.xml — стандартный EPUB не получен',epub_missing_mimetype:'В архиве отсутствует mimetype',epub_wrong_mimetype:'Неверный тип содержимого архива',epub_invalid_package:'Не удалось подтвердить стандартную структуру EPUB (OPF/manifest/spine)',invalid_archive:'Ответ не является читаемым ZIP-архивом или архив повреждён',invalid_epub:'В архиве отсутствуют обязательные элементы EPUB или неверный mimetype',encrypted_epub_unsupported:'Защищённый EPUB не поддерживается',encrypted_archive_unsupported:'Зашифрованный ZIP-архив не поддерживается',unsafe_archive:'Небезопасная структура ZIP-архива',archive_limit:'Превышен лимит размера или числа файлов в архиве',yandex_empty_file:'Сервис вернул пустой файл',file_too_large:'Размер файла превышает 100 МиБ',yandex_invalid_token:"Некорректный токен",yandex_token_storage:"Не удалось сохранить токен: проверьте права каталога данных",yandex_book_not_found:"Книга не найдена",yandex_rate_limit:"Слишком много запросов",yandex_invalid_metadata:"Некорректный ответ сервиса",yandex_invalid_reference:"Некорректная ссылка на книгу",yandex_not_configured:'Источник не настроен',yandex_access_denied:'Нет доступа или требуется повторная авторизация',yandex_network_error:'Сетевая ошибка Яндекс Книг',yandex_invalid_file:'EPUB не прошёл проверку',yandex_http_redirect:'Источник вернул перенаправление',yandex_timeout:'Превышено время загрузки',yandex_transfer_failed:'Ошибка адаптера Яндекс Книг',catalog_response_timeout:'OPDS: тайм-аут ожидания ответа (45 секунд)',catalog_read_timeout:'OPDS: тайм-аут чтения (45 секунд)',catalog_network_error:'OPDS: сетевая ошибка',catalog_http_401:'OPDS: неверные учётные данные или требуется авторизация',catalog_http_403:'OPDS: доступ запрещён',catalog_auth_missing:'OPDS: каталог или его авторизация удалены',catalog_auth_origin:'OPDS: запрещена передача авторизации на другой хост',invalid_catalog_feed:'OPDS: некорректный формат каталога',invalid_navigation_token:'OPDS: ссылка устарела, повторите поиск',catalog_size_limit:'OPDS: превышен размер ответа',catalog_search_not_configured:'OPDS: каталог не предоставил поддерживаемый поиск. Укажите шаблон поиска в настройках',non_public_address:'Запрещённый сетевой адрес',redirect_invalid:'Некорректное перенаправление',redirect_not_allowed:'Перенаправление на запрещённый адрес или параметры',redirect_loop:'Циклическое перенаправление',redirect_limit:'Слишком много перенаправлений',connect_timeout:'Тайм-аут подключения',response_timeout:'Сервер не прислал ответ за 60 секунд',read_timeout:'Тайм-аут чтения файла',tls_failed:'Ошибка TLS',dns_failed:'Ошибка DNS',connection_failed:'Не удалось подключиться',io_failed:'Ошибка ввода-вывода',http_protocol_error:'Ошибка HTTP-протокола',incomplete_file:'Неполный файл',timeout:'Превышено время загрузки'};
 const labels={queued:'Ожидает подключения движка',paused:'На паузе',canceled:'Отменено',running:'Загрузка',completed:'Готово',failed:'Ошибка'};
-async function api(path,body){const opts=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};const r=await fetch(path,opts);if(!r.ok&&path.startsWith('/api/v1/exports/')&&r.status!==401){let detail;try{detail=(await r.json()).detail}catch{}const messages={'Export destination already exists':'Файл или папка книги уже существует в выбранном каталоге. Перезапись запрещена.','Export filesystem error':'Не удалось скопировать файл. Проверьте права записи и файловую систему.','Export directory unavailable':'Каталог экспорта недоступен.','Export disabled':'Экспорт отключён.','Audio export disabled':'Экспорт аудиокниг отключён.','Result missing or changed':'Исходный файл отсутствует или изменён.','Result changed during export':'Исходный файл изменился во время копирования.','Export directory conflict':'Конфликт каталогов экспорта.'};throw Error(typeof detail==='string'&&Object.hasOwn(messages,detail)?messages[detail]:'Ошибка экспорта (HTTP '+r.status+')')}if(!r.ok&&r.status!==401&&(path.startsWith('/api/v1/catalogs/')||path.startsWith('/api/v1/settings/catalogs/'))){let data;try{data=await r.json()}catch{}const detail=data?.detail,diag=data?.opds;if(diag&&typeof detail==='string'){const phase={dns:'DNS',tcp:'TCP',tls:'TLS',headers:'ожидание ответа',body:'чтение',admission:'ограничение запросов'}[diag.phase];const hints={catalog_deadline:'Истёк общий лимит ожидания каталога',catalog_cooldown:'Каталог просит сделать паузу',catalog_busy:'Каталог занят, повторите позже',tls_verify_failed:'Не удалось подтвердить сертификат каталога',tls_timeout:'Истекло время TLS',dns_temporary:'Временная ошибка DNS',catalog_http_429:'Каталог ограничил частоту запросов',catalog_http_502:'Удалённый каталог временно недоступен',catalog_http_503:'Удалённый каталог временно недоступен',catalog_http_504:'Удалённый каталог не дождался ответа'};let msg=hints[detail]||errors[detail]||'Ошибка каталога';if(diag.upstream_status)msg+=' · источник HTTP '+diag.upstream_status;if(phase)msg+=' · '+phase;if(diag.retry_after>0)msg+=' · повтор не ранее чем через '+diag.retry_after+' с';const e=Error(msg+' ('+detail+'; ID '+diag.request_id+')');e.opds=diag;throw e}if(!data&&[502,503,504].includes(r.status))throw Error('HTTP '+r.status+' от API или промежуточного прокси; ответ источника не подтверждён');if(typeof detail==='string'&&r.status!==503)throw Error((errors[detail]||'Ошибка каталога')+' ('+detail+')')}if(r.status===503){const e=Error('База данных временно занята. Повторите позже.');e.status=503;throw e}if(r.status===401){location.replace('/login');throw Error('Сессия завершена')}if(!r.ok&&path.startsWith('/api/v1/yandex/')){let detail;try{detail=(await r.json()).detail}catch{}throw Error(typeof detail==='string'&&Object.hasOwn(errors,detail)?errors[detail]:'Ошибка подключения (HTTP '+r.status+')')}if(!r.ok)throw Error(r.status===409?'Задание уже существует или действие недоступно':r.status===422?'Проверьте публичную HTTPS-ссылку, параметры и формат':'Ошибка HTTP '+r.status);return r.json()}
+async function api(path,body){const opts=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};const r=await fetch(path,opts);if(!r.ok&&path.startsWith('/api/v1/exports/')&&r.status!==401){let detail;try{detail=(await r.json()).detail}catch{}const messages={'Export destination already exists':'Файл или папка книги уже существует в выбранном каталоге. Перезапись запрещена.','Export filesystem error':'Не удалось скопировать файл. Проверьте права записи и файловую систему.','Export directory unavailable':'Каталог экспорта недоступен.','Export disabled':'Экспорт отключён.','Audio export disabled':'Экспорт аудиокниг отключён.','Result missing or changed':'Исходный файл отсутствует или изменён.','Result changed during export':'Исходный файл изменился во время копирования.','Export directory conflict':'Конфликт каталогов экспорта.'};throw Error(typeof detail==='string'&&Object.hasOwn(messages,detail)?messages[detail]:'Ошибка экспорта (HTTP '+r.status+')')}if(!r.ok&&r.status!==401&&(path.startsWith('/api/v1/catalogs/')||path.startsWith('/api/v1/settings/catalogs/'))){let data;try{data=await r.json()}catch{}const detail=data?.detail,diag=data?.opds;if(diag&&typeof detail==='string'){const phase={dns:'DNS',tcp:'TCP',tls:'TLS',headers:'ожидание ответа',body:'чтение',admission:'ограничение запросов'}[diag.phase];const hints={catalog_cancelled:'Запрос остановлен',catalog_deadline:'Истёк общий лимит ожидания каталога',catalog_cooldown:'Каталог просит сделать паузу',catalog_circuit_open:'Каталог временно недоступен — защитная пауза',catalog_busy:'Каталог занят, повторите позже',tls_verify_failed:'Не удалось подтвердить сертификат каталога',tls_timeout:'Истекло время TLS',dns_temporary:'Временная ошибка DNS',catalog_http_429:'Каталог ограничил частоту запросов',catalog_http_502:'Удалённый каталог временно недоступен',catalog_http_503:'Удалённый каталог временно недоступен',catalog_http_504:'Удалённый каталог не дождался ответа'};let msg=hints[detail]||errors[detail]||'Ошибка каталога';if(diag.upstream_status)msg+=' · источник HTTP '+diag.upstream_status;if(phase)msg+=' · '+phase;if(diag.retry_after>0)msg+=' · повтор не ранее чем через '+diag.retry_after+' с';const e=Error(msg+' ('+detail+'; ID '+diag.request_id+')');e.opds=diag;e.friendly=msg;throw e}if(!data&&[502,503,504].includes(r.status))throw Error('HTTP '+r.status+' от API или промежуточного прокси; ответ источника не подтверждён');if(typeof detail==='string'&&r.status!==503)throw Error((errors[detail]||'Ошибка каталога')+' ('+detail+')')}if(r.status===503){const e=Error('База данных временно занята. Повторите позже.');e.status=503;throw e}if(r.status===401){location.replace('/login');throw Error('Сессия завершена')}if(!r.ok&&path.startsWith('/api/v1/yandex/')){let detail;try{detail=(await r.json()).detail}catch{}throw Error(typeof detail==='string'&&Object.hasOwn(errors,detail)?errors[detail]:'Ошибка подключения (HTTP '+r.status+')')}if(!r.ok)throw Error(r.status===409?'Задание уже существует или действие недоступно':r.status===422?'Проверьте публичную HTTPS-ссылку, параметры и формат':'Ошибка HTTP '+r.status);return r.json()}
 function report(e){BookFetchUI.status('msg',e.message||'Ошибка сервера','error')}
 api('/api/v1/auth/me').then(d=>{$('accountname').textContent=d.username;$('account-trigger').title=d.username;$('account-trigger').setAttribute('aria-label','Меню аккаунта: '+d.username);$('accountrole').textContent=d.username+' · '+(d.role==='admin'?'Администратор':'Пользователь');$('userslink').hidden=d.role!=='admin'}).catch(report);
 function jobsQuery(){return '/api/v1/downloads?scope=all&limit='+limit+'&offset='+offset+($('filter').value?'&status='+$('filter').value:'')}
@@ -353,12 +353,19 @@ function renderSettings(openItem=null){
  for(const item of configRows){
   const box=document.createElement('details');box.className='profilecard catalogcard';box.open=item===openItem;
   const summary=document.createElement('summary'),headline=document.createElement('strong'),meta=document.createElement('small');
-  function updateSummary(){headline.textContent=item.name||'Новый каталог';let host='';try{host=new URL(item.url).hostname}catch{}meta.textContent=(host||'Адрес не задан')+' · '+(item.search_template?'Шаблон поиска':'Автопоиск')}
+  function updateSummary(){headline.textContent=item.name||'Новый каталог';let host='';try{host=new URL(item.url).hostname}catch{}meta.textContent=(host||'Адрес не задан')+' · '+(item.search_template?'Шаблон поиска':'Автопоиск')+' · попыток: '+(item.max_attempts??2)}
   updateSummary();summary.append(headline,meta);box.append(summary);
   const grid=document.createElement('div');grid.className='fieldgrid';
   for(const [key,label,max] of [['name','Название',100],['id','ID каталога',40],['url','HTTPS адрес OPDS',4096],['search_template','Шаблон поиска ({searchTerms})',4096]]){
    const l=document.createElement('label');l.textContent=label;if(key==='url'||key==='search_template')l.className='widefield';const input=document.createElement('input');input.maxLength=max;input.value=item[key]||'';input.oninput=()=>{item[key]=input.value;updateSummary()};l.append(input);grid.append(l)
   }
+  const attemptsLabel=document.createElement('label');attemptsLabel.textContent='Количество попыток';
+  const attempts=document.createElement('input');attempts.type='number';attempts.min='1';attempts.max='100';attempts.step='1';
+  attempts.value=String(item.max_attempts??2);attempts.oninput=()=>{item.max_attempts=attempts.valueAsNumber;updateSummary()};
+  const attemptHint=document.createElement('small');attemptHint.textContent='Включая первый запрос (1–100).';attemptsLabel.append(attempts,attemptHint);grid.append(attemptsLabel);
+  const timeoutLabel=document.createElement('label');timeoutLabel.textContent='Тайм-аут попытки, секунд';
+  const timeout=document.createElement('input');timeout.type='number';timeout.min='1';timeout.max='300';timeout.step='1';timeout.value=String(item.attempt_timeout??60);timeout.oninput=()=>item.attempt_timeout=timeout.valueAsNumber;
+  const timeoutHint=document.createElement('small');timeoutHint.textContent='Каждый повтор получает новый бюджет. По умолчанию 60 с.';timeoutLabel.append(timeout,timeoutHint);grid.append(timeoutLabel);
   const modeLabel=document.createElement('label');modeLabel.textContent='Авторизация';const mode=document.createElement('select');
   for(const [key,label] of [['none','Без авторизации'],['basic','Basic — логин и пароль'],['bearer','Bearer Token'],['api_key','API Key (X-API-Key)']])mode.append(option(key,label));mode.value=item.auth_type||'none';modeLabel.append(mode);grid.append(modeLabel);
   const userLabel=document.createElement('label');userLabel.textContent='Логин';const user=document.createElement('input');user.maxLength=256;user.autocomplete='off';user.value=item.auth_user||'';user.oninput=()=>item.auth_user=user.value;userLabel.append(user);grid.append(userLabel);
@@ -372,11 +379,12 @@ function renderSettings(openItem=null){
  if(!configRows.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Каталоги не настроены.';root.append(empty)}
  $('newcatalog').disabled=configRows.length>=20
 }
-$('newcatalog').onclick=()=>{if(configRows.length<20){const item={id:'',name:'',url:'',search_template:''};configRows.push(item);renderSettings(item)}};
-$('savecatalogs').onclick=async()=>{const b=$('savecatalogs');if(searching)return;b.disabled=true;try{const items=configRows.map(c=>({id:c.id.trim(),name:c.name.trim(),url:c.url.trim(),search_template:c.search_template.trim(),auth_type:c.auth_type||'none',auth_user:c.auth_user||'',auth_secret:c.auth_secret||''}));const d=await api('/api/v1/settings/catalogs',{items});configRows=d.items;renderSettings();await refreshCatalogOptions();current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';$('settingsmsg').textContent='Настройки сохранены';}catch(e){$('settingsmsg').textContent=e.message}finally{b.disabled=false}};
+$('newcatalog').onclick=()=>{if(configRows.length<20){const item={id:'',name:'',url:'',search_template:'',max_attempts:2,attempt_timeout:60};configRows.push(item);renderSettings(item)}};
+$('savecatalogs').onclick=async()=>{const b=$('savecatalogs');if(searching)return;b.disabled=true;try{for(const c of configRows){if(!Number.isInteger(c.max_attempts??2)||(c.max_attempts??2)<1||(c.max_attempts??2)>100||!Number.isInteger(c.attempt_timeout??60)||(c.attempt_timeout??60)<1||(c.attempt_timeout??60)>300)throw Error('Проверьте количество попыток (1–100) и тайм-аут (1–300 с)')}const items=configRows.map(c=>({id:c.id.trim(),name:c.name.trim(),url:c.url.trim(),search_template:c.search_template.trim(),max_attempts:c.max_attempts??2,attempt_timeout:c.attempt_timeout??60,auth_type:c.auth_type||'none',auth_user:c.auth_user||'',auth_secret:c.auth_secret||''}));const d=await api('/api/v1/settings/catalogs',{items});configRows=d.items;renderSettings();await refreshCatalogOptions();current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogcount').hidden=true;$('catalogpageprogress').hidden=true;$('catalogmsg').textContent='';resetCatalogDetail();$('settingsmsg').textContent='Настройки сохранены';}catch(e){$('settingsmsg').textContent=e.message}finally{b.disabled=false}};
 api('/api/v1/settings/catalogs').then(d=>{configRows=d.items;renderSettings();$('savecatalogs').disabled=false}).catch(e=>$('settingsmsg').textContent=e.message);
 refreshCatalogOptions().catch(e=>$('catalogmsg').textContent=e.message);
-let searching=false, current=null, history=[], failedCatalog=null, catalogShownAt=null;
+let searching=false, current=null, history=[], failedCatalog=null, catalogShownAt=null, activeCatalog=null;
+const OPDS_BATCH_LIMIT=50, OPDS_PAGE_DELAY=1000;
 function navButton(label, token, parent, compact=false){const b=document.createElement('button');b.type='button';b.textContent=label;if(compact)b.className='opds-nav';b.onclick=()=>loadCatalog({id:current.id,q:'',token},'push');parent.append(b)}
 function opdsView(mode,save=true){mode=mode==='grid'?'grid':'list';$('books').dataset.view=mode;$('opds-list').setAttribute('aria-pressed',String(mode==='list'));$('opds-grid').setAttribute('aria-pressed',String(mode==='grid'));if(save)try{localStorage.setItem('bookfetch-opds-view',mode)}catch{}}
 let savedOpdsView='list';try{savedOpdsView=localStorage.getItem('bookfetch-opds-view')||'list'}catch{}opdsView(savedOpdsView,false);
@@ -395,45 +403,181 @@ function drainOpdsCovers(){
 }
 function resetOpdsCovers(){if(opdsCoverObserver)opdsCoverObserver.disconnect();opdsCoverQueue=[]}
 function opdsCard(book,catalogId){
- const box=document.createElement('article');box.className='opds-card';
+ const box=document.createElement('article');box.className='opds-card';box.dataset.kind=book.files.length||book.cover_status||book.authors?'book':'section';
  const cover=document.createElement('span');cover.className='opds-cover';cover.setAttribute('aria-hidden','true');cover.textContent=book.files.length?'▧':'▤';
  const info=document.createElement('div');info.className='opds-info';const title=document.createElement('strong');title.textContent=book.title;info.append(title);
  const status=document.createElement('span');status.className='opds-cover-status';status.setAttribute('role','status');
  function coverState(state,message){cover.dataset.state=state;status.dataset.state=state;status.textContent=message;cover.title=message;status.hidden=!message}
  if(book.cover_token){
-  coverState('loading','Загрузка обложки…');
+  coverState('pending','Ожидает загрузки');
   cover.opdsLoad=()=>{opdsCoverQueue.push({cover,start:done=>{
+   coverState('loading','Загрузка обложки…');
    const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
    let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(ok)coverState('loaded','');else{img.remove();img.removeAttribute('src');coverState('error','Ошибка загрузки обложки')}done()};
    img.addEventListener('load',()=>finish(true),{once:true});img.addEventListener('error',()=>finish(false),{once:true});
-   const timer=setTimeout(()=>finish(false),15000);cover.append(img);img.src='/api/v1/catalogs/'+encodeURIComponent(catalogId)+'/cover?token='+encodeURIComponent(book.cover_token);
+   const timer=setTimeout(()=>finish(false),35000);cover.append(img);img.src='/api/v1/catalogs/'+encodeURIComponent(catalogId)+'/cover?token='+encodeURIComponent(book.cover_token);
   }});drainOpdsCovers()};
   if(opdsCoverObserver)opdsCoverObserver.observe(cover);else setTimeout(cover.opdsLoad,0);
  }else if(book.cover_status==='unsupported')coverState('error','Обложка недоступна: неподдерживаемая ссылка');
  else if(book.cover_status==='missing'||book.files.length)coverState('missing','Нет обложки');
  else status.hidden=true;
- info.append(status);
- const nav=book.navigation||[];const authors=nav.filter(n=>opdsNavKind(n)==='author');const series=nav.filter(n=>opdsNavKind(n)==='series');const meta=document.createElement('div');meta.className='opds-meta';
- if(authors.length){for(const n of authors)navButton(authors.length===1&&book.authors?book.authors:(n.label||'Автор').replace(/^Все книги автора\s*/i,''),n.token,meta,true)}
- else if(book.authors){const a=document.createElement('span');a.textContent=book.authors;meta.append(a)}
- for(const n of series)navButton('Серия: '+(n.label||'Серия').replace(/^Все книги серии\s*/i,''),n.token,meta,true);
- if(meta.childNodes.length)info.append(meta);
+ const nav=book.navigation||[];const authors=nav.filter(n=>opdsNavKind(n)==='author');const series=nav.filter(n=>opdsNavKind(n)==='series');const meta=document.createElement('div');meta.className='opds-meta';const authorLine=document.createElement('div');authorLine.className='opds-meta-line';const seriesLine=document.createElement('div');seriesLine.className='opds-meta-line';
+ if(authors.length){for(const n of authors)navButton(authors.length===1&&book.authors?book.authors:(n.label||'Автор').replace(/^Все книги автора\s*/i,''),n.token,authorLine,true)}
+ else if(book.authors){const a=document.createElement('span');a.textContent=book.authors;authorLine.append(a)}
+ for(const n of series)navButton('Серия: '+(n.label||'Серия').replace(/^Все книги серии\s*/i,''),n.token,seriesLine,true);
+ if(authorLine.childNodes.length)meta.append(authorLine);if(seriesLine.childNodes.length)meta.append(seriesLine);
+ if(meta.childNodes.length)info.append(meta);info.append(status);
  if(book.description){const details=document.createElement('details');details.className='opds-description';const summary=document.createElement('summary');summary.textContent='Описание';const p=document.createElement('p');p.textContent=book.description;details.append(summary,p);info.append(details)}
  const actions=document.createElement('div');actions.className='opds-actions';
  for(const [index,n] of nav.entries())if(!opdsNavKind(n))navButton(n.label||(nav.length>1?'Раздел '+(index+1):'Открыть раздел'),n.token,actions);
  for(const file of book.files){const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='＋ '+file.format.toUpperCase();b.title='В очередь · '+file.format.toUpperCase();b.onclick=()=>{selectedOpds=file.catalog_id?{id:file.catalog_id,url:file.url}:null;$('url').value=file.url;$('title').value=book.title;$('format').value=file.format;$('provider').value='direct';chooseMatchingProfile(file.format);syncYandex();$('directadd').open=true;goTab('direct');BookFetchUI.status('msg','Выбран файл OPDS. Подтвердите добавление по прямой ссылке.');requestAnimationFrame(()=>$('directadd').scrollIntoView({block:'start'}));};actions.append(b)}
- box.append(cover,info,actions);return box;
+ if(actions.childNodes.length)info.append(actions);
+ box.append(cover,info);return box;
+}
+function monitorCatalog(state,id){
+ const start=Date.now();let stopped=false,timer=null;
+ const base='/api/v1/catalogs/'+encodeURIComponent(state.id)+'/progress?progress_id='+id;
+ const phases={preparing:'Подготовка',request:'Запрос каталога',dns:'Поиск адреса',tcp:'Подключение',tls:'Защищённое соединение',headers:'Ожидание ответа',body:'Получение данных',cache:'Чтение кэша',shared_wait:'Ожидание совпадающего запроса'};
+ async function poll(){
+  try{
+   const p=await api(base);if(stopped)return;
+   if(p.phase!=='pending'&&p.phase!=='cancelled'){
+    const elapsed=Math.max(0,Math.floor((Date.now()-start)/1000));
+    const msg=p.phase==='preparing'?'Подготовка запроса':p.phase==='retry_wait'?'Повторный запрос — '+p.next_attempt+' из '+p.max_attempts+' · пауза перед повтором':(p.attempt>1?'Повторный запрос':'Получение каталога')+' — '+p.attempt+' из '+p.max_attempts+' · '+(phases[p.phase]||'Обработка');
+    $('catalogmsg').textContent=msg+' · '+elapsed+' с'+(current?' · показана предыдущая выдача':'');
+   }
+  }catch{}finally{if(!stopped)timer=setTimeout(poll,1200)}
+ }
+ timer=setTimeout(poll,400);
+ return ()=>{stopped=true;clearTimeout(timer)};
+}
+function resetCatalogDetail(){$('catalogdetail').hidden=true;$('catalogdetail').open=false;$('catalogdetailtext').textContent=''}
+// OPDS pagination: track opaque page tokens, not guessed page URLs.
+function newCatalogView(state){
+ return {id:state.id,q:state.q||'',token:state.token,refreshToken:state.refreshToken,loadedPages:0,items:[],keys:new Set(),visited:new Set(),next:null,previous:null,protocol:'',pagination:{},truncated:false,cycle:false,retries:0,duplicates:0};
+}
+function collectCatalogPage(view,data,requestedToken){
+ const actual=data.refresh_token||requestedToken;
+ if(actual&&view.visited.has(actual)){view.next=null;view.cycle=true;return []}
+ if(requestedToken)view.visited.add(requestedToken);if(actual)view.visited.add(actual);
+ const fresh=[];
+ for(const item of data.items||[]){
+  if(item.item_key&&view.keys.has(item.item_key)){view.duplicates++;continue}
+  if(item.item_key)view.keys.add(item.item_key);
+  view.items.push(item);fresh.push(item);
+ }
+ const first=view.loadedPages===0;
+ if(first){view.refreshToken=actual||view.refreshToken;view.previous=(data.pages||[]).find(p=>p.rel==='previous')?.token||null}
+ view.loadedPages++;view.protocol=data.protocol;view.truncated=view.truncated||!!data.truncated;
+ view.retries+=data.progress?.retries||0;
+ const p=data.pagination||{};
+ if(first)view.pagination={...p};
+ else for(const key of ['total_items','items_per_page','total_pages']){
+  if(p[key]!==null&&p[key]!==undefined){
+   if(view.pagination[key]!==null&&view.pagination[key]!==undefined&&view.pagination[key]!==p[key])view.pagination[key]=null;
+   else if(view.pagination[key]===undefined)view.pagination[key]=p[key];
+  }
+ }
+ view.next=(data.pages||[]).find(p=>p.rel==='next')?.token||null;
+ if(view.next&&view.visited.has(view.next)){view.next=null;view.cycle=true}
+ return fresh;
+}
+function catalogCountText(view){
+ const total=view.pagination.total_items,pages=view.pagination.total_pages;
+ const known=Number.isSafeInteger(total)&&total>=view.items.length;
+ const knownPages=Number.isSafeInteger(pages)&&pages>=view.loadedPages;
+ return (known?'Показано '+view.items.length+' из '+total+' записей':'Загружено '+view.items.length+' записей')+' · страниц: '+view.loadedPages+(knownPages?' из '+pages:'')+(view.duplicates?' · дублей скрыто: '+view.duplicates:'')+(view.truncated?' · часть записей ограничена каталогом или лимитом страницы':'')+(view.cycle?' · повторяющаяся ссылка, подгрузка остановлена':'');
+}
+function renderCatalogPaging(){
+ const root=$('catalogpages');root.replaceChildren();
+ const count=$('catalogcount'),bar=$('catalogpageprogress');count.hidden=!current;bar.hidden=true;
+ if(!current)return;
+ count.textContent=catalogCountText(current);
+ const total=current.pagination.total_items;
+ if(Number.isSafeInteger(total)&&total>0&&total>=current.items.length){bar.max=total;bar.value=current.items.length;bar.hidden=false;bar.setAttribute('aria-label','Количество загруженных записей')}
+ const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=searching;b.onclick=action;root.append(b);return b};
+ if(current.previous)button('Предыдущая страница',()=>loadCatalog({id:current.id,q:'',token:current.previous},'push'));
+ if(current.next){button('Показать ещё',()=>loadCatalog(current,'more'));button('Загрузить все страницы',()=>loadCatalog(current,'all'))}
+ if(searching&&activeCatalog?.id!==undefined){const b=button('Остановить',()=> $('catalogstop').click());b.disabled=false;b.className='opds-stop-bottom'}
+}
+function appendCatalogCards(items,state){for(const book of items)$('books').append(opdsCard(book,state.id))}
+function replaceCatalogCards(view){resetOpdsCovers();$('books').replaceChildren();appendCatalogCards(view.items,view)}
+function catalogSnapshot(view){return {id:view.id,q:view.q,token:view.token,refreshToken:view.refreshToken,loadedPages:view.loadedPages}}
+function waitCatalogPage(op){return new Promise(resolve=>{op.delayDone=resolve;op.delayTimer=setTimeout(()=>{op.delayDone=null;op.delayTimer=null;resolve()},OPDS_PAGE_DELAY)})}
+function stopCatalogDelay(op){if(op.delayTimer!==null){clearTimeout(op.delayTimer);op.delayTimer=null;const done=op.delayDone;op.delayDone=null;if(done)done()}}
+function cancelledCatalog(){const e=Error('Запрос остановлен');e.opds={code:'catalog_cancelled'};return e}
+async function requestCatalogPage(state,token,refresh,operation){
+ if(operation.stopRequested)throw cancelledCatalog();
+ const randomBytes=new Uint8Array(16);const id=globalThis.crypto?.getRandomValues?Array.from(crypto.getRandomValues(randomBytes),b=>b.toString(16).padStart(2,'0')).join(''):'';
+ operation.id=id;operation.stopMonitor=id?monitorCatalog(state,id):()=>{};
+ $('catalogstop').hidden=false;
+ try{
+  const d=await api('/api/v1/catalogs/'+encodeURIComponent(state.id)+'/books?q='+encodeURIComponent(token?'':state.q||'')+(token?'&page_token='+encodeURIComponent(token):'')+(id?'&progress_id='+id:'')+(refresh?'&refresh=true':''));
+  if(operation.stopRequested)throw cancelledCatalog();
+  return d;
+ }finally{operation.stopMonitor();operation.id=''}
 }
 async function loadCatalog(state, mode='reset'){
-if(searching)return;searching=true;failedCatalog=null;$('catalogretry').hidden=true;$('catalog').disabled=true;$('catalogmsg').textContent='Получение каталога…';$('catalogback').disabled=true;
-try{
-const d=await api('/api/v1/catalogs/'+encodeURIComponent(state.id)+'/books?q='+encodeURIComponent(state.q||'')+(state.token?'&page_token='+encodeURIComponent(state.token):''));
-catalogShownAt=new Date();if(mode==='reset')history=[];else if(mode==='push'&&current)history.push(current);else if(mode==='back')history.pop();current=state;
-resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent=d.protocol+' · '+d.items.length+' записей (текущая страница)'+(d.truncated?' · показаны первые 100':'');
-for(const book of d.items)$('books').append(opdsCard(book,state.id));
-for(const n of d.pages||[])navButton(n.rel==='next'?'Следующая страница':'Предыдущая страница',n.token,$('catalogpages'));
-}catch(e){failedCatalog={state,mode};$('catalogretry').hidden=false;$('catalogmsg').textContent=e.message+(current&&catalogShownAt?' · сохранена предыдущая выдача ('+catalogShownAt.toLocaleTimeString()+'), не результат текущего запроса':'')}finally{searching=false;$('catalog').disabled=false;$('catalogback').disabled=!history.length}}
+ if(searching)return;
+ const append=mode==='more'||mode==='all',refresh=mode==='refresh',restore=mode==='back';
+ if(append&&(!current||!current.next))return;
+ searching=true;failedCatalog=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalog').disabled=true;$('catalogback').disabled=true;resetCatalogDetail();
+ const operation={id:'',state,stopMonitor:()=>{},stopping:false,stopRequested:false,delayTimer:null,delayDone:null};activeCatalog=operation;
+ $('catalogstop').hidden=false;$('catalogstop').disabled=false;
+ let view=append?current:newCatalogView(state);
+ const limit=mode==='all'?OPDS_BATCH_LIMIT:(refresh||restore)?Math.max(1,state.loadedPages||1):1;
+ let token=append?view.next:(refresh||restore)?(state.refreshToken||state.token):state.token;
+ let completed=0;
+ renderCatalogPaging();
+ try{
+  while(completed<limit){
+   if(operation.stopRequested)throw cancelledCatalog();
+   $('catalogmsg').textContent=(append?'Подгрузка страницы '+(view.loadedPages+1):refresh?'Обновление страницы '+(completed+1)+' из '+limit:restore?'Восстановление страницы '+(completed+1)+' из '+limit:'Получение каталога…')+(current?' · показана предыдущая выдача':'');
+   const d=await requestCatalogPage(state,token,refresh,operation);
+   const fresh=collectCatalogPage(view,d,token);
+   completed++;
+   if(append){appendCatalogCards(fresh,state);catalogShownAt=new Date();renderCatalogPaging()}
+   if(!view.next||completed>=limit)break;
+   $('catalogmsg').textContent='Загружено страниц: '+view.loadedPages+' · ожидание следующей страницы';
+   await waitCatalogPage(operation);
+   token=view.next;
+  }
+  if(operation.stopRequested)throw cancelledCatalog();
+  if(!append){
+   if(mode==='reset')history=[];
+   else if(mode==='push'&&current)history.push(catalogSnapshot(current));
+   else if(mode==='back')history.pop();
+   current=view;replaceCatalogCards(view);
+  }
+  catalogShownAt=new Date();
+  $('catalogmsg').textContent=current.protocol+' · '+catalogCountText(current)+(current.retries?' · повторов: '+current.retries:'')+(mode==='all'&&completed===limit&&current.next?' · пакет из '+limit+' страниц завершён, можно продолжить':'');
+ }catch(e){
+  const stopped=e.opds?.code==='catalog_cancelled'||operation.stopRequested;
+  failedCatalog=stopped?null:{state:append?current:state,mode};
+  $('catalogretry').hidden=stopped;
+  const p=e.opds?.progress;
+  $('catalogmsg').textContent=(stopped?'Запрос остановлен':e.friendly||e.message)+(p?.retries?' · повторов: '+p.retries:'')+(current?' · '+catalogCountText(current)+(append?' · полученные страницы сохранены':' · предыдущая выдача сохранена, не результат текущего запроса'):'');
+  if(e.opds&&!stopped){$('catalogdetail').hidden=false;$('catalogdetailtext').textContent=e.message}
+ }finally{
+  operation.stopMonitor();stopCatalogDelay(operation);activeCatalog=null;searching=false;$('catalogstop').hidden=true;$('catalogrefresh').disabled=!current;$('catalog').disabled=false;$('catalogback').disabled=!history.length;renderCatalogPaging()
+ }
+}
 $('catalogretry').onclick=()=>{if(failedCatalog)loadCatalog(failedCatalog.state,failedCatalog.mode)};
+$('catalogrefresh').onclick=()=>{if(current&&!searching)loadCatalog(current,'refresh')};
+$('catalogstop').onclick=async()=>{
+ const op=activeCatalog;if(!op||op.stopping||op.stopRequested)return;
+ op.stopRequested=true;op.stopping=true;op.stopMonitor();stopCatalogDelay(op);$('catalogstop').disabled=true;
+ $('catalogmsg').textContent='Остановка запроса…'+(current?' · полученные результаты сохраняются':'');
+ const id=op.id;if(!id)return;
+ try{
+  for(let i=0;i<8&&activeCatalog===op&&op.id===id;i++){
+   const d=await api('/api/v1/catalogs/'+encodeURIComponent(op.state.id)+'/cancel?progress_id='+id,{});
+   if(activeCatalog!==op||op.id!==id)return;
+   if(d.cancelled)return;
+   await new Promise(resolve=>setTimeout(resolve,250))
+  }
+ }catch(e){if(activeCatalog===op)$('catalogmsg').textContent='Остановка запрошена; сервер не подтвердил отмену: '+e.message}
+};
 function searchCatalog(q){const id=$('catalog').value;if(!id){$('catalogmsg').textContent='Нет настроенных каталогов';return}loadCatalog({id,q});}
-$('search').onsubmit=e=>{e.preventDefault();searchCatalog($('query').value.trim())};$('browse').onclick=()=>searchCatalog('');$('catalogback').onclick=()=>{if(history.length)loadCatalog(history[history.length-1],'back')};$('catalog').onchange=()=>{if(!searching){current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogmsg').textContent='';}};
+$('search').onsubmit=e=>{e.preventDefault();searchCatalog($('query').value.trim())};$('browse').onclick=()=>searchCatalog('');$('catalogback').onclick=()=>{if(history.length)loadCatalog(history[history.length-1],'back')};$('catalog').onchange=()=>{if(!searching){current=null;history=[];failedCatalog=null;catalogShownAt=null;$('catalogrefresh').disabled=true;$('catalogretry').hidden=true;$('catalogback').disabled=true;resetOpdsCovers();$('books').replaceChildren();$('catalogpages').replaceChildren();$('catalogcount').hidden=true;$('catalogpageprogress').hidden=true;$('catalogmsg').textContent='';resetCatalogDetail();}};
 </script>"""

@@ -73,3 +73,51 @@ def render_login(locale):
         en_current=' aria-current="true"' if locale == "en" else "",
         messages=json.dumps(catalog, ensure_ascii=False).replace("<", "\\u003c"),
     )
+
+
+SETUP_MESSAGES = {
+    "ru": {
+        "heading": "Первичная настройка",
+        "intro": "Создайте администратора <strong>admin</strong>. Чтобы подтвердить доступ к серверу, получите одноразовый код в терминале контейнера:",
+        "warning": "Код действует 15 минут. Не передавайте его другим лицам. Для удалённой настройки используйте HTTPS.",
+        "code": "Код установки",
+        "new_password": "Новый пароль",
+        "repeat": "Повторите пароль",
+        "show": "Показать",
+        "hide": "Скрыть",
+        "submit": "Создать администратора",
+        "language": "Язык интерфейса",
+        "upper": "Заглавная буква (A–Z)",
+        "lower": "Строчная буква (a–z)",
+        "digit": "Цифра (0–9)",
+        "special": "Спецсимвол из ",
+        "matches": "Пароли совпадают",
+        "length": "От {min} до {max} символов",
+        "invalid_code": "Код неверен или истёк. Получите новый код.",
+        "invalid_password": "Пароль не соответствует требованиям.",
+        "http_error": "Ошибка HTTP ",
+        "unavailable": "Сервер недоступен"
+    },
+    "en": {
+        "heading": "Initial setup",
+        "intro": "Create the <strong>admin</strong> account. To verify server access, obtain a one-time code in the container terminal:",
+        "warning": "The code is valid for 15 minutes. Do not share it. Use HTTPS for remote setup.",
+        "code": "Setup code",
+        "new_password": "New password",
+        "repeat": "Repeat password",
+        "show": "Show",
+        "hide": "Hide",
+        "submit": "Create administrator",
+        "language": "Interface language",
+        "upper": "Uppercase letter (A–Z)",
+        "lower": "Lowercase letter (a–z)",
+        "digit": "Digit (0–9)",
+        "special": "Special character from ",
+        "matches": "Passwords match",
+        "length": "{min} to {max} characters",
+        "invalid_code": "Invalid or expired code. Obtain a new code.",
+        "invalid_password": "Password does not meet the requirements.",
+        "http_error": "HTTP error ",
+        "unavailable": "Server unavailable"
+    }
+}

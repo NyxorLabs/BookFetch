@@ -61,26 +61,28 @@ def normalize(data):
             return result.getvalue()
 
 
-def fetch(catalog,token):
+def fetch(catalog,token,cache=None):
     from server import opds
     url=resolve(catalog,token)
     u=opds.catalog_url(url)
-    key=(opds_cache.fingerprint(catalog),url) if opds_cache.anonymous(catalog) else None
-    cached=opds_cache.COVERS.get(key)
+    cache=opds_cache.COVERS if cache is None else cache
+    key=opds_cache.cover_key(catalog,url)
+    cap=getattr(cache,"max_age",opds_cache.CAPS["cover"])
+    cached=cache.get(key)
     if cached is not None:
         return cached
 
     def load():
-        cached=opds_cache.COVERS.get(key)
+        cached=cache.get(key)
         if cached is not None:
             return cached
         raw,ttl=opds_net.response_data(url,opds.auth_headers(catalog,url),image=True,
-                                      cache_cap=opds_cache.CAPS["cover"] if key else 0)
+                                      cache_cap=cap if key else 0)
         try:
             jpeg=normalize(raw)
         except Exception:
             raise opds_net.Error("cover_invalid","body") from None
-        opds_cache.COVERS.put(key,jpeg,ttl)
+        cache.put(key,jpeg,ttl)
         return jpeg
 
     return opds_net.run(u.hostname,load,"cover")

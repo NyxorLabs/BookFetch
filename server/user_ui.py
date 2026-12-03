@@ -3,6 +3,8 @@ from server.layout import workspace_start
 from server.auth import PASSWORD_MIN, PASSWORD_MAX, PASSWORD_SPECIAL
 from html import escape
 import json
+from string import Template
+from server import i18n
 
 USERS_ADMIN = workspace_start("users") + """<main class="userspage">
 <section><h3>Создать пользователя</h3><p class="muted">У всех аккаунтов общие очередь, файлы, источники и настройки. Только администратор управляет пользователями.</p>
@@ -56,14 +58,31 @@ api('/api/v1/auth/me').then(d=>{$('accountname').textContent=d.username;$('accou
 </script>"""
 
 
-ADMIN_SETUP = """<div class="workspace"><main class="userspage"><section><h2>Первичная настройка</h2><p>Создайте администратора <strong>admin</strong>. Чтобы подтвердить доступ к серверу, получите одноразовый код в терминале контейнера:</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">docker compose exec bookfetch python -m server.admin setup-code</pre><p class="muted">Код действует 15 минут. Не передавайте его другим лицам. Для удалённой настройки используйте HTTPS.</p>
-<form id="setup"><label for="code">Код установки</label><div class="passwordrow"><input id="code" type="password" maxlength="43" required autocomplete="off" spellcheck="false" autocapitalize="none"><button id="showcode" type="button" aria-controls="code" aria-pressed="false">Показать</button></div><label for="pw">Новый пароль</label><div class="passwordrow"><input id="pw" type="password" autocomplete="new-password" maxlength="128" minlength="6" required><button id="showpw" type="button" aria-controls="pw" aria-pressed="false">Показать</button></div><ul id="rules" class="passwordrules"></ul><label for="repeat">Повторите пароль</label><div class="passwordrow"><input id="repeat" type="password" autocomplete="new-password" maxlength="128" required><button id="showrepeat" type="button" aria-controls="repeat" aria-pressed="false">Показать</button></div><div class="submitrow"><button id="submitsetup" class="primary" type="submit" disabled>Создать администратора</button></div></form><p id="msg" role="status" aria-live="polite"></p></section></main></div>
+_SETUP = Template("""<nav aria-label="${language}"><a href="/login?lang=ru" lang="ru"${ru_current}>Русский</a> · <a href="/login?lang=en" lang="en"${en_current}>English</a></nav><div class="workspace"><main class="userspage"><section><h2>${heading}</h2><p>${intro_before}<strong>admin</strong>${intro_after}</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">docker compose exec bookfetch python -m server.admin setup-code</pre><p class="muted">${warning}</p>
+<form id="setup"><label for="code">${code}</label><div class="passwordrow"><input id="code" type="password" maxlength="43" required autocomplete="off" spellcheck="false" autocapitalize="none"><button id="showcode" type="button" aria-controls="code" aria-pressed="false">${show}</button></div><label for="pw">${new_password}</label><div class="passwordrow"><input id="pw" type="password" autocomplete="new-password" maxlength="128" minlength="6" required><button id="showpw" type="button" aria-controls="pw" aria-pressed="false">${show}</button></div><ul id="rules" class="passwordrules"></ul><label for="repeat">${repeat}</label><div class="passwordrow"><input id="repeat" type="password" autocomplete="new-password" maxlength="128" required><button id="showrepeat" type="button" aria-controls="repeat" aria-pressed="false">${show}</button></div><div class="submitrow"><button id="submitsetup" class="primary" type="submit" disabled>${submit}</button></div></form><p id="msg" role="status" aria-live="polite"></p></section></main></div>
 <script>
-const $=id=>document.getElementById(id);
-const policy=""" + json.dumps({"min": PASSWORD_MIN, "max": PASSWORD_MAX, "special": PASSWORD_SPECIAL}, ensure_ascii=False) + """;
-for(const [field,control] of [['code','showcode'],['pw','showpw'],['repeat','showrepeat']]){$(control).onclick=()=>{const visible=$(field).type==='password';$(field).type=visible?'text':'password';$(control).textContent=visible?'Скрыть':'Показать';$(control).setAttribute('aria-pressed',String(visible))}}
+const messages=${messages};
+const $$=id=>document.getElementById(id);
+const policy=${policy};
+for(const [field,control] of [['code','showcode'],['pw','showpw'],['repeat','showrepeat']]){$$(control).onclick=()=>{const visible=$$(field).type==='password';$$(field).type=visible?'text':'password';$$(control).textContent=visible?messages.hide:messages.show;$$(control).setAttribute('aria-pressed',String(visible))}}
 let busy=false;
-function refresh(){const p=$('pw').value,n=Array.from(p).length,checks=[[n>=policy.min&&n<=policy.max,'От '+policy.min+' до '+policy.max+' символов'],[/[A-Z]/.test(p),'Заглавная буква (A–Z)'],[/[a-z]/.test(p),'Строчная буква (a–z)'],[/[0-9]/.test(p),'Цифра (0–9)'],[Array.from(p).some(c=>policy.special.includes(c)),'Спецсимвол из '+policy.special],[p.length>0&&p===$('repeat').value,'Пароли совпадают']];$('rules').replaceChildren(...checks.map(([ok,label])=>{const li=document.createElement('li');li.dataset.ok=String(ok);li.textContent=(ok?'✓ ':'○ ')+label;return li}));$('submitsetup').disabled=busy||!checks.every(([ok])=>ok)||$('code').value.trim().length!==43;return !$('submitsetup').disabled}
-for(const id of ['pw','repeat','code'])$(id).addEventListener('input',refresh);refresh();
-$('setup').onsubmit=async e=>{e.preventDefault();if(!refresh())return;const body={code:$('code').value.trim(),password:$('pw').value};busy=true;for(const id of ['pw','repeat','code'])$(id).value='';refresh();try{const r=await fetch('/api/v1/auth/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.ok||r.status===409){location.replace('/login');return}const d=await r.json();$('msg').textContent=({setup_code_invalid:'Код неверен или истёк. Получите новый код.',invalid_password:'Пароль не соответствует требованиям.'})[d.detail]||'Ошибка HTTP '+r.status}catch{$('msg').textContent='Сервер недоступен'}finally{busy=false;refresh()}};
-</script>"""
+function refresh(){const p=$$('pw').value,n=Array.from(p).length,checks=[[n>=policy.min&&n<=policy.max,messages.length.replace('{min}',policy.min).replace('{max}',policy.max)],[/[A-Z]/.test(p),messages.upper],[/[a-z]/.test(p),messages.lower],[/[0-9]/.test(p),messages.digit],[Array.from(p).some(c=>policy.special.includes(c)),messages.special+policy.special],[p.length>0&&p===$$('repeat').value,messages.matches]];$$('rules').replaceChildren(...checks.map(([ok,label])=>{const li=document.createElement('li');li.dataset.ok=String(ok);li.textContent=(ok?'✓ ':'○ ')+label;return li}));$$('submitsetup').disabled=busy||!checks.every(([ok])=>ok)||$$('code').value.trim().length!==43;return !$$('submitsetup').disabled}
+for(const id of ['pw','repeat','code'])$$(id).addEventListener('input',refresh);refresh();
+$$('setup').onsubmit=async e=>{e.preventDefault();if(!refresh())return;const body={code:$$('code').value.trim(),password:$$('pw').value};busy=true;for(const id of ['pw','repeat','code'])$$(id).value='';refresh();try{const r=await fetch('/api/v1/auth/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.ok||r.status===409){location.replace('/login');return}const d=await r.json();$$('msg').textContent=({setup_code_invalid:messages.invalid_code,invalid_password:messages.invalid_password})[d.detail]||messages.http_error+r.status}catch{$$('msg').textContent=messages.unavailable}finally{busy=false;refresh()}};
+</script>""")
+
+
+def render_admin_setup(locale):
+    messages = i18n.SETUP_MESSAGES[locale]
+    before, after = messages["intro"].split("<strong>admin</strong>")
+    return _SETUP.substitute(
+        **{key: escape(value) for key,value in messages.items()},
+        intro_before=escape(before), intro_after=escape(after),
+        ru_current=' aria-current="true"' if locale=="ru" else "",
+        en_current=' aria-current="true"' if locale=="en" else "",
+        policy=json.dumps({"min": PASSWORD_MIN, "max": PASSWORD_MAX, "special": PASSWORD_SPECIAL}, ensure_ascii=False),
+        messages=json.dumps(messages,ensure_ascii=False).replace("<","\\u003c"),
+    )
+
+
+ADMIN_SETUP = render_admin_setup("ru")

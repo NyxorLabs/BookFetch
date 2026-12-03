@@ -18,13 +18,8 @@ import urllib.error
 import urllib.request
 import zipfile
 
-if __package__:
-    from .registry_retry import run_docker
-else:
-    from registry_retry import run_docker
-
-PREVIOUS = "ghcr.io/nyxorlabs/bookfetch:2.0.3@sha256:1b1721c56515c90bfb4cd96bd129fcaf2debe2e6aae28dbae2272b8b480083a2"
-PREVIOUS_VERSION = "2.0.3"
+PREVIOUS = "ghcr.io/nyxorlabs/bookfetch:2.0.8@sha256:598c03341b9e11ca7e3f549980c0abea41a31a903a2600bcd8aacf6ffea09334"
+PREVIOUS_VERSION = "2.0.8"
 BASE = "http://127.0.0.1:8788"
 DB = Path("/data/bookfetch.sqlite3")
 STATE = Path("/data/.beta-ci-state.json")
@@ -187,6 +182,12 @@ def main():
         return
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise SystemExit("Run only on disposable CI runner")
+    # Only the runner has the CI helper. The same source is executed via
+    # stdin inside the isolated previous/candidate application containers.
+    if __package__:
+        from .registry_retry import run_docker
+    else:
+        from registry_retry import run_docker
     code = Path(__file__).read_bytes()
     name = "bookfetch-beta-upgrade-" + secrets.token_hex(6)
     with tempfile.TemporaryDirectory(prefix="bookfetch-beta-") as directory:
