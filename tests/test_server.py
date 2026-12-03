@@ -2900,6 +2900,40 @@ class ServerTests(unittest.TestCase):
         for label in ("Нет обложки","Ошибка загрузки обложки","Загрузка обложки","IntersectionObserver","resetOpdsCovers"):
             self.assertIn(label,DASHBOARD)
 
+    def test_opds_transport_phase_budgets(self):
+        from server import opds_net, engine
+        from unittest.mock import patch, Mock
+        import socket
+        import ssl
+        with patch.object(opds_net.time,"monotonic",return_value=100):
+            op=opds_net.Operation("example.org")
+            self.assertEqual(op.deadline,160)
+            self.assertEqual(op.timeout("dns",opds_net.DNS_TIMEOUT),5)
+            self.assertEqual(op.timeout("tls",opds_net.TLS_TIMEOUT),20)
+            self.assertEqual(op.timeout("headers",opds_net.HEADERS_TIMEOUT),30)
+            self.assertEqual(op.timeout("body",opds_net.BODY_IDLE_TIMEOUT),15)
+            cover=opds_net.Operation("example.org","cover")
+            self.assertEqual(cover.deadline,130)
+            self.assertEqual(cover.retries,0)
+        with patch.object(opds_net.time,"monotonic",return_value=148):
+            self.assertEqual(op.timeout("tls",opds_net.TLS_TIMEOUT),12)
+        with patch.object(opds_net.time,"monotonic",return_value=160):
+            with self.assertRaisesRegex(engine.ProviderError,"catalog_deadline"):
+                op.remaining()
+        address=(socket.AF_INET,socket.SOCK_STREAM,6,"",("93.184.216.34",443))
+        raw,tls,context=Mock(),Mock(),Mock()
+        context.wrap_socket.return_value=tls
+        with patch.object(opds_net,"resolve",return_value=[address]), patch.object(opds_net.socket,"socket",return_value=raw), patch.object(opds_net.ssl,"create_default_context",return_value=context), patch.object(opds_net.time,"monotonic",return_value=100):
+            operation=opds_net.Operation("example.org")
+            self.assertIs(opds_net.connect("example.org",operation),tls)
+            self.assertEqual([x.args[0] for x in raw.settimeout.call_args_list],[10,20])
+            context.wrap_socket.assert_called_once_with(raw,server_hostname="example.org")
+            tls.close.assert_not_called()
+            context.wrap_socket.side_effect=ssl.SSLCertVerificationError("fixture")
+            with self.assertRaisesRegex(engine.ProviderError,"tls_verify_failed"):
+                opds_net.connect("example.org",operation)
+            raw.close.assert_called()
+
     def test_completed_job_card_layout(self):
         from server.dashboard import DASHBOARD
         result=DASHBOARD.split("function audioResult(",1)[1].split("function audioActions(",1)[0]

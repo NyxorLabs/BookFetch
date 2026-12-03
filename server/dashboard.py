@@ -406,7 +406,7 @@ function opdsCard(book,catalogId){
    const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
    let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(ok)coverState('loaded','');else{img.remove();img.removeAttribute('src');coverState('error','Ошибка загрузки обложки')}done()};
    img.addEventListener('load',()=>finish(true),{once:true});img.addEventListener('error',()=>finish(false),{once:true});
-   const timer=setTimeout(()=>finish(false),15000);cover.append(img);img.src='/api/v1/catalogs/'+encodeURIComponent(catalogId)+'/cover?token='+encodeURIComponent(book.cover_token);
+   const timer=setTimeout(()=>finish(false),35000);cover.append(img);img.src='/api/v1/catalogs/'+encodeURIComponent(catalogId)+'/cover?token='+encodeURIComponent(book.cover_token);
   }});drainOpdsCovers()};
   if(opdsCoverObserver)opdsCoverObserver.observe(cover);else setTimeout(cover.opdsLoad,0);
  }else if(book.cover_status==='unsupported')coverState('error','Обложка недоступна: неподдерживаемая ссылка');

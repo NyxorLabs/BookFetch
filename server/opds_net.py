@@ -16,7 +16,13 @@ from contextlib import contextmanager
 
 from server import engine, opds_cache
 
-BUDGET = 25
+BUDGET = 60
+COVER_BUDGET = 30
+DNS_TIMEOUT = 5
+TCP_TIMEOUT = 10
+TLS_TIMEOUT = 20
+HEADERS_TIMEOUT = 30
+BODY_IDLE_TIMEOUT = 15
 MAX_FEED = 2 * 1024 * 1024
 LOG = logging.getLogger(__name__)
 _POOL = concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="opds")
@@ -43,9 +49,9 @@ class Error(engine.ProviderError):
 class Operation:
     def __init__(self, host, kind="metadata"):
         self.host = host
-        self.deadline = time.monotonic() + (8 if kind=="cover" else BUDGET)
+        self.deadline = time.monotonic() + (COVER_BUDGET if kind=="cover" else BUDGET)
         self.phase = "admission"
-        self.retries = 1
+        self.retries = 0 if kind == "cover" else 1
         self.request_id = secrets.token_hex(8)
         self.cancelled = threading.Event()
 
@@ -141,12 +147,14 @@ def run(host, work, kind="metadata"):
         error.request_id = op.request_id
         raise error from None
     except Error as error:
+        if str(error) == "catalog_deadline":
+            op.cancelled.set()
         error.request_id = op.request_id
         raise
 
 
 def resolve(host, op):
-    timeout = op.timeout("dns", 3)
+    timeout = op.timeout("dns", DNS_TIMEOUT)
     if not _DNS_SLOTS.acquire(blocking=False):
         raise Error("catalog_busy", "dns")
     try:
@@ -203,7 +211,7 @@ def phase_socket(sock, op, phase, limit):
 def connect(host, op):
     addresses = resolve(host, op)
     last = Error("connection_failed", "tcp")
-    tcp_deadline = time.monotonic() + 4
+    tcp_deadline = time.monotonic() + TCP_TIMEOUT
     for family, kind, proto, _, address in addresses:
         op.phase = "tcp"
         left = min(op.remaining(), tcp_deadline - time.monotonic())
@@ -211,12 +219,16 @@ def connect(host, op):
             raise last
         raw = socket.socket(family, kind, proto)
         tls = None
+        connected = False
         try:
             raw.settimeout(left)
             raw.connect(address)
-            raw.settimeout(op.timeout("tls", 6))
-            tls = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+            op.phase = "tls"
+            context = ssl.create_default_context()
+            raw.settimeout(op.timeout("tls", TLS_TIMEOUT))
+            tls = context.wrap_socket(raw, server_hostname=host)
             op.remaining()
+            connected = True
             return tls
         except ssl.SSLCertVerificationError:
             raise Error("tls_verify_failed", "tls") from None
@@ -231,7 +243,9 @@ def connect(host, op):
                 raise Error("tls_failed", "tls") from None
             last = Error("connection_failed", "tcp")
         finally:
-            if tls is None:
+            if not connected:
+                if tls is not None:
+                    tls.close()
                 raw.close()
     raise last
 
@@ -251,7 +265,7 @@ def response_data(url, auth=None, *, image=False, cache_cap=0):
     try:
         sock = connect(u.hostname, op)
         conn.sock = sock
-        with phase_socket(sock, op, "headers", 10):
+        with phase_socket(sock, op, "headers", HEADERS_TIMEOUT):
             conn.request("GET", (u.path or "/") + ("?" + u.query if u.query else ""),
                          headers={"Accept":"image/jpeg,image/png,image/webp,image/gif" if image else "application/atom+xml, application/opds+json, application/json, application/opensearchdescription+xml",
                                   "Accept-Encoding":"identity","User-Agent":"BookFetch-OPDS/1", **(auth or {})})
@@ -272,8 +286,8 @@ def response_data(url, auth=None, *, image=False, cache_cap=0):
             started=time.monotonic()
             data = bytearray()
             while True:
-                # The per-read cap is 5s; the operation deadline is also enforced.
-                with phase_socket(sock, op, "body", 5):
+                # Bound idle reads separately from the overall operation deadline.
+                with phase_socket(sock, op, "body", BODY_IDLE_TIMEOUT):
                     block = response.read1(min(65536, MAX_FEED + 1 - len(data)))
                 if not block:
                     break

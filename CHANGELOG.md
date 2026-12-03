@@ -2,6 +2,11 @@
 
 Application releases and user-visible changes. Documentation and catalog package revisions do not change the application version.
 
+## 2.0.5 — OPDS transport timeout regression
+
+- Увеличены ограниченные тайм-ауты сетевых фаз OPDS после измерений на TrueNAS. Общий бюджет метаданных 60 секунд, обложек 30 секунд; проверка TLS и пределы параллелизма сохранены.
+- Relaxed bounded OPDS phase timeouts after operator measurements; 60-second metadata and 30-second cover budgets, verified TLS and existing concurrency limits retained.
+
 ## 2.0.4 — OPDS cache and cover states
 
 - Кэш публичных метаданных, OpenSearch и обложек с учётом HTTP Cache-Control.

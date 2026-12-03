@@ -23,7 +23,7 @@ from pydantic import field_validator, model_validator
 from fastapi import Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, Response
 
-VERSION = "2.0.4"
+VERSION = "2.0.5"
 SCHEMA_VERSION = 14
 LOG = logging.getLogger(__name__)
 
