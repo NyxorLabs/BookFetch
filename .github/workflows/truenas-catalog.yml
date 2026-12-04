@@ -66,7 +66,7 @@ jobs:
           hashes = yaml.safe_load(Path("library/hashes.yaml").read_text())
           assert metadata["lib_version"] == "2.3.22"
           assert metadata["lib_version_hash"] == hashes["2.3.22"] == "9e1c926d174eeac7c158a956a7aa3e2d87b01c2e99c733dd500f388468e95213"
-          assert metadata["version"] == "1.0.8"
+          assert metadata["version"] == "1.0.9"
           assert str(metadata["app_version"]) == "2.1.0"
           assert isinstance(yaml.safe_load((app / "item.yaml").read_text()), dict)
           print("Upstream library hash and candidate/application versions verified.")
@@ -74,6 +74,22 @@ jobs:
           cp "$app/app.yaml" "$GITHUB_WORKSPACE/catalog-review/app.preflight.yaml"
           cp "$app/item.yaml" "$GITHUB_WORKSPACE/catalog-review/item.preflight.yaml"
           printf '%s\n' 'Preflight only: the CDN icon URL is synthetic and must not be submitted. Source and release links are public; upstream acceptance and native installation are not established.' > "$GITHUB_WORKSPACE/catalog-review/metadata-limitations.txt"
+      - name: Prepare explicit host-path opt-out fixtures for regression
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/truenas-apps"
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          root = Path("ix-dev/community/bookfetch/templates/test_values")
+          for name in ("mixed-values.yaml", "host-values.yaml"):
+              p = root / name
+              d = yaml.safe_load(p.read_text())
+              for store in d["storage"].values():
+                  if store["type"] == "host_path":
+                      store["host_path_config"].update(create_host_path=False, auto_permissions=False)
+              p.write_text(yaml.safe_dump(d, sort_keys=False))
+          PY
       - name: Render default and external storage scenarios
         run: |
           set -Eeuo pipefail
@@ -104,7 +120,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           for test in basic-values mixed-values host-values; do
-            python scripts/smoke_catalog.py "catalog-review/$test.yaml" "catalog/ix-dev/community/bookfetch/templates/test_values/$test.yaml"
+            python scripts/smoke_catalog.py "catalog-review/$test.yaml" "$RUNNER_TEMP/truenas-apps/ix-dev/community/bookfetch/templates/test_values/$test.yaml"
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -113,3 +129,81 @@ jobs:
           path: catalog-review/
           if-no-files-found: warn
           retention-days: 14
+
+  upstream-preflight:
+    # Each official test starts with fresh, absent host paths, like the PR matrix.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [basic-values.yaml, mixed-values.yaml, host-values.yaml]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.15'
+      - run: python -m pip install pyyaml
+      - name: Prepare the exact upstream base and candidate
+        run: |
+          set -Eeuo pipefail
+          target="$RUNNER_TEMP/upstream-apps"
+          git init "$target"
+          git -C "$target" remote add origin https://github.com/truenas/apps.git
+          git -C "$target" fetch --no-tags origin 2444eef7558750dfe51d7c16fbb43bb861b52fa7
+          git -C "$target" checkout -B master FETCH_HEAD
+          test "$(git -C "$target" rev-parse HEAD)" = 2444eef7558750dfe51d7c16fbb43bb861b52fa7
+          git -C "$target" switch -c bookfetch-preflight
+          test ! -e "$target/ix-dev/community/bookfetch"
+          cp -a catalog/ix-dev/community/bookfetch "$target/ix-dev/community/"
+          cd "$target"
+          # The CDN URL is a temporary validation fixture, never part of a submitted file.
+          # The reviewer must provide the real icon URL before upstream metadata can pass.
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          root = Path("ix-dev/community/bookfetch")
+          url = "https://media.sys.truenas.net/apps/bookfetch/icons/preflight-placeholder.png"
+          app, item = root / "app.yaml", root / "item.yaml"
+          assert not yaml.safe_load(app.read_text())["icon"]
+          assert not yaml.safe_load(item.read_text())["icon_url"]
+          # Preserve checked-in formatting so check_metadata detects drift.
+          app.write_text(app.read_text().replace("icon: ''", "icon: " + url))
+          item.write_text(item.read_text().replace("icon_url: ''", "icon_url: " + url))
+          PY
+          git add ix-dev/community/bookfetch
+          git -c user.name="BookFetch CI" -c user.email="ci@example.invalid" commit -m "Temporary local candidate for upstream preflight"
+          git diff --check master HEAD
+          test -z "$(git ls-files --eol ix-dev/community/bookfetch | grep -E '^i/(crlf|mixed)' || true)"
+          git diff --name-only master HEAD
+      - name: Official metadata freshness and port validation
+        if: matrix.test == 'basic-values.yaml'
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/upstream-apps"
+          python .github/scripts/port_validation.py
+          python .github/scripts/check_metadata.py --train community --app bookfetch
+      - name: Official dev catalog validation (temporary icon fixture)
+        if: matrix.test == 'basic-values.yaml'
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/upstream-apps"
+          docker run --platform linux/amd64 --rm -e FAKE_ENV=1 \
+            -v "$PWD:/workspace" ghcr.io/truenas/apps_validation:slim \
+            apps_dev_charts_validate validate --path /workspace
+      - name: Official repository lint
+        if: matrix.test == 'basic-values.yaml'
+        run: |
+          set -Eeuo pipefail
+          python -m pip install flake8 actionlint-py
+          cd "$RUNNER_TEMP/upstream-apps"
+          flake8 .
+          actionlint
+      - name: Run unmodified upstream app test suite on fresh directories
+        if: ${{ !cancelled() }}
+        env:
+          TEST_FILE: ${{ matrix.test }}
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/upstream-apps"
+          python .github/scripts/ci.py --train community --app bookfetch --test-file "$TEST_FILE" --skip-metadata

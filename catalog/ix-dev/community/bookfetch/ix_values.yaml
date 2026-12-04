@@ -9,7 +9,3 @@ images:
 consts:
   bookfetch_container_name: bookfetch
   perms_container_name: permissions
-  internal_web_port: 8788
-  data_path: /data
-  storage_path: /storage
-  export_path: /bookorbit-drop
