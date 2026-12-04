@@ -176,6 +176,13 @@ jobs:
           git diff --check master HEAD
           test -z "$(git ls-files --eol ix-dev/community/bookfetch | grep -E '^i/(crlf|mixed)' || true)"
           git diff --name-only master HEAD
+          # The validator container may generate root-owned ignored library copies.
+          # Keep a clean, runner-owned checkout of the exact same commit for ci.py.
+          runtime="$RUNNER_TEMP/upstream-runtime"
+          git clone --quiet --no-hardlinks --branch bookfetch-preflight "$target" "$runtime"
+          test "$(git -C "$runtime" rev-parse HEAD)" = "$(git rev-parse HEAD)"
+          test -z "$(git -C "$runtime" status --porcelain)"
+          test ! -e "$runtime/ix-dev/community/bookfetch/templates/library"
       - name: Official metadata freshness and port validation
         if: matrix.test == 'basic-values.yaml'
         run: |
@@ -208,5 +215,8 @@ jobs:
           TEST_FILE: ${{ matrix.test }}
         run: |
           set -Eeuo pipefail
-          cd "$RUNNER_TEMP/upstream-apps"
+          cd "$RUNNER_TEMP/upstream-runtime"
+          test "$(git rev-parse HEAD)" = "$(git -C "$RUNNER_TEMP/upstream-apps" rev-parse HEAD)"
+          test -z "$(git status --porcelain)"
+          test ! -e ix-dev/community/bookfetch/templates/library
           python .github/scripts/ci.py --train community --app bookfetch --test-file "$TEST_FILE" --skip-metadata
