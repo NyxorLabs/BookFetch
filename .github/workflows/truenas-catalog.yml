@@ -36,9 +36,9 @@ jobs:
           set -Eeuo pipefail
           git init "$RUNNER_TEMP/truenas-apps"
           git -C "$RUNNER_TEMP/truenas-apps" remote add origin https://github.com/truenas/apps.git
-          git -C "$RUNNER_TEMP/truenas-apps" fetch --depth 1 origin 2444eef7558750dfe51d7c16fbb43bb861b52fa7
+          git -C "$RUNNER_TEMP/truenas-apps" fetch --depth 1 origin 1ad32b384faae1912609d080d4d83a4ac818f9e4
           git -C "$RUNNER_TEMP/truenas-apps" checkout --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = 2444eef7558750dfe51d7c16fbb43bb861b52fa7
+          test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = 1ad32b384faae1912609d080d4d83a4ac818f9e4
           test ! -e "$RUNNER_TEMP/truenas-apps/ix-dev/community/bookfetch"
           cp -a catalog/ix-dev/community/bookfetch "$RUNNER_TEMP/truenas-apps/ix-dev/community/"
       - name: Validate upstream port allocation
@@ -66,7 +66,7 @@ jobs:
           hashes = yaml.safe_load(Path("library/hashes.yaml").read_text())
           assert metadata["lib_version"] == "2.3.22"
           assert metadata["lib_version_hash"] == hashes["2.3.22"] == "9e1c926d174eeac7c158a956a7aa3e2d87b01c2e99c733dd500f388468e95213"
-          assert metadata["version"] == "1.0.9"
+          assert metadata["version"] == "1.0.10"
           assert str(metadata["app_version"]) == "2.1.0"
           assert isinstance(yaml.safe_load((app / "item.yaml").read_text()), dict)
           print("Upstream library hash and candidate/application versions verified.")
@@ -150,9 +150,9 @@ jobs:
           target="$RUNNER_TEMP/upstream-apps"
           git init "$target"
           git -C "$target" remote add origin https://github.com/truenas/apps.git
-          git -C "$target" fetch --no-tags origin 2444eef7558750dfe51d7c16fbb43bb861b52fa7
+          git -C "$target" fetch --no-tags origin 1ad32b384faae1912609d080d4d83a4ac818f9e4
           git -C "$target" checkout -B master FETCH_HEAD
-          test "$(git -C "$target" rev-parse HEAD)" = 2444eef7558750dfe51d7c16fbb43bb861b52fa7
+          test "$(git -C "$target" rev-parse HEAD)" = 1ad32b384faae1912609d080d4d83a4ac818f9e4
           git -C "$target" switch -c bookfetch-preflight
           test ! -e "$target/ix-dev/community/bookfetch"
           cp -a catalog/ix-dev/community/bookfetch "$target/ix-dev/community/"
@@ -167,8 +167,12 @@ jobs:
           app, item = root / "app.yaml", root / "item.yaml"
           assert not yaml.safe_load(app.read_text())["icon"]
           assert not yaml.safe_load(item.read_text())["icon_url"]
+          # The internal version is not the first official catalog version.
+          # Test the exact intended PR version; only the CDN fixture differs.
+          assert yaml.safe_load(app.read_text())["version"] == "1.0.10"
           # Preserve checked-in formatting so check_metadata detects drift.
-          app.write_text(app.read_text().replace("icon: ''", "icon: " + url))
+          app.write_text(app.read_text().replace("version: 1.0.10", "version: 1.0.0").replace("icon: ''", "icon: " + url))
+          assert yaml.safe_load(app.read_text())["version"] == "1.0.0"
           item.write_text(item.read_text().replace("icon_url: ''", "icon_url: " + url))
           PY
           git add ix-dev/community/bookfetch
@@ -176,6 +180,20 @@ jobs:
           git diff --check master HEAD
           test -z "$(git ls-files --eol ix-dev/community/bookfetch | grep -E '^i/(crlf|mixed)' || true)"
           git diff --name-only master HEAD
+          python - <<'PY'
+          import subprocess
+          expected = {
+              "README.md", "app.yaml", "item.yaml", "ix_values.yaml", "questions.yaml",
+              "templates/docker-compose.yaml", "templates/test_values/basic-values.yaml",
+              "templates/test_values/mixed-values.yaml", "templates/test_values/host-values.yaml",
+          }
+          prefix = "ix-dev/community/bookfetch/"
+          actual = set(subprocess.check_output(
+              ["git", "diff", "--name-only", "master", "HEAD"], text=True
+          ).splitlines())
+          assert actual == {prefix + name for name in expected}, actual
+          print("Exact nine-file app addition verified")
+          PY
           # The validator container may generate root-owned ignored library copies.
           # Keep a clean, runner-owned checkout of the exact same commit for ci.py.
           runtime="$RUNNER_TEMP/upstream-runtime"
