@@ -66,7 +66,7 @@ jobs:
           hashes = yaml.safe_load(Path("library/hashes.yaml").read_text())
           assert metadata["lib_version"] == "2.3.22"
           assert metadata["lib_version_hash"] == hashes["2.3.22"] == "9e1c926d174eeac7c158a956a7aa3e2d87b01c2e99c733dd500f388468e95213"
-          assert metadata["version"] == "1.0.7"
+          assert metadata["version"] == "1.0.8"
           assert str(metadata["app_version"]) == "2.1.0"
           assert isinstance(yaml.safe_load((app / "item.yaml").read_text()), dict)
           print("Upstream library hash and candidate/application versions verified.")
@@ -84,6 +84,22 @@ jobs:
             cp ix-dev/community/bookfetch/templates/rendered/docker-compose.yaml "$GITHUB_WORKSPACE/catalog-review/$test.yaml"
             python "$GITHUB_WORKSPACE/scripts/check_catalog_render.py" "$GITHUB_WORKSPACE/catalog-review/$test.yaml" "ix-dev/community/bookfetch/templates/test_values/$test.yaml"
           done
+      - name: Validate disabled provider rendering
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/truenas-apps"
+          app=ix-dev/community/bookfetch
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          root = Path("ix-dev/community/bookfetch/templates/test_values")
+          values = yaml.safe_load((root / "host-values.yaml").read_text())
+          values["bookfetch"]["yandex_enabled"] = False
+          (root / "disabled-values.yaml").write_text(yaml.safe_dump(values, sort_keys=False))
+          PY
+          python .github/scripts/ci.py --app bookfetch --train community --test-file disabled-values.yaml --render-only=true --skip-metadata
+          cp "$app/templates/rendered/docker-compose.yaml" "$GITHUB_WORKSPACE/catalog-review/disabled-values.yaml"
+          python "$GITHUB_WORKSPACE/scripts/check_catalog_render.py" "$GITHUB_WORKSPACE/catalog-review/disabled-values.yaml" "$app/templates/test_values/disabled-values.yaml"
       - name: Run rendered catalog configurations
         run: |
           set -Eeuo pipefail

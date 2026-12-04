@@ -54,6 +54,8 @@ def check(config, values):
                      ("oauth_callback_url", "BOOKFETCH_OAUTH_CALLBACK_URL")):
         expected = values["bookfetch"].get(key, "") if values["bookfetch"]["yandex_enabled"] else ""
         assert app["environment"][env] == expected, f"Unexpected OAuth configuration: {env}"
+    for entry in values["bookfetch"]["additional_envs"]:
+        assert app["environment"][entry["name"]] == entry["value"]
     if managed:
         assert not any(key.startswith("BOOKFETCH_OAUTH_") for key in services["permissions"].get("environment", {}))
     assert any(p["name"] == "Web UI" and int(p["port"]) == values["network"]["web_port"]["port_number"] for p in config["x-portals"])
