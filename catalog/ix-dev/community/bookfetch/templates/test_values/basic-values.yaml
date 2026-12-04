@@ -25,6 +25,8 @@ network:
     host_ips:
       - 127.0.0.1
 
+  networks: []
+
 labels: []
 
 ix_volumes:
@@ -51,3 +53,4 @@ storage:
       dataset_name: export
       acl_enable: false
       create_host_path: true
+  additional_storage: []

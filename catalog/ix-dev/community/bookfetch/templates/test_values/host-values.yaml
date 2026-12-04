@@ -27,6 +27,8 @@ network:
     host_ips:
       - 127.0.0.1
 
+  networks: []
+
 labels: []
 
 ix_volumes:
@@ -56,3 +58,11 @@ storage:
       acl_enable: false
       create_host_path: true
       auto_permissions: true
+  additional_storage:
+    - type: host_path
+      mount_path: /extra-readonly
+      read_only: true
+      host_path_config:
+        path: /opt/tests/bookfetch-external/extra_readonly
+        create_host_path: true
+        auto_permissions: false

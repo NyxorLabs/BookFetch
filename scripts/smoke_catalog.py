@@ -8,7 +8,7 @@ import time
 import urllib.request
 
 import yaml
-from check_catalog_render import check, DEST
+from check_catalog_render import check, storage_entries
 
 
 def run(*args, capture=False, check_exit=True):
@@ -36,10 +36,10 @@ def main():
     compose = ("docker", "compose", "-p", project, "-f", str(compose_path))
     external = {}
     fixtures = {}
-    for key in DEST:
-        store = values["storage"][key]
+    entries = storage_entries(values)
+    for key, target, store in entries:
         managed = store["type"] == "ix_volume"
-        source = values["ix_volumes"][key] if managed else store["host_path_config"]["path"]
+        source = values["ix_volumes"][store["ix_volume_config"]["dataset_name"]] if managed else store["host_path_config"]["path"]
         path = Path(source)
         if (len(path.parts) != 5 or path.parts[:3] != ("/", "opt", "tests")
                 or not path.parts[3].startswith("bookfetch") or path.name != key
@@ -93,7 +93,11 @@ def main():
             "db=pathlib.Path('/data/bookfetch.sqlite3');assert db.is_file();"
             "conn=sqlite3.connect('file:/data/bookfetch.sqlite3?mode=ro',uri=True);"
             "assert conn.execute('PRAGMA quick_check').fetchone()==('ok',);conn.close();"
-            "paths=[pathlib.Path(p)/'.catalog-ci-probe' for p in ('/data','/storage','/bookorbit-drop')];"
+            f"paths=[pathlib.Path(p)/'.catalog-ci-probe' for p in {tuple(target for _, target, store in entries if not store.get('read_only', False))!r}];"
+            f"readonly=[pathlib.Path(p) for p in {tuple(target for _, target, store in entries if store.get('read_only', False))!r}];"
+            "assert all((p/'existing-sentinel').is_file() and not os.access(p,os.W_OK) for p in readonly);"
+            "from server.storage import mounted_roots;"
+            f"assert set({[target for _, target, _ in entries if target.startswith('/extra-')]!r}) <= set(mounted_roots());"
             "[(p.write_text('persistent') if sys.argv[1]=='create' else None) for p in paths];"
             "assert all(p.read_text()=='persistent' for p in paths);"
             "tmp=pathlib.Path('/tmp/catalog-ci-probe');tmp.write_text('ok');tmp.unlink();"

@@ -7,6 +7,16 @@ IMAGE = "ghcr.io/nyxorlabs/bookfetch:2.1.0@sha256:5af89d1e2342dd6b4f541b4ec2ffd6
 DEST = {"data": "/data", "storage": "/storage", "export": "/bookorbit-drop"}
 
 
+def storage_entries(values):
+    entries = [(key, target, values["storage"][key]) for key, target in DEST.items()]
+    for store in values["storage"].get("additional_storage", []):
+        target = store["mount_path"]
+        key = (store.get("ix_volume_config", {}).get("dataset_name")
+               if store["type"] == "ix_volume" else target.strip("/").replace("-", "_"))
+        entries.append((key, target, store))
+    return entries
+
+
 def check(config, values):
     services = config["services"]
     app = services["bookfetch"]
@@ -16,28 +26,56 @@ def check(config, values):
     assert "ALL" in app.get("cap_drop", []) and not app.get("cap_add")
     assert any("no-new-privileges" in x and "true" in x for x in app["security_opt"])
     assert app.get("network_mode") != "host"
-    ports = app["ports"]
-    assert len(ports) == 1 and int(ports[0]["published"]) == values["network"]["web_port"]["port_number"]
-    assert int(ports[0]["target"]) == 8788
-    assert ports[0]["host_ip"] == "127.0.0.1"
+    web_port = values["network"]["web_port"]
+    mode = web_port["bind_mode"]
+    ports = app.get("ports", [])
+    if mode == "published":
+        assert len(ports) == 1 and int(ports[0]["published"]) == web_port["port_number"]
+        assert int(ports[0]["target"]) == 8788 and ports[0]["host_ip"] == "127.0.0.1"
+    else:
+        assert not ports
+        if mode == "exposed":
+            assert any(str(port).split("/")[0] == "8788" for port in app.get("expose", []))
+    for network in values["network"].get("networks", []):
+        name = network["name"]
+        assert config["networks"][name]["external"] is True
+        assert name in app["networks"]
+        for container in network["containers"]:
+            if container["name"] == "bookfetch":
+                assert set(container.get("config", {}).get("aliases", [])) <= set(app["networks"][name].get("aliases", []))
     tmp = [x for x in app["tmpfs"] if x.startswith("/tmp:")]
     assert len(tmp) == 1
     opts = set(tmp[0].split(":", 1)[1].split(","))
     assert {"mode=0770", "size=33554432", f'uid={values["run_as"]["user"]}', f'gid={values["run_as"]["group"]}'} <= opts
     assert "exec" not in opts
     volumes = {v["target"]: v for v in app["volumes"]}
-    assert set(volumes) == set(DEST.values())
+    entries = storage_entries(values)
+    assert set(volumes) == {target for _, target, _ in entries}
     managed = []
     external = []
-    for key, target in DEST.items():
-        store = values["storage"][key]
+    for key, target, store in entries:
+        volume = volumes[target]
+        assert bool(volume.get("read_only", False)) == bool(store.get("read_only", False))
         if store["type"] == "ix_volume":
-            source = values["ix_volumes"][key]
-            managed.append(source)
-        else:
-            source = store["host_path_config"]["path"]
+            source = values["ix_volumes"][store["ix_volume_config"]["dataset_name"]]
+            cfg = store["ix_volume_config"]
+            if not cfg.get("acl_enable", False) and cfg.get("auto_permissions", True) and not store.get("read_only", False):
+                managed.append(source)
+            else:
+                external.append(source)
+        elif store["type"] == "host_path":
+            cfg = store["host_path_config"]
+            source = cfg["acl"]["path"] if cfg.get("acl_enable", False) else cfg["path"]
             external.append(source)
-        assert volumes[target]["source"] == source and not volumes[target].get("read_only", False)
+        else:
+            assert store["type"] in ("cifs", "nfs")
+            assert volume["type"] == "volume"
+            driver = config["volumes"][volume["source"]]["driver_opts"]
+            assert driver["type"] == store["type"]
+            cfg = store[store["type"] + "_config"]
+            assert driver["device"] == (f"//{cfg['server']}/{cfg['path'].strip('/')}" if store["type"] == "cifs" else f":{cfg['path']}")
+            continue
+        assert volume["source"] == source
     if managed:
         assert set(services) == {"bookfetch", "permissions"}
         perms = services["permissions"]
@@ -47,7 +85,8 @@ def check(config, values):
     else:
         assert set(services) == {"bookfetch"}
     assert app["environment"]["BOOKFETCH_EXPORT_ENABLED"] == ("1" if values["bookfetch"]["export_enabled"] else "0")
-    assert app["environment"]["BOOKFETCH_SECURE_COOKIE"] == "0"
+    assert app["environment"]["BOOKFETCH_DATA_DIR"] == "/data"
+    assert app["environment"]["BOOKFETCH_SECURE_COOKIE"] == ("1" if values["bookfetch"]["secure_cookie"] else "0")
     assert app["environment"]["BOOKFETCH_YANDEX_ENABLED"] == ("1" if values["bookfetch"]["yandex_enabled"] else "0")
     for key, env in (("oauth_client_id", "BOOKFETCH_OAUTH_CLIENT_ID"),
                      ("oauth_client_secret", "BOOKFETCH_OAUTH_CLIENT_SECRET"),
@@ -58,7 +97,10 @@ def check(config, values):
         assert app["environment"][entry["name"]] == entry["value"]
     if managed:
         assert not any(key.startswith("BOOKFETCH_OAUTH_") for key in services["permissions"].get("environment", {}))
-    assert any(p["name"] == "Web UI" and int(p["port"]) == values["network"]["web_port"]["port_number"] for p in config["x-portals"])
+    if mode == "published":
+        assert any(p["name"] == "Web UI" and int(p["port"]) == web_port["port_number"] for p in config["x-portals"])
+    else:
+        assert not config["x-portals"]
     print("Rendered catalog invariants passed.")
 
 

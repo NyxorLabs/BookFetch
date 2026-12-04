@@ -9,3 +9,4 @@ images:
 consts:
   bookfetch_container_name: bookfetch
   perms_container_name: permissions
+  data_path: /data
