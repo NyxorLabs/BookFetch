@@ -189,10 +189,13 @@ jobs:
           set -Eeuo pipefail
           cd "$RUNNER_TEMP/upstream-apps"
           docker run --platform linux/amd64 --rm -e FAKE_ENV=1 \
-            -v "$PWD:/workspace" ghcr.io/truenas/apps_validation:slim \
-            apps_dev_charts_validate validate --path /workspace
+            -v "$PWD:/workspace" --entrypoint /bin/bash ghcr.io/truenas/apps_validation:slim \
+            -ec 'git config --global --add safe.directory /workspace
+            git -C /workspace rev-parse --is-inside-work-tree
+            git -C /workspace ls-files -- "ix-dev/*/*/templates/library/*"
+            exec apps_dev_charts_validate validate --path /workspace'
       - name: Official repository lint
-        if: matrix.test == 'basic-values.yaml'
+        if: ${{ !cancelled() && matrix.test == 'basic-values.yaml' }}
         run: |
           set -Eeuo pipefail
           python -m pip install flake8 actionlint-py
