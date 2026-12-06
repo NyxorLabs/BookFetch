@@ -3805,6 +3805,90 @@ class ServerTests(unittest.TestCase):
             self.assertFalse(blocked.exists())
             self.assertTrue(all("/content/" not in path for path in calls))
 
+    def test_serial_stale_raster_manifest(self):
+        import io
+        import zipfile
+        from PIL import Image
+        from server import metadata, prepare_epub, prepare_serial, engine
+        opf=metadata.OPF
+        ncx=prepare_serial.NCX
+        source="https://fixture.invalid/serial"
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            cover=io.BytesIO()
+            Image.new("RGB",(8,8),"blue").save(cover,format="JPEG")
+            def fixture(index, mode="orphan"):
+                path=root/f"{index}.epub"
+                pages=2 if index==1 else 4 if index==9 else 1
+                entries=[]
+                refs=[]
+                page_data={}
+                for n in range(pages):
+                    name=f"page{n}.html"
+                    entries.append(f'<item id="p{n}" href="{name}" media-type="application/xhtml+xml"/>')
+                    refs.append(f'<itemref idref="p{n}"/>')
+                    link='<img src="absent.jpg">' if mode=="html" else '<img src="absent%2ejpg">' if mode=="encoded" else ""
+                    page_data[name]=f'<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body><p>Fixture {index}.{n}</p>{link}</body></html>'.encode()
+                extra=""
+                md=""
+                guide=""
+                if index==1:
+                    extra='<item id="cover" href="cover.jpg" media-type="image/jpeg"/><item id="stale" href="absent.jpg" media-type="image/jpeg"/>'
+                    md='<meta name="cover" content="stale"/>' if mode=="cover" else '<meta name="cover" content="cover"/>'
+                    guide='<guide><reference type="cover" title="Fixture" href="absent.jpg"/></guide>' if mode=="guide" else '<guide><reference type="cover" title="Fixture" href="cover.jpg"/></guide>'
+                    if mode=="fallback":
+                        entries[0]=entries[0].replace(' id="p0"',' id="p0" fallback="stale"')
+                    if mode=="duplicate":
+                        extra+='<item id="stale" href="style.css" media-type="text/css"/>'
+                    if mode=="missing_text":
+                        extra=extra.replace('href="absent.jpg" media-type="image/jpeg"','href="absent.jpg" media-type="application/xhtml+xml"')
+                with zipfile.ZipFile(path,"w") as z:
+                    z.writestr("META-INF/","")
+                    z.writestr("META-INF/container.xml",'<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+                    z.writestr("OEBPS/","")
+                    z.writestr("OEBPS/content.opf",f'<package xmlns="{opf[1:-1]}" version="2.0"><metadata>{md}</metadata><manifest><item id="toc" href="toc.ncx" media-type="application/x-dtbncx+xml"/>{extra}{"".join(entries)}<item id="css" href="style.css" media-type="text/css"/></manifest><spine toc="toc">{"".join(refs)}</spine>{guide}</package>')
+                    z.writestr("OEBPS/toc.ncx",f'<ncx xmlns="{ncx[1:-1]}"><navMap><navPoint id="n"><navLabel><text>Fixture</text></navLabel><content src="page0.html"/></navPoint></navMap></ncx>')
+                    z.writestr("OEBPS/style.css","p { background: url(absent.jpg); }" if mode=="css" else "p { color: black; }")
+                    for name,data in page_data.items():
+                        z.writestr("OEBPS/"+name,data)
+                    if index==1:
+                        z.writestr("OEBPS/cover.jpg",cover.getvalue())
+                    if mode=="case":
+                        z.writestr("OEBPS/Absent.jpg",cover.getvalue())
+                    if mode=="protected":
+                        z.writestr("META-INF/encryption.xml","<encrypted/>")
+                    z.writestr("meta.json","{}")
+                    z.writestr("meta_encrypted.json","{}")
+                return path,page_data
+            episodes=[fixture(i) for i in range(1,10)]
+            originals=[p.read_bytes() for p,_ in episodes]
+            target=root/"merged.epub"
+            prepare_serial.merge([(str(i),p) for i,(p,_) in enumerate(episodes,1)],target,{"title":"Fixture"},source)
+            engine.validate(target,"epub",lambda:None)
+            with zipfile.ZipFile(target) as z:
+                self.assertEqual(z.infolist()[0].filename,"mimetype")
+                self.assertEqual(z.infolist()[0].compress_type,zipfile.ZIP_STORED)
+                pkg=metadata.xml(z,"OEBPS/content.opf")
+                self.assertEqual(len(pkg.findall(opf+"spine/"+opf+"itemref")),13)
+                self.assertEqual(len(metadata.xml(z,"OEBPS/toc.ncx").findall(ncx+"navMap/"+ncx+"navPoint")),9)
+                for item in pkg.findall(opf+"manifest/"+opf+"item"):
+                    name=prepare_epub.resource("OEBPS/content.opf",item.get("href"))
+                    self.assertIn(name,z.namelist())
+                    self.assertFalse(name.endswith("absent.jpg"))
+                for i,(_,pages) in enumerate(episodes,1):
+                    for name,data in pages.items():
+                        self.assertEqual(z.read(f"OEBPS/e{i:03d}/OEBPS/{name}"),data)
+                self.assertFalse(any(name.endswith(("meta.json","meta_encrypted.json")) for name in z.namelist()))
+            self.assertEqual([p.read_bytes() for p,_ in episodes],originals)
+            for mode in ("html","encoded","css","cover","guide","fallback","duplicate","missing_text","case","protected"):
+                with self.subTest(mode=mode):
+                    bad,_=fixture(1,mode)
+                    rejected=root/"rejected.epub"
+                    with self.assertRaises((prepare_epub.PreparationError,engine.ProviderError)):
+                        prepare_serial.merge([("Fixture",bad)],rejected,{},source)
+                    self.assertFalse(rejected.exists())
+
+
     def test_serial_resume_cache_conditional_get(self):
         import asyncio
         import io

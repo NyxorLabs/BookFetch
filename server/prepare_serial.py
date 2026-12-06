@@ -4,6 +4,7 @@ Preserve resource bytes and nested NCX navigation; fail closed on invalid
 packages, protection, unsafe paths and size limits. No network operations.
 """
 import os
+import re
 import io
 import warnings
 import shutil
@@ -23,6 +24,70 @@ PROTECTED = {"meta-inf/encryption.xml", "meta-inf/rights.xml", "meta-inf/license
 
 def fail():
     raise prepare_epub.PreparationError("serial_merge_failed")
+
+
+# Exceptional recovery for a static EPUB 2 with a stale raster declaration.
+# Refuse ambiguous/encoded references rather than guessing or rewriting text.
+_STATIC_TEXT = {"application/xhtml+xml", "text/html", "text/css", "application/x-dtbncx+xml"}
+_RASTER = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "gif": "image/gif"}
+_AMBIGUOUS = re.compile(r"[&\\\x00]|%[0-9a-f]{2}|<\s*(?:script|svg|object|iframe|embed|applet)\b|\bon[a-z]+\s*=|javascript\s*:|data\s*:|@import\b", re.I)
+
+
+def unused_raster(src, package, item, opf, names, check):
+    """Only omit a missing, demonstrably unused raster from a simple static package.
+
+    No source bytes are changed. A conservative false rejection is preferable to
+    dropping a resource whose references cannot be confidently inspected.
+    """
+    filename = item.get("href", "")
+    ident = item.get("id")
+    if (set(item.attrib) != {"id", "href", "media-type"}
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*\.(?:jpe?g|png|gif)", filename, re.I)
+            or _RASTER.get(filename.rsplit(".", 1)[-1].lower()) != item.get("media-type")):
+        return False
+    path = prepare_epub.resource(opf, filename)
+    if not path or any(info.filename.rstrip("/").lower() == path.lower() for info in src.infolist()):
+        return False
+    needle = filename.lower()
+    for node in package.iter():
+        check()
+        if node is item:
+            continue
+        for key, value in node.attrib.items():
+            if (value == ident or needle in value.lower()
+                    or key == "{http://www.w3.org/XML/1998/namespace}base"
+                    or (key.rsplit("}", 1)[-1] in ("href", "src") and _AMBIGUOUS.search(value))):
+                return False
+    declared = {}
+    for other in package.find(OPF+"manifest").findall(OPF+"item"):
+        check()
+        if other is item:
+            continue
+        name = prepare_epub.resource(opf, other.get("href", ""))
+        media = other.get("media-type")
+        if (not name or name not in names or name in declared
+                or media not in _STATIC_TEXT | set(_RASTER.values())):
+            return False
+        declared[name] = media
+    ignored = {"mimetype", "META-INF/container.xml", opf, "meta.json", "meta_encrypted.json"}
+    if names - declared.keys() - ignored:
+        return False
+    total = 0
+    for name, media in declared.items():
+        check()
+        if media not in _STATIC_TEXT:
+            continue
+        info = src.getinfo(name)
+        total += info.file_size
+        if not 0 <= info.file_size <= 1024*1024 or total > 16*1024*1024:
+            return False
+        try:
+            content = src.read(info).decode("utf-8")
+        except UnicodeError:
+            return False
+        if needle in content.lower() or _AMBIGUOUS.search(content):
+            return False
+    return True
 
 
 def cover_jpeg(path):
@@ -118,11 +183,17 @@ def merge(episodes, target, details, source_url, check=lambda:None, *, cover=Non
                             rights.add(notice)
                             etree.SubElement(md,DC+"rights").text=notice
                     items={}
+                    seen_ids=set()
                     for index,item in enumerate(old_manifest.findall(OPF+"item"),1):
                         ident=item.get("id")
                         href=prepare_epub.resource(opf,item.get("href",""))
                         media=item.get("media-type")
-                        if not ident or ident in items or not href or href not in names or not media:
+                        if not ident or ident in seen_ids or not href or not media:
+                            fail()
+                        seen_ids.add(ident)
+                        if href not in names:
+                            if unused_raster(src,old,item,opf,names,check):
+                                continue
                             fail()
                         items[ident]=(href,media,"e"+str(number)+"_"+str(index),item)
                     toc_id=old_spine.get("toc")
