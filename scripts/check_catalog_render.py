@@ -36,8 +36,10 @@ def check(config, values):
     mode = web_port["bind_mode"]
     ports = app.get("ports", [])
     if mode == "published":
-        assert len(ports) == 1 and int(ports[0]["published"]) == web_port["port_number"]
-        assert int(ports[0]["target"]) == port_number and ports[0]["host_ip"] == "127.0.0.1"
+        expected_hosts = set(web_port.get("host_ips") or ["0.0.0.0", "::"])
+        assert len(ports) == len(expected_hosts)
+        assert {p["host_ip"] for p in ports} == expected_hosts
+        assert all(int(p["published"]) == port_number and int(p["target"]) == port_number for p in ports)
     else:
         assert not ports
         if mode == "exposed":

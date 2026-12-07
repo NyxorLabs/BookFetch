@@ -13,44 +13,34 @@ bookfetch:
   export_enabled: false
   secure_cookie: false
   additional_envs: []
+network:
+  web_port:
+    bind_mode: published
+    port_number: 30652
 
 run_as:
   user: 568
   group: 568
 
-network:
-  web_port:
-    bind_mode: published
-    port_number: 30652
-    host_ips:
-      - 127.0.0.1
-
-  networks: []
-
-labels: []
-
 ix_volumes:
-  data: /opt/tests/bookfetch/data
-  storage: /opt/tests/bookfetch/storage
-  export: /opt/tests/bookfetch/export
+  data: /opt/tests/mnt/data
+  storage: /opt/tests/mnt/storage
+  export: /opt/tests/mnt/export
 
 storage:
   data:
     type: ix_volume
     ix_volume_config:
       dataset_name: data
-      acl_enable: false
       create_host_path: true
   storage:
     type: ix_volume
     ix_volume_config:
       dataset_name: storage
-      acl_enable: false
       create_host_path: true
   export:
     type: ix_volume
     ix_volume_config:
       dataset_name: export
-      acl_enable: false
       create_host_path: true
   additional_storage: []
