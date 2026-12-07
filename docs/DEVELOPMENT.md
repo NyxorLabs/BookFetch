@@ -31,3 +31,14 @@ For deployment use the [installation guide](DEPLOY-002.md). Do not use productio
 Server CI remains triggered on every main push and pull request. A lightweight full-history checkout computes the complete Git diff (without rename folding), and skips the heavy build only if all changed paths belong to explicitly documented non-runtime categories. Unknown paths, invalid/missing revisions, empty diffs, release or workflow changes and manual or scheduled runs select full validation. Lightweight runs retain branding and README Compose-snippet equality checks. Installation example runtime tests run on actual example or checker changes, and catalog tests retain their existing specialized triggers. The full history audit still runs on every main push. Full Server CI is scheduled for Mondays at 03:23 UTC and remains manually runnable. Scheduled runs do not publish. No mandatory publication checks have been removed.
 
 Initial CI-001 validation at ad36d63d8ab75a152a30dce040e857ed8c8c9479 passed: Server CI 46927233019 selected the full route for workflow changes, completed its test job and skipped publishing. Installation examples 46927233102 and history audit 46927233107 also passed. This documentation-only follow-up is intended to exercise the lightweight route on a real push, without rebuilding or republishing an image.
+
+## COMICS-001-SERVER — deferred comic archive fix
+
+Status: planned; defer implementation until Android comic acceptance is complete. Do not change the current server version or publish a container for this task yet.
+
+- Current server adapter rejects the source-provided external comic archive origin in `server/yandex.py`.
+- Owner's TrueNAS diagnostics on 2026-12-07 (DIAG-003–005): HEAD returned 403 with and without authentication; ordinary GET returned 403 without authentication and 200 with authentication. One temporary archive, 27,922,342 bytes, passed ZIP CRC and decoding of all 306 JPEG pages; no encryption markers were detected. Temporary archive removed. These observations establish technical behavior for one tested item, not general export permission or a documented token audience.
+- Revisit the server comic adapter after Android acceptance, using the observed results and the reviewed Android implementation as evidence. Verify authorized export and credential scope before enabling authenticated CDN access; preserve TLS verification, explicit access-denial handling, public-address validation, credential isolation and archive protection checks. No official-client impersonation.
+- Acceptance: synthetic transport and archive regression tests; an authorized CBZ saved and opened in an external reader, original page bytes/order retained, ComicInfo metadata correct; verify queue, cancellation, progress, limits, and cleanup. Confirm EPUB/audio regressions are absent. Run full server CI before a separately approved release.
+- PDF remains a separate future feature.
+
