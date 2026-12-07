@@ -27,15 +27,21 @@ def check(config, values):
     assert any("no-new-privileges" in x and "true" in x for x in app["security_opt"])
     assert app.get("network_mode") != "host"
     web_port = values["network"]["web_port"]
+    port_number = int(web_port["port_number"])
+    assert app["command"] == ["uvicorn", "server.app:app", "--host", "0.0.0.0", "--port", str(port_number), "--no-proxy-headers", "--no-access-log"]
+    health = app["healthcheck"]["test"]
+    assert health[0] == "CMD-SHELL" and len(health) == 2
+    assert f"/dev/tcp/127.0.0.1/{port_number}" in health[1]
+    assert "/api/v1/health" in health[1]
     mode = web_port["bind_mode"]
     ports = app.get("ports", [])
     if mode == "published":
         assert len(ports) == 1 and int(ports[0]["published"]) == web_port["port_number"]
-        assert int(ports[0]["target"]) == 8788 and ports[0]["host_ip"] == "127.0.0.1"
+        assert int(ports[0]["target"]) == port_number and ports[0]["host_ip"] == "127.0.0.1"
     else:
         assert not ports
         if mode == "exposed":
-            assert any(str(port).split("/")[0] == "8788" for port in app.get("expose", []))
+            assert any(str(port).split("/")[0] == str(port_number) for port in app.get("expose", []))
     for network in values["network"].get("networks", []):
         name = network["name"]
         assert config["networks"][name]["external"] is True

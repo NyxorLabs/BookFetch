@@ -73,6 +73,13 @@ def main():
                         health = json.load(response)
                     assert health["status"] == "ok" and health["database"] == "ready"
                     assert health["version"] == expected_version
+                    # Check the actual listener inside the container, not just host mapping.
+                    probe = ("import socket, sys; "
+                             "s=socket.create_connection((\"127.0.0.1\", int(sys.argv[1])), 3); s.close(); "
+                             "s=socket.socket(); s.settimeout(3); "
+                             "assert s.connect_ex((\"127.0.0.1\", 8788)) != 0; s.close()")
+                    if port != 8788:
+                        dc("exec", "-T", "bookfetch", "python", "-c", probe, str(port))
                     return
             time.sleep(2)
         raise TimeoutError("Container did not become healthy")

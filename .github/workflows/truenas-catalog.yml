@@ -41,6 +41,7 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/truenas-apps" rev-parse HEAD)" = 20b85f1a7436afed50b482b1053f1f7bc79dd143
           test ! -e "$RUNNER_TEMP/truenas-apps/ix-dev/community/bookfetch"
           cp -a catalog/ix-dev/community/bookfetch "$RUNNER_TEMP/truenas-apps/ix-dev/community/"
+          cp catalog/test-fixtures/*.yaml "$RUNNER_TEMP/truenas-apps/ix-dev/community/bookfetch/templates/test_values/"
       - name: Validate upstream port allocation
         run: |
           set -Eeuo pipefail
@@ -168,7 +169,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [basic-values.yaml, mixed-values.yaml, host-values.yaml]
+        test: [basic-values.yaml]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -219,14 +220,13 @@ jobs:
           expected = {
               "README.md", "app.yaml", "item.yaml", "ix_values.yaml", "questions.yaml",
               "templates/docker-compose.yaml", "templates/test_values/basic-values.yaml",
-              "templates/test_values/mixed-values.yaml", "templates/test_values/host-values.yaml",
           }
           prefix = "ix-dev/community/bookfetch/"
           actual = set(subprocess.check_output(
               ["git", "diff", "--name-only", "master", "HEAD"], text=True
           ).splitlines())
           assert actual == {prefix + name for name in expected}, actual
-          print("Exact nine-file app addition verified")
+          print("Exact seven-file app addition verified")
           PY
           # The validator container may generate root-owned ignored library copies.
           # Keep a clean, runner-owned checkout of the exact same commit for ci.py.
