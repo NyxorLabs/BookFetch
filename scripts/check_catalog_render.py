@@ -37,8 +37,13 @@ def check(config, values):
     ports = app.get("ports", [])
     if mode == "published":
         expected_hosts = set(web_port.get("host_ips") or ["0.0.0.0", "::"])
+        # Ports.render() merges the two opposite-family wildcard bindings
+        # into a single published port without an explicit host_ip.
+        if {"0.0.0.0", "::"} <= expected_hosts:
+            expected_hosts -= {"0.0.0.0", "::"}
+            expected_hosts.add(None)
         assert len(ports) == len(expected_hosts)
-        assert {p["host_ip"] for p in ports} == expected_hosts
+        assert {p.get("host_ip") for p in ports} == expected_hosts
         assert all(int(p["published"]) == port_number and int(p["target"]) == port_number for p in ports)
     else:
         assert not ports

@@ -1,18 +1,22 @@
-# TrueNAS catalog review: third review corrective audit
+# TrueNAS catalog comparison: Audiobookshelf and BookOrbit
 
-Upstream reference: truenas/apps @ 2444eef7558750dfe51d7c16fbb43bb861b52fa7. Review: truenas/apps#6809, 7 December 2026.
+Reference revision: truenas/apps @ 2444eef7558750dfe51d7c16fbb43bb861b52fa7 (PR #6809 base). The files were fetched directly from that revision under ix-dev/community/audiobookshelf and ix-dev/community/bookorbit.
 
-## Seven-file scope
+| File | Comparison and decisions |
+| --- | --- |
+| README.md | Both references use a heading and a linked one-sentence description. BookFetch retains its short description and user guide link for initial setup. |
+| app.yaml | Common metadata keys and ordered YAML structure match BookOrbit, including risks before run_as_context. Audiobookshelf also uses min_scale_version; BookFetch retains its declared 25.10.0 minimum. Image/library versions, keywords, URLs, dates and container identities are app-specific. Empty icon and screenshots are pending actual CDN asset assignment; no fabricated URL in submitted files. |
+| item.yaml | Both references use categories, icon_url, screenshots and tags. Same key structure; app-specific tags, empty pending icon. |
+| ix_values.yaml | Same image/tag digest and container-utils image as both references; constants for container names and data path. Extra service images/database constants in references do not apply to BookFetch. |
+| questions.yaml | Six groups in the same order as both apps. Compared shared blocks against BookOrbit: run_as and resources identical after app name substitution; network and labels differ only by app name, allocated port and absence of postgres (and blank line normalized); data, books/storage and book_drop/export storage schemas use the same structure with app-specific names/descriptions; additional_storage matches. Provider settings are BookFetch-specific. Boolean schema type is supported by other catalog apps. Host IPs, networks, labels, ACL remain legitimate installation UI options, not mandatory test values. |
+| templates/docker-compose.yaml | BookOrbit is the closest template: same setup, explicit permissions helper, dynamic WebUI port, user envs, tmpfs, explicit mounts, additional storage loop, dependency activation, portal and render. Audiobookshelf uses the same conventions. BookFetch is single-service SQLite, so no database/internal service network. Python image uses the library HTTP healthcheck instead of wget/node and Uvicorn command override with original arguments and selected port (bazarr demonstrates the port-driven command pattern). Retain read-only root, tested 0770 storage/tmpfs permissions and tmpfs size; the library supports them, and other apps use read-only root and chmod (e.g. logforge-unicron, filestash, arti). Remove redundant exec:false because tmpfs defaults to noexec. |
+| templates/test_values/basic-values.yaml | Both references use port 8080, resources/TZ/run_as, no host_ips/networks/labels/acl_enable. Match BookOrbit's section spacing and namespaced /opt/tests/mnt paths; three BookFetch storage volumes use the same ix_volume shape. Keep only app-specific configuration consumed by the template. |
 
-- README.md: heading and project description follow Audiobookshelf; BookFetch user-guide link is project-specific.
-- app.yaml and item.yaml: generated metadata structure, library version/hash and catalog version checked by upstream metadata tools. CDN icon remains deliberately empty; only a temporary local validation fixture is used. License eligibility remains a maintainer decision.
-- ix_values.yaml: image digest, container-utils image and container names follow Audiobookshelf conventions; data path is application-specific.
-- questions.yaml: shared group ordering and common fields compared line-by-line with Audiobookshelf and Linkding. Retain the application's own provider, export, storage and cookie options. Default port 30652 remains subject to upstream port validation. No removal of real installation UI options merely because the minimal fixture omits them.
-- templates/docker-compose.yaml: keep previously reviewed explicit storage and dependency pattern (Audiobookshelf), user-selected port and library healthcheck. Read-only root and writable tmpfs are intentional; see logforge-unicron and ktn-enclosure-manager for analogous methods. Explicit chmod is a supported library option (filestash and arti use it with app-specific modes); BookFetch keeps its tested 0770 storage policy. The command override preserves the published image's arguments except port (bazarr demonstrates port-driven command override).
-- templates/test_values/basic-values.yaml: follow Audiobookshelf/Calibre Web/Linkding shared fixture structure, order, and /opt/tests/mnt paths. Remove host_ips, networks, labels, and acl_enable; do not restate library defaults. The BookFetch-specific required config stays. Default port 30652 is intentionally tested instead of the examples' 8080.
+## CI corrections after 7523297
 
-## Regression separation
+- The PR base reports the next five free ports as 30651, 30652, 30653, 30654, 30655. Require membership, not that 30652 is first. The app's allocated default remains 30652 and is checked separately.
+- The library Ports.render() merges IPv4 and IPv6 wildcard bindings into one mapping without host_ip; validate that actual representation, not two entries.
+- Use the exact official fixture unchanged at 8080 for upstream checks; test loopback, actual default 30652, 8789 and 8790 with private regression inputs.
+- Keep the seven-file PR package isolated from private fixtures and audit documentation. Preflight uses a temporary CDN icon only.
 
-The loopback-only fixture and explicit ACL/default values are retained outside the submitted package in catalog/test-fixtures. The exact official fixture is rendered separately before private fixtures are copied, and an isolated upstream-preflight job validates and runs the seven-file package. The library defaults missing host_ips to IPv4 and IPv6 wildcard binds, missing networks and labels to empty lists, missing ACL to false. The private fixture stays loopback-only for local runtime tests. The CI checks the rendered port mapping and command for both fixtures.
-
-This audit is not upstream approval. Native TrueNAS installation and official GitHub checks remain pending.
+Native TrueNAS installation, official CI, CDN and license approval remain pending. A comparison does not imply maintainer approval.

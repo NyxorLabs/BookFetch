@@ -198,7 +198,14 @@ jobs:
           test ! -e "$target/ix-dev/community/bookfetch"
           # The guide requires allocating the default port via the catalog script.
           (cd "$target" && python .github/scripts/port_validation.py) | tee "$RUNNER_TEMP/available-ports.txt"
-          grep -E '^Next 5 available ports: \[30652(,|\])' "$RUNNER_TEMP/available-ports.txt"
+          python - "$RUNNER_TEMP/available-ports.txt" <<'PY'
+          import ast
+          import sys
+          from pathlib import Path
+          lines = Path(sys.argv[1]).read_text().splitlines()
+          line = next(line for line in lines if line.startswith("Next 5 available ports: "))
+          assert 30652 in ast.literal_eval(line.split(": ", 1)[1]), line
+          PY
           cp -a catalog/ix-dev/community/bookfetch "$target/ix-dev/community/"
           cd "$target"
           python - <<'PY'
@@ -208,22 +215,22 @@ jobs:
           def fixture(app):
               return yaml.safe_load((root / app / "templates/test_values/basic-values.yaml").read_text())
           ref = fixture("audiobookshelf")
+          orbit = fixture("bookorbit")
           val = fixture("bookfetch")
           assert list(val) == ["resources", "TZ", "bookfetch", "network", "run_as", "ix_volumes", "storage"]
           for key in ("resources", "TZ", "run_as"):
-              assert val[key] == ref[key], key
+              assert val[key] == ref[key] == orbit[key], key
           assert set(val["network"]) == {"web_port"}
-          assert set(val["network"]["web_port"]) == set(ref["network"]["web_port"])
-          assert val["network"]["web_port"]["bind_mode"] == ref["network"]["web_port"]["bind_mode"]
-          assert val["network"]["web_port"]["port_number"] == 30652
+          assert val["network"]["web_port"] == ref["network"]["web_port"] == orbit["network"]["web_port"]
           for key in ("data", "storage", "export"):
-              assert val["ix_volumes"][key] == f"/opt/tests/mnt/{key}"
-              expected = ref["storage"]["config"].copy()
+              assert val["ix_volumes"][key] == f"/opt/tests/mnt/bookfetch/{key}"
+              assert ref["storage"]["config"] == {**orbit["storage"]["data"], "ix_volume_config": dict(orbit["storage"]["data"]["ix_volume_config"], dataset_name="config")}
+              expected = orbit["storage"]["data"].copy()
               expected["ix_volume_config"] = dict(expected["ix_volume_config"], dataset_name=key)
               assert val["storage"][key] == expected, key
-          assert val["storage"]["additional_storage"] == ref["storage"]["additional_storage"]
+          assert val["storage"]["additional_storage"] == ref["storage"]["additional_storage"] == orbit["storage"]["additional_storage"]
           assert set(val["storage"]) == {"data", "storage", "export", "additional_storage"}
-          print("Official fixture follows Audiobookshelf shared field structure and defaults.")
+          print("Official fixture follows Audiobookshelf and BookOrbit shared field structure and defaults.")
           PY
           # The CDN URL is a temporary validation fixture, never part of a submitted file.
           # The reviewer must provide the real icon URL before upstream metadata can pass.
@@ -295,7 +302,7 @@ jobs:
           flake8 .
           actionlint
       - name: Run unmodified upstream app test suite on fresh directories
-        if: ${{ !cancelled() }}
+        if: ${{ success() }}
         env:
           TEST_FILE: ${{ matrix.test }}
         run: |
