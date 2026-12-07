@@ -8,7 +8,7 @@
 
 Select BookFetch in Apps → Discover Apps. Choose a WebUI port (default 30652), user and group (default 568:568), and three storage locations. Prefer new dedicated ixVolumes. The application data contains the SQLite database, password verifiers, settings and credentials; keep it private to the application and trusted administrators. Never share it as a public library.
 
-Managed empty application-data volumes receive owner/group and mode 0770 through the standard permissions helper. Other managed empty volumes receive ownership without forcing a mode. Existing nonempty directories are not modified by the helper. For Host Paths or ACL-enabled volumes, configure access in TrueNAS; do not recursively change an existing library. Give the app only the necessary access. Ensure other users cannot read or traverse application data, including database files and backups.
+New empty managed application-data volumes receive owner/group and mode 0700 through the standard permissions helper: ordinary POSIX access is limited to the owner, not members of the apps group. Other managed empty volumes receive ownership without forcing a mode. Existing nonempty directories are not modified by the helper, so previously broad permissions are not repaired automatically. For Host Paths or ACL-enabled volumes, configure equivalent private access in TrueNAS; verify ownership, effective ACLs and backups without recursively changing an existing library. Mode 0700 alone does not isolate other processes with the same UID and access to the dataset, or privileged administrators. Use dedicated storage and a dedicated UID where appropriate.
 
 ## First launch
 

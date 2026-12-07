@@ -46,12 +46,15 @@ def main():
                 or not path.parts[3].startswith("bookfetch") or path.name != key
                 or path.exists() or path.is_symlink() or path.resolve() != path):
             raise ValueError(f"Unsafe or existing test fixture: {path}")
+        # External data is an explicitly administrator-configured private fixture;
+        # the template must not chmod an existing Host Path or ACL dataset.
+        mode = "0755" if managed else ("0700" if key == "data" else "0770")
         run("sudo", "install", "-d", "-o", str(0 if managed else uid),
-            "-g", str(0 if managed else gid), "-m", "0755" if managed else "0770", str(path))
+            "-g", str(0 if managed else gid), "-m", mode, str(path))
         fixtures[key] = path
         # Keep the application database private on managed data. Other
         # volume roots retain their existing mode, including external paths.
-        expected_roots[key] = (uid, gid, 0o770 if not managed or key == "data" else 0o755)
+        expected_roots[key] = (uid, gid, 0o700 if key == "data" else (0o755 if managed else 0o770))
         if not managed:
             # A pre-existing nested file must not be changed by the permission helper.
             marker = path / "existing-sentinel"
@@ -146,9 +149,57 @@ with tempfile.TemporaryFile(dir="/tmp") as f:
     assert f.read(1) == b"x"
 """
         dc("exec", "-T", "bookfetch", "python", "-c", code)
-        dc("exec", "-T", "--user", "65534:65534", "bookfetch", "python", "-c",
-           "import os; assert not os.access('/data/bookfetch.sqlite3', os.R_OK); assert not os.access('/data', os.X_OK)")
-        print("PASS private data, synthetic token permissions and 40 MiB tmpfs write")
+        print("PASS synthetic token permissions and 40 MiB tmpfs write")
+        data = fixtures["data"]
+        # Host-side metadata is available even when the probe cannot traverse.
+        for path in (data, data / "bookfetch.sqlite3"):
+            owner, group, mode, _ = metadata(path)
+            print(f"Private data metadata: {path.name} uid={owner} gid={group} mode={mode:04o}")
+            assert owner == uid, "Unexpected private data owner"
+        assert metadata(data)[:3] == (uid, gid, 0o700)
+        # Do not infer supplementary credentials from docker exec --user.
+        # The real container and two independently constructed identities must
+        # all be denied; the latter distinguish an outsider from a member of apps.
+        outsider = next(n for n in (65534, 65533, 65532) if n not in (uid, gid, 568))
+        probe = """
+import json
+import os
+import sys
+role, expected_uid, expected_gid, required_groups = sys.argv[1:]
+actual = sorted(set(os.getgroups()))
+assert (os.getuid(), os.geteuid(), os.getgid(), os.getegid()) == (
+    int(expected_uid), int(expected_uid), int(expected_gid), int(expected_gid))
+caps = next(line.split()[1] for line in open("/proc/self/status") if line.startswith("CapEff:"))
+assert int(caps, 16) == 0, "Probe has effective capabilities"
+print(json.dumps({"role": role, "uid": os.geteuid(), "gid": os.getegid(),
+                  "supplementary_groups": actual, "effective_capabilities": caps}), flush=True)
+if required_groups != "inherited":
+    assert set(actual) - {int(expected_gid)} == set(json.loads(required_groups)), "Unexpected supplementary groups"
+traverse = os.access("/data", os.X_OK)
+readable = os.access("/data/bookfetch.sqlite3", os.R_OK)
+try:
+    fd = os.open("/data/bookfetch.sqlite3", os.O_RDONLY)
+except PermissionError:
+    opened = False
+else:
+    os.close(fd)
+    opened = True
+print(json.dumps({"role": role, "traverse": traverse, "readable": readable,
+                  "read_only_open": opened}), flush=True)
+assert not traverse and not readable and not opened, "Private data boundary failed"
+"""
+        dc("exec", "-T", "--user", f"{outsider}:{outsider}", "bookfetch",
+           "python", "-c", probe, "compose-exec", str(outsider), str(outsider), "inherited")
+        image = config["services"]["bookfetch"]["image"]
+        for role, groups in (("unrelated-user", []), ("apps-and-configured-group", sorted({568, gid}))):
+            group_args = [arg for group in groups for arg in ("--group-add", str(group))]
+            run("docker", "run", "--rm", "--network", "none", "--read-only",
+                "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
+                "--user", f"{outsider}:{outsider}", *group_args,
+                "--mount", f"type=bind,source={data},target=/data,readonly",
+                "--entrypoint", "python", image, "-c", probe,
+                role, str(outsider), str(outsider), json.dumps(groups))
+        print("PASS owner-only private data: actual read-only open denied for all outsider probes")
 
     def verify_oauth():
         configured = values["bookfetch"]
@@ -186,6 +237,12 @@ with tempfile.TemporaryFile(dir="/tmp") as f:
         # Check that a subsequent permissions-helper invocation does not change
         # the mode or ownership of nonempty managed or external datasets.
         before_recheck = {path: metadata(path) for path in fixtures.values()}
+        for key, target, store in entries:
+            if not store.get("read_only", False):
+                marker = fixtures[key] / ".catalog-ci-probe"
+                before_recheck[marker] = metadata(marker)
+        before_recheck[fixtures["data"] / "bookfetch.sqlite3"] = metadata(
+            fixtures["data"] / "bookfetch.sqlite3")
         if "permissions" in config["services"]:
             dc("run", "--rm", "--no-deps", "permissions")
         for path, before in before_recheck.items():
@@ -196,6 +253,7 @@ with tempfile.TemporaryFile(dir="/tmp") as f:
         wait_healthy()
         assert verify_access(False) == first, "Database inode changed across recreation"
         verify_oauth()
+        verify_private_data_and_tmpfs()
         for path, before in external.items():
             assert metadata(path) == before, f"External metadata changed: {path}"
         print(f"PASS {project}: published image healthy; database and files persisted; external permissions preserved")

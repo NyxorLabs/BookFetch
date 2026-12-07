@@ -96,7 +96,7 @@ def check(config, values):
         for action in actions:
             assert action["mode"] == "check" and not action["recursive"]
             assert (action["uid"], action["gid"]) == (values["run_as"]["user"], values["run_as"]["group"])
-            assert action.get("chmod") == ("0770" if action["identifier"] == "data" else None), action["identifier"]
+            assert action.get("chmod") == ("0700" if action["identifier"] == "data" else None), action["identifier"]
         assert {v["source"] for v in perms["volumes"] if v["type"] == "bind"} >= set(managed)
         assert not set(external).intersection(v.get("source") for v in perms["volumes"])
         assert app["depends_on"]["permissions"]["condition"] == "service_completed_successfully"

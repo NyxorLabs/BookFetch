@@ -3,7 +3,7 @@
 {% set c1 = tpl.add_container(values.consts.bookfetch_container_name, "image") %}
 {% set perm_container = tpl.deps.perms(values.consts.perms_container_name) %}
 {% set perms_config = {"uid": values.run_as.user, "gid": values.run_as.group, "mode": "check"} %}
-{% set data_perms_config = dict(perms_config, **{"chmod": "0770"}) %}
+{% set data_perms_config = dict(perms_config, **{"chmod": "0700"}) %}
 
 {% do c1.set_user(values.run_as.user, values.run_as.group) %}
 {% do c1.set_read_only(true) %}
