@@ -1,4 +1,5 @@
 """Verify rendered catalog candidate against the published image and test values."""
+import json
 import sys
 from pathlib import Path
 import yaml
@@ -59,8 +60,7 @@ def check(config, values):
     tmp = [x for x in app["tmpfs"] if x.startswith("/tmp:")]
     assert len(tmp) == 1
     opts = set(tmp[0].split(":", 1)[1].split(","))
-    assert {"mode=0770", "size=33554432", f'uid={values["run_as"]["user"]}', f'gid={values["run_as"]["group"]}'} <= opts
-    assert "exec" not in opts
+    assert opts == {f'uid={values["run_as"]["user"]}', f'gid={values["run_as"]["group"]}'}
     volumes = {v["target"]: v for v in app["volumes"]}
     entries = storage_entries(values)
     assert set(volumes) == {target for _, target, _ in entries}
@@ -92,6 +92,11 @@ def check(config, values):
     if managed:
         assert set(services) == {"bookfetch", "permissions"}
         perms = services["permissions"]
+        actions = json.loads(config["configs"]["permissions_actions_data"]["content"])
+        for action in actions:
+            assert action["mode"] == "check" and not action["recursive"]
+            assert (action["uid"], action["gid"]) == (values["run_as"]["user"], values["run_as"]["group"])
+            assert action.get("chmod") == ("0770" if action["identifier"] == "data" else None), action["identifier"]
         assert {v["source"] for v in perms["volumes"] if v["type"] == "bind"} >= set(managed)
         assert not set(external).intersection(v.get("source") for v in perms["volumes"])
         assert app["depends_on"]["permissions"]["condition"] == "service_completed_successfully"

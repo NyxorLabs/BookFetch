@@ -8,7 +8,7 @@ BookFetch manages authorized ebook, audiobook and comic downloads on your own se
 
 **Docker Compose:** follow the [standalone example](../README.en.md#docker-compose). Use Linux/amd64, Docker with Compose, a free host port and enough disk space for sources, temporary files and results.
 
-**TrueNAS SCALE 25.10+:** create three fresh dedicated datasets for data, storage and export. In Apps → Discover → Install via YAML, paste the [template](../deploy/truenas.yaml). Change the host paths and port as needed. Grant UID 568 and GID 3000 appropriate write and traverse access through Permissions/ACL. Never recursively change an existing library's permissions. Save the app. The official catalog package is not published yet.
+**TrueNAS SCALE 25.10+ (Custom App / YAML):** create three fresh dedicated datasets for data, storage and export. In Apps → Discover → Install via YAML, paste the [template](../deploy/truenas.yaml). Change the host paths and port as needed. Grant UID 568 and GID 3000 appropriate write and traverse access through Permissions/ACL. Never recursively change an existing library's permissions. Save the app. The official catalog package is not published yet. See the [proposed native catalog installation guide](truenas-catalog.en.md) for the distinct catalog defaults.
 
 Choose a [standalone Compose example](../deploy/examples/README.md) for a standard installation, OPDS-only use or BookOrbit export.
 
@@ -16,7 +16,7 @@ Choose a [standalone Compose example](../deploy/examples/README.md) for a standa
 
 1. Confirm the container is running (`docker compose ps` for Compose).
 2. In an interactive terminal, run `docker compose exec bookfetch python -m server.admin setup-code`. In TrueNAS, open the app container's Shell and run `python -m server.admin setup-code`.
-3. Open the web UI (default host port 8788), enter the one-time setup code and choose an administrator password. The code expires after 15 minutes. Keep it private.
+3. Open the web UI (default host port 8788 for standalone/Custom App; 30652 for the proposed catalog package), enter the one-time setup code and choose an administrator password. The code expires after 15 minutes. Keep it private.
 4. Sign in as `admin`. Configure storage and then authorized sources.
 
 Open Users (Пользователи) in the navigation to create separate reader accounts instead of sharing the administrator password. Accounts share the queue, files, sources and settings; they are not isolated libraries. Only the administrator manages users. Passwords must contain 6–128 characters, an uppercase and lowercase Latin letter, a digit and a special character from `!@#$%^&*-_`. Prefer a longer unique password. Version 2.1 supports RU and EN on setup, sign-in or the workspace header; the selection persists in the browser. Earlier 2.0 versions use Russian labels.

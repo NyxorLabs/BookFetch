@@ -20,3 +20,11 @@ Reference revision: truenas/apps @ 2444eef7558750dfe51d7c16fbb43bb861b52fa7 (PR 
 - Keep the seven-file PR package isolated from private fixtures and audit documentation. Preflight uses a temporary CDN icon only.
 
 Native TrueNAS installation, official CI, CDN and license approval remain pending. A comparison does not imply maintainer approval.
+
+## Independent audit follow-up (BookFetch-QA #2)
+
+- BF-02: exact pinned upstream line extracts show no blank line before run_as or networks in either reference, so retain candidate formatting.
+- BF-03: reduce catalog README to one descriptive paragraph; separate draft catalog instructions from Custom App in both languages.
+- BF-04: use standard owner/group check for storage, export and additional volumes. Scope the existing 0770 only to application data, using the per-mount dict pattern in Arti. The published SQLite database contains password verifiers and other metadata and is created without a separate file-mode override (server/app.py initialize; server/auth.py migrate). Removing the directory restriction on fresh managed data could expose the DB. Do not rely on the helper to repair nonempty or ACL/Host Path volumes; configure private access manually. Yandex token has independent 0700 directories and 0600 file protection. Check the rendered permission actions and runtime access, preserving external permissions and existing nonempty roots.
+- BF-05: match BookOrbit tmpfs with uid/gid only; retain read-only root, noexec default, and test a real 40 MiB write (not a full large-book workload).
+- BF-06: PR remains unchanged until independent re-audit. BF-01, license, official checks and native install remain external blockers.

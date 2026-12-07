@@ -36,6 +36,7 @@ def main():
     compose = ("docker", "compose", "-p", project, "-f", str(compose_path))
     external = {}
     fixtures = {}
+    expected_roots = {}
     entries = storage_entries(values)
     for key, target, store in entries:
         managed = store["type"] == "ix_volume"
@@ -48,6 +49,9 @@ def main():
         run("sudo", "install", "-d", "-o", str(0 if managed else uid),
             "-g", str(0 if managed else gid), "-m", "0755" if managed else "0770", str(path))
         fixtures[key] = path
+        # Keep the application database private on managed data. Other
+        # volume roots retain their existing mode, including external paths.
+        expected_roots[key] = (uid, gid, 0o770 if not managed or key == "data" else 0o755)
         if not managed:
             # A pre-existing nested file must not be changed by the permission helper.
             marker = path / "existing-sentinel"
@@ -115,6 +119,37 @@ def main():
                     "create" if create else "verify", capture=True)
         return int(result.stdout.strip())
 
+    def verify_private_data_and_tmpfs():
+        # Synthetic token only: verify the released image's own storage policy.
+        # No provider request, real credential, or token output is involved.
+        code = """
+import os
+import stat
+import tempfile
+from server import yandex
+assert not yandex.TOKEN.exists()
+try:
+    yandex.save_token("catalog-ci-synthetic-token")
+    assert yandex.read_token() == "catalog-ci-synthetic-token"
+    for folder in (yandex.TOKEN.parent, yandex.TOKEN.parent.parent):
+        assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+    assert stat.S_IMODE(yandex.TOKEN.stat().st_mode) == 0o600
+finally:
+    yandex.remove_token()
+with tempfile.TemporaryFile(dir="/tmp") as f:
+    chunk = b"x" * (1024 * 1024)
+    for _ in range(40):
+        f.write(chunk)
+    f.flush()
+    assert os.fstat(f.fileno()).st_size == 40 * 1024 * 1024
+    f.seek(0)
+    assert f.read(1) == b"x"
+"""
+        dc("exec", "-T", "bookfetch", "python", "-c", code)
+        dc("exec", "-T", "--user", "65534:65534", "bookfetch", "python", "-c",
+           "import os; assert not os.access('/data/bookfetch.sqlite3', os.R_OK); assert not os.access('/data', os.X_OK)")
+        print("PASS private data, synthetic token permissions and 40 MiB tmpfs write")
+
     def verify_oauth():
         configured = values["bookfetch"]
         enabled = configured["yandex_enabled"]
@@ -145,8 +180,16 @@ def main():
             first = verify_access(True)
         verify_oauth()
         verify_locale()
+        verify_private_data_and_tmpfs()
         for key, path in fixtures.items():
-            assert metadata(path)[:3] == (uid, gid, 0o770), f"Wrong root permissions: {key}"
+            assert metadata(path)[:3] == expected_roots[key], f"Wrong root permissions: {key}"
+        # Check that a subsequent permissions-helper invocation does not change
+        # the mode or ownership of nonempty managed or external datasets.
+        before_recheck = {path: metadata(path) for path in fixtures.values()}
+        if "permissions" in config["services"]:
+            dc("run", "--rm", "--no-deps", "permissions")
+        for path, before in before_recheck.items():
+            assert metadata(path) == before, f"Existing root metadata changed: {path}"
         for path, before in external.items():
             assert metadata(path) == before, f"External metadata changed: {path}"
         dc("up", "-d", "--force-recreate", "--no-deps", "bookfetch")
